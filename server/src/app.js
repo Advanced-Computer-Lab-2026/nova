@@ -1,0 +1,23 @@
+import express from 'express';
+import cors from 'cors';
+import healthRoutes from './routes/health.js';
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Routes
+app.use('/api', healthRoutes);
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    status: 'error',
+    message: 'Internal Server Error'
+  });
+});
+
+export default app;
