@@ -1,1 +1,0 @@
-# University Schedule Management System
