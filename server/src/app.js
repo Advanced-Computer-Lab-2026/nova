@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import healthRoutes from './routes/health.js';
 import coordinatorRoutes from './routes/coordinatorRoutes.js';
+import courseRoutes from './routes/courseRoutes.js';
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.use(express.json());
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
+app.use('/api/courses', courseRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
