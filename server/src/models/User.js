@@ -52,9 +52,15 @@ userSchema.index({ 'student.studentId': 1 }, { unique: true, sparse: true });
 userSchema.index({ role: 1, 'student.major': 1, 'student.currentSemester': 1 });
 userSchema.index({ role: 1, 'student.assignedAdvisor': 1 });
 
-userSchema.path('student').validate(function validateStudentProfile(value) {
-  if (![Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role)) return true;
-  return Boolean(value?.studentId && value?.major && value?.currentSemester);
-}, 'Student users require a student ID, major, and current semester.');
+userSchema.pre('validate', function validateStudentProfile() {
+  const isStudent = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role);
+  const hasRequiredStudentData = this.student?.studentId
+    && this.student?.major
+    && this.student?.currentSemester;
+
+  if (isStudent && !hasRequiredStudentData) {
+    this.invalidate('student', 'Student users require a student ID, major, and current semester.');
+  }
+});
 
 export default model('User', userSchema);
