@@ -1,4 +1,5 @@
 import Course from '../models/Course.js';
+import mongoose from 'mongoose';
 
 const allowedFields = [
   'code',
@@ -10,6 +11,49 @@ const allowedFields = [
   'offeringSeasons',
   'prerequisites'
 ];
+
+export const getCourses = async (req, res, next) => {
+  try {
+    const courses = await Course.find({}).select('-__v');
+    return res.status(200).json({
+      status: 'success',
+      data: courses
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getCourseById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid course ID'
+      });
+    }
+
+    const course = await Course.findById(id)
+      .populate('prerequisites')
+      .select('-__v');
+
+    if (!course) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Course not found'
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      data: course
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
 
 export const createCourse = async (req, res, next) => {
   try {
