@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
+import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
 
 function App() {
   const [status, setStatus] = useState('Checking backend...');
+  const [page, setPage] = useState('create-offering');
 
   useEffect(() => {
     fetch('http://localhost:5000/api/health')
@@ -16,8 +18,25 @@ function App() {
       <h1>Nova - University Schedule Management System</h1>
       <p>{status}</p>
 
-      {/* Temporary: until the team adds routing/navigation, the page is shown here. */}
-      <CreateCourseOfferingPage />
+      {/* Temporary: until the team adds routing/navigation, switch pages here. */}
+      <nav className="temp-nav">
+        <button
+          type="button"
+          aria-pressed={page === 'create-offering'}
+          onClick={() => setPage('create-offering')}
+        >
+          Create offering
+        </button>
+        <button
+          type="button"
+          aria-pressed={page === 'edit-offering'}
+          onClick={() => setPage('edit-offering')}
+        >
+          Edit offering
+        </button>
+      </nav>
+
+      {page === 'create-offering' ? <CreateCourseOfferingPage /> : <EditCourseOfferingPage />}
     </div>
   );
 }

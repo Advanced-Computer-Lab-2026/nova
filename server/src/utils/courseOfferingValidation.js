@@ -143,6 +143,25 @@ export function findInternalSlotProblems(slots) {
   return errors;
 }
 
+// Checks ONE slot against the other slots of the same offering (used when adding or updating a slot).
+export function findSlotProblemsAgainst(slot, otherSlots) {
+  const errors = [];
+
+  otherSlots.forEach((other) => {
+    if (
+      other.type === slot.type &&
+      other.groupNumber.toLowerCase() === slot.groupNumber.toLowerCase()
+    ) {
+      errors.push(`This offering already has a ${slot.type} with group number ${slot.groupNumber}.`);
+    }
+    if (sameRoom(slot, other) && slotsOverlap(slot, other)) {
+      errors.push(`Room conflict: ${describeSlot(slot)} overlaps ${describeSlot(other)}.`);
+    }
+  });
+
+  return errors;
+}
+
 // Validates a full slots array from a request. Returns { errors, slots } with cleaned-up slots.
 export function validateSlots(slots) {
   if (!Array.isArray(slots) || slots.length === 0) {
