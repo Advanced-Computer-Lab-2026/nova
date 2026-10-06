@@ -15,6 +15,7 @@ const allowedFields = [
 export const getCourses = async (req, res, next) => {
   try {
     const courses = await Course.find({}).select('-__v');
+
     return res.status(200).json({
       status: 'success',
       data: courses
@@ -67,7 +68,12 @@ export const updateCourse = async (req, res, next) => {
     }
 
     const courseData = req.body;
-    if (!courseData || typeof courseData !== 'object' || Array.isArray(courseData)) {
+
+    if (
+      !courseData ||
+      typeof courseData !== 'object' ||
+      Array.isArray(courseData)
+    ) {
       return res.status(400).json({
         status: 'error',
         message: 'Request body must be a valid object.'
@@ -87,6 +93,7 @@ export const updateCourse = async (req, res, next) => {
     }
 
     const course = await Course.findById(id);
+
     if (!course) {
       return res.status(404).json({
         status: 'error',
@@ -126,6 +133,7 @@ export const updateCourse = async (req, res, next) => {
 
     if (courseData.prerequisites !== undefined) {
       const prerequisites = courseData.prerequisites;
+
       if (!Array.isArray(prerequisites)) {
         return res.status(400).json({
           status: 'error',
@@ -147,6 +155,7 @@ export const updateCourse = async (req, res, next) => {
       }
 
       const normalizedIds = prerequisites.map((pid) => pid.toLowerCase());
+
       if (new Set(normalizedIds).size !== normalizedIds.length) {
         return res.status(400).json({
           status: 'error',
@@ -192,6 +201,37 @@ export const updateCourse = async (req, res, next) => {
       });
     }
 
+    return next(error);
+  }
+};
+
+export const deleteCourse = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid course ID'
+      });
+    }
+
+    const course = await Course.findById(id);
+
+    if (!course) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Course not found'
+      });
+    }
+
+    await Course.findByIdAndDelete(id);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Course deleted successfully'
+    });
+  } catch (error) {
     return next(error);
   }
 };
@@ -276,6 +316,7 @@ export const createCourse = async (req, res, next) => {
 
     // Reject duplicate prerequisite IDs
     const normalizedIds = prerequisites.map((id) => id.toLowerCase());
+
     if (new Set(normalizedIds).size !== normalizedIds.length) {
       return res.status(400).json({
         message: 'Duplicate prerequisite IDs are not allowed.'
@@ -297,6 +338,7 @@ export const createCourse = async (req, res, next) => {
 
     // Create and save the course
     const course = new Course(courseData);
+
     await course.save();
 
     return res.status(201).json({
