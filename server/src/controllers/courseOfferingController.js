@@ -10,6 +10,22 @@ import {
 
 const createFields = ['courseId', 'termId', 'instructors', 'eligibleGroups', 'isPublished', 'slots'];
 
+// Supplies the course and term dropdowns on the create-offering page.
+export async function getCourseOfferingFormOptions(req, res, next) {
+  try {
+    const [courses, terms] = await Promise.all([
+      Course.find()
+        .select('code name creditHours facultyOrMajor recommendedSemester offeringSeasons')
+        .sort({ code: 1 }),
+      AcademicTerm.find().select('academicYear season startDate endDate').sort({ startDate: -1 })
+    ]);
+
+    return res.status(200).json({ courses, terms });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 // Req 22: Administrator creates a course offering with its lecture, tutorial and lab slots.
 export async function createCourseOffering(req, res, next) {
   try {

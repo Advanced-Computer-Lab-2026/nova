@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 
 function App() {
   const [status, setStatus] = useState('Checking backend...');
@@ -14,6 +15,9 @@ function App() {
     <div style={{ fontFamily: 'sans-serif', textAlign: 'center', marginTop: '50px' }}>
       <h1>Nova - University Schedule Management System</h1>
       <p>{status}</p>
+
+      {/* Temporary: until the team adds routing/navigation, the page is shown here. */}
+      <CreateCourseOfferingPage />
     </div>
   );
 }
