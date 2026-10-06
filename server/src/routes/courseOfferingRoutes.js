@@ -2,6 +2,8 @@ import express from 'express';
 import {
   addCourseOfferingSlot,
   createCourseOffering,
+  deleteCourseOffering,
+  deleteCourseOfferingSlot,
   getCourseOffering,
   getCourseOfferingFormOptions,
   listCourseOfferings,
@@ -22,5 +24,7 @@ router.post('/', createCourseOffering);
 router.patch('/:id', updateCourseOffering);
 router.post('/:id/slots', addCourseOfferingSlot);
 router.patch('/:id/slots/:slotId', updateCourseOfferingSlot);
+router.delete('/:id', deleteCourseOffering);
+router.delete('/:id/slots/:slotId', deleteCourseOfferingSlot);
 
 export default router;

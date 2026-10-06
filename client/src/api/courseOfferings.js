@@ -30,3 +30,11 @@ export function updateCourseOfferingSlot(offeringId, slotId, slot) {
     body: slot
   });
 }
+
+export function deleteCourseOffering(offeringId) {
+  return apiRequest(`/course-offerings/${offeringId}`, { method: 'DELETE' });
+}
+
+export function deleteCourseOfferingSlot(offeringId, slotId) {
+  return apiRequest(`/course-offerings/${offeringId}/slots/${slotId}`, { method: 'DELETE' });
+}

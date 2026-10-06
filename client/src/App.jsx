@@ -32,7 +32,7 @@ function App() {
           aria-pressed={page === 'edit-offering'}
           onClick={() => setPage('edit-offering')}
         >
-          Edit offering
+          Manage offerings
         </button>
       </nav>
 

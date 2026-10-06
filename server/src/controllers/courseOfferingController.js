@@ -1,6 +1,8 @@
 import AcademicTerm from '../models/AcademicTerm.js';
 import Course from '../models/Course.js';
 import CourseOffering from '../models/CourseOffering.js';
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
+import StudentSchedule from '../models/StudentSchedule.js';
 import {
   findRoomConflictsInTerm,
   findSlotProblemsAgainst,
@@ -8,6 +10,7 @@ import {
   normalizeSlot,
   validateOfferingDetails,
   validateSlot,
+  describeSlot,
   validateSlots
 } from '../utils/courseOfferingValidation.js';
 
@@ -325,4 +328,114 @@ export async function updateCourseOfferingSlot(req, res, next) {
   } catch (error) {
     return handleError(error, res, next);
   }
+}
+
+// Req 26: delete a course offering.
+// Blocked while students are assigned to any of its groups, or while it is used in
+// a student schedule or schedule template, so no schedule is left pointing at nothing.
+export async function deleteCourseOffering(req, res, next) {
+  try {
+    if (!isObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid course offering ID.' });
+    }
+
+    const offering = await CourseOffering.findById(req.params.id).populate(offeringPopulate);
+    if (!offering) {
+      return res.status(404).json({ message: 'Course offering was not found.' });
+    }
+
+    const groupsWithStudents = offering.slots.filter((slot) => slot.assignedStudentCount > 0);
+    if (groupsWithStudents.length > 0) {
+      return res.status(409).json({
+        message: 'This offering cannot be deleted while students are assigned to it. Move or remove those students first.',
+        errors: groupsWithStudents.map(
+          (slot) => `${describeSlot(slot)} has ${slot.assignedStudentCount} assigned students.`
+        )
+      });
+    }
+
+    const [scheduleCount, templateCount] = await Promise.all([
+      StudentSchedule.countDocuments({ 'courses.offering': offering._id }),
+      ScheduleTemplate.countDocuments({ 'courses.offering': offering._id })
+    ]);
+    const usage = usageErrors(scheduleCount, templateCount);
+    if (usage.length > 0) {
+      return res.status(409).json({
+        message: 'This offering cannot be deleted because it is still in use.',
+        errors: usage
+      });
+    }
+
+    await offering.deleteOne();
+
+    return res.status(200).json({
+      status: 'success',
+      message: `${offering.course?.code ?? 'The'} offering was deleted.`
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// Req 26: delete one lecture, tutorial or lab group. Same rules as deleting an offering.
+export async function deleteCourseOfferingSlot(req, res, next) {
+  try {
+    const { id, slotId } = req.params;
+    if (!isObjectId(id) || !isObjectId(slotId)) {
+      return res.status(400).json({ message: 'Invalid course offering or slot ID.' });
+    }
+
+    const offering = await CourseOffering.findById(id);
+    if (!offering) {
+      return res.status(404).json({ message: 'Course offering was not found.' });
+    }
+
+    const slot = offering.slots.id(slotId);
+    if (!slot) {
+      return res.status(404).json({ message: 'Slot was not found in this offering.' });
+    }
+
+    if (slot.assignedStudentCount > 0) {
+      return res.status(409).json({
+        message: `${describeSlot(slot)} cannot be deleted while ${slot.assignedStudentCount} students are assigned to it. Move or remove those students first.`
+      });
+    }
+
+    const [scheduleCount, templateCount] = await Promise.all([
+      StudentSchedule.countDocuments({ 'courses.slots': slot._id }),
+      ScheduleTemplate.countDocuments({ 'courses.selectedSlots': slot._id })
+    ]);
+    const usage = usageErrors(scheduleCount, templateCount);
+    if (usage.length > 0) {
+      return res.status(409).json({
+        message: 'This group cannot be deleted because it is still in use.',
+        errors: usage
+      });
+    }
+
+    if (offering.slots.length === 1) {
+      return res.status(400).json({
+        message: 'An offering needs at least one group. Delete the whole offering instead.'
+      });
+    }
+
+    offering.slots.pull(slot._id);
+    await offering.save();
+    await offering.populate(offeringPopulate);
+
+    return res.status(200).json({ status: 'success', data: offering });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+function usageErrors(scheduleCount, templateCount) {
+  const errors = [];
+  if (scheduleCount > 0) {
+    errors.push(`It is used in ${scheduleCount} student schedule(s).`);
+  }
+  if (templateCount > 0) {
+    errors.push(`It is used in ${templateCount} schedule template(s).`);
+  }
+  return errors;
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   addCourseOfferingSlot,
+  deleteCourseOffering,
+  deleteCourseOfferingSlot,
   getCourseOffering,
   getCourseOfferingFormOptions,
   listCourseOfferings,
@@ -43,6 +45,7 @@ export default function EditCourseOfferingPage() {
 
   const [details, setDetails] = useState(null);
   const [slotDraft, setSlotDraft] = useState(null); // the group being edited or added
+  const [pendingDelete, setPendingDelete] = useState(null); // { type: 'slot', slot } or { type: 'offering' }
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState('');
@@ -62,6 +65,7 @@ export default function EditCourseOfferingPage() {
     setOffering(data);
     setDetails(detailsFromOffering(data));
     setSlotDraft(null);
+    setPendingDelete(null);
   };
 
   const handleTermChange = async (newTermId) => {
@@ -137,8 +141,36 @@ export default function EditCourseOfferingPage() {
     save(() => updateCourseOffering(offering._id, changes), 'Offering details saved.');
   };
 
+  const confirmDelete = async () => {
+    if (pendingDelete.type === 'slot') {
+      const { slot } = pendingDelete;
+      await save(
+        () => deleteCourseOfferingSlot(offering._id, slot._id),
+        `${slot.groupNumber} was deleted.`
+      );
+      return;
+    }
+
+    clearMessages();
+    setIsSaving(true);
+    try {
+      const result = await deleteCourseOffering(offering._id);
+      setOfferings((current) => current.filter((item) => item._id !== offering._id));
+      setOfferingId('');
+      setOffering(null);
+      setPendingDelete(null);
+      setSuccess(result.message);
+    } catch (err) {
+      setError({ message: err.message, details: err.details });
+    } finally {
+      setIsSaving(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const startEditingSlot = (slot) => {
     clearMessages();
+    setPendingDelete(null);
     setSlotDraft({
       key: newKey(),
       slotId: slot._id,
@@ -155,6 +187,7 @@ export default function EditCourseOfferingPage() {
 
   const startAddingSlot = () => {
     clearMessages();
+    setPendingDelete(null);
     setSlotDraft({ ...emptySlot('lecture'), slotId: null, assignedCount: 0 });
   };
 
@@ -174,8 +207,8 @@ export default function EditCourseOfferingPage() {
   return (
     <div className="offering-page">
       <header className="offering-page__header">
-        <h1>Edit course offering</h1>
-        <p>Change an offering's instructors, eligible groups, or its lecture, tutorial and lab groups.</p>
+        <h1>Manage course offerings</h1>
+        <p>Edit or delete an offering, its instructors, eligible groups, and lecture, tutorial and lab groups.</p>
       </header>
 
       <ErrorAlert error={error} />
@@ -315,19 +348,52 @@ export default function EditCourseOfferingPage() {
 
           <section className="offering-section">
             <h2>Lecture, tutorial and lab groups</h2>
+            <p className="offering-hint">
+              Groups with assigned students cannot be deleted until those students are moved.
+            </p>
             <SlotsTable
               slots={offering.slots}
               renderActions={(slot) => (
-                <button
-                  type="button"
-                  className="offering-link-button"
-                  onClick={() => startEditingSlot(slot)}
-                  aria-label={`Edit ${slot.type} ${slot.groupNumber}`}
-                >
-                  Edit
-                </button>
+                <span className="offering-row-actions">
+                  <button
+                    type="button"
+                    className="offering-link-button"
+                    onClick={() => startEditingSlot(slot)}
+                    aria-label={`Edit ${slot.type} ${slot.groupNumber}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="offering-link-button offering-link-button--danger"
+                    disabled={slot.assignedStudentCount > 0}
+                    title={
+                      slot.assignedStudentCount > 0
+                        ? `${slot.assignedStudentCount} students are assigned to this group`
+                        : undefined
+                    }
+                    onClick={() => {
+                      clearMessages();
+                      setSlotDraft(null);
+                      setPendingDelete({ type: 'slot', slot });
+                    }}
+                    aria-label={`Delete ${slot.type} ${slot.groupNumber}`}
+                  >
+                    Delete
+                  </button>
+                </span>
               )}
             />
+
+            {pendingDelete?.type === 'slot' && (
+              <DeleteConfirmation
+                message={`Delete ${pendingDelete.slot.type} ${pendingDelete.slot.groupNumber} (${pendingDelete.slot.day} ${pendingDelete.slot.startTime}–${pendingDelete.slot.endTime})? This cannot be undone.`}
+                confirmLabel="Delete group"
+                isWorking={isSaving}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={confirmDelete}
+              />
+            )}
 
             {slotDraft ? (
               <form className="offering-slot-form" onSubmit={saveSlot}>
@@ -360,8 +426,58 @@ export default function EditCourseOfferingPage() {
               </div>
             )}
           </section>
+
+          <section className="offering-section offering-section--danger">
+            <h2>Delete this offering</h2>
+            <p className="offering-hint">
+              Removes {offering.course.code} from {termLabel(offering.term)} with all of its groups. Not
+              possible while students are assigned or the offering is used in a schedule.
+            </p>
+            {pendingDelete?.type === 'offering' ? (
+              <DeleteConfirmation
+                message={`Delete the ${offering.course.code} offering for ${termLabel(offering.term)}? This cannot be undone.`}
+                confirmLabel="Delete offering"
+                isWorking={isSaving}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={confirmDelete}
+              />
+            ) : (
+              <button
+                type="button"
+                className="offering-danger-button"
+                onClick={() => {
+                  clearMessages();
+                  setSlotDraft(null);
+                  setPendingDelete({ type: 'offering' });
+                }}
+              >
+                Delete offering
+              </button>
+            )}
+          </section>
         </>
       )}
+    </div>
+  );
+}
+
+function DeleteConfirmation({ message, confirmLabel, isWorking, onCancel, onConfirm }) {
+  return (
+    <div className="offering-confirm" role="alertdialog" aria-label="Confirm deletion">
+      <p>{message}</p>
+      <div className="offering-confirm__actions">
+        <button type="button" className="offering-secondary-button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="offering-danger-button"
+          disabled={isWorking}
+          onClick={onConfirm}
+        >
+          {isWorking ? 'Deleting…' : confirmLabel}
+        </button>
+      </div>
     </div>
   );
 }
