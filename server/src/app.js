@@ -4,6 +4,7 @@ import healthRoutes from './routes/health.js';
 import coordinatorRoutes from './routes/coordinatorRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
+import scheduleRoutes from './routes/scheduleRoutes.js';
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api', healthRoutes);
+app.use('/api', scheduleRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
