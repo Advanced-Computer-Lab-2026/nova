@@ -1,3 +1,4 @@
+import authRoutes from './routes/authRoutes.js';
 import express from 'express';
 import cors from 'cors';
 import healthRoutes from './routes/health.js';
@@ -13,6 +14,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api', healthRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
