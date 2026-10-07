@@ -75,19 +75,6 @@ userSchema.index({
   'student.assignedAdvisor': 1
 });
 
-// Validate required student profile fields for student roles.
-userSchema.pre('validate', function validateStudentProfile() {
-  if (
-    ![
-      Role.NORMAL_STUDENT,
-      Role.ADVISING_STUDENT
-    ].includes(this.role)
-  ) {
-    return;
-  }
-
-  const student = this.student;
-
 userSchema.pre('validate', function validateStudentProfile() {
   const isStudent = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role);
   const hasRequiredStudentData = this.student?.studentId
