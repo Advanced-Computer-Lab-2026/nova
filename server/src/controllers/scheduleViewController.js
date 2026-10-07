@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import User from '../models/User.js';
 import {
@@ -5,6 +6,7 @@ import {
   findCurrentSchedule,
   isVisibleToStudent,
   ScheduleStatus,
+  SLOT_TYPES,
   studentRoles
 } from '../services/scheduleViewService.js';
 
@@ -102,6 +104,39 @@ export async function getMyRegisteredCourses(req, res, next) {
       courses,
       totalCreditHours: courses.reduce((total, course) => total + course.creditHours, 0)
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Req 33: a student selects one of their registered courses and views its assigned
+// lecture, tutorial and lab details. A type the student has no slot for is returned as null.
+export async function getMyRegisteredCourse(req, res, next) {
+  try {
+    const { courseId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ message: 'Invalid course ID.' });
+    }
+
+    const schedule = await findRegisteredSchedule(req.user);
+
+    if (!schedule) {
+      return res.status(404).json({ message: 'You do not have any registered courses yet.' });
+    }
+
+    const course = schedule.courses.find((entry) => String(entry.courseId) === courseId);
+
+    if (!course) {
+      return res.status(404).json({ message: 'This course is not one of your registered courses.' });
+    }
+
+    const { slots, ...details } = course;
+    SLOT_TYPES.forEach((type) => {
+      details[type] = slots.find((slot) => slot.type === type) ?? null;
+    });
+
+    return res.status(200).json({ course: details });
   } catch (error) {
     return next(error);
   }
