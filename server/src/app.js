@@ -4,7 +4,9 @@ import cors from 'cors';
 import healthRoutes from './routes/health.js';
 import coordinatorRoutes from './routes/coordinatorRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
+import scheduleViewRoutes from './routes/scheduleViewRoutes.js';
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
+import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
 import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 
@@ -17,8 +19,10 @@ app.use(express.json());
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api', scheduleRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/schedules', scheduleViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);

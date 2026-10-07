@@ -89,7 +89,7 @@ async function seed() {
   }
 
   applyMongoDnsServers();
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.DB_NAME || 'nova' });
   const passwordHash = await bcrypt.hash(TEST_PASSWORD, 10);
 
   const advisorDocs = [];
