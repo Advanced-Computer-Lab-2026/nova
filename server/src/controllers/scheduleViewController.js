@@ -4,6 +4,7 @@ import {
   buildScheduleView,
   findCurrentSchedule,
   isVisibleToStudent,
+  ScheduleStatus,
   studentRoles
 } from '../services/scheduleViewService.js';
 
@@ -61,6 +62,45 @@ export async function getStudentSchedule(req, res, next) {
 
     return res.status(200).json({
       schedule: { ...view, isComplete: issues.length === 0, issues }
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// A student's registered courses are the courses of their processed schedule.
+// Returns null when the student has no processed schedule for the current term.
+async function findRegisteredSchedule(student) {
+  const schedule = await findCurrentSchedule(student._id);
+
+  if (!schedule || schedule.status !== ScheduleStatus.PROCESSED) {
+    return null;
+  }
+
+  return buildScheduleView(schedule, student).view;
+}
+
+// Req 32: a student views their registered courses, the credit hours of each course
+// and their total registered credit hours.
+export async function getMyRegisteredCourses(req, res, next) {
+  try {
+    const schedule = await findRegisteredSchedule(req.user);
+
+    if (!schedule) {
+      return res.status(404).json({ message: 'You do not have any registered courses yet.' });
+    }
+
+    const courses = schedule.courses.map((course) => ({
+      courseId: course.courseId,
+      code: course.code,
+      name: course.name,
+      creditHours: course.creditHours
+    }));
+
+    return res.status(200).json({
+      term: schedule.term,
+      courses,
+      totalCreditHours: courses.reduce((total, course) => total + course.creditHours, 0)
     });
   } catch (error) {
     return next(error);
