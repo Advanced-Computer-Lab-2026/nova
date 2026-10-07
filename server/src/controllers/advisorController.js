@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import User from '../models/User.js';
+import { advisingStudentQuery } from '../services/advisingStudentLookup.js';
 
-const STUDENT_ID_PATTERN = /^\d{2}-\d{4,5}$/;
 const ADVISOR_FIELDS = 'fullName email';
 
 function escapeRegex(value) {
@@ -127,14 +127,9 @@ export async function getAdvisingStudentFilters(req, res, next) {
 // Accepts either the account ID or the GUC student ID (XX-XXXX).
 export async function getAdvisingStudentById(req, res, next) {
   try {
-    const { id } = req.params;
-    const query = { role: Role.ADVISING_STUDENT };
+    const query = advisingStudentQuery(req.params.id);
 
-    if (mongoose.isValidObjectId(id)) {
-      query._id = id;
-    } else if (STUDENT_ID_PATTERN.test(id)) {
-      query['student.studentId'] = id;
-    } else {
+    if (!query) {
       return res.status(400).json({ message: 'Invalid student identifier.' });
     }
 

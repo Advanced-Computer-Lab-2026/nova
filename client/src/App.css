@@ -69,4 +69,21 @@ footer { margin-top: 22px; color: #83928e; font-size: 12px; }
 .student-table tbody tr { cursor: pointer; transition: background .12s; }
 .student-table tbody tr:hover, .student-table tbody tr:focus { background: #f3f8f5; outline: 0; }
 .back-button { margin-bottom: 12px; }
+.subsection-title { margin-top: 24px !important; }
+.preference-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.preference-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 9px; background: #f4f8f6; font-size: 13px; }
+.preference-row select, .preference-row input { height: 38px; padding: 0 10px; border: 1px solid #d8e3de; border-radius: 8px; color: #173532; background: #fff; font: inherit; font-size: 13px; }
+.preference-row > select, .preference-row > input { flex: 1 1 150px; min-width: 0; }
+.preference-row.read-only strong { color: #29443e; }
+.priority-badge { display: grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; color: #fff; background: #147968; font-size: 12px; font-weight: 700; }
+.time-range { display: flex; flex: 1 1 220px; align-items: center; gap: 6px; color: #677b76; }
+.time-range input { flex: 1; min-width: 0; }
+.row-actions { display: flex; gap: 4px; margin-left: auto; }
+.icon-button { width: 32px; height: 32px; border: 1px solid #d8e3de; border-radius: 8px; color: #29443e; background: #fff; cursor: pointer; }
+.icon-button:hover:not(:disabled) { border-color: #208a75; color: #147968; }
+.icon-button:disabled { opacity: .4; cursor: default; }
+.note-field { margin-top: 16px; }
+.note-field textarea { width: 100%; padding: 10px 14px; border: 1px solid #d8e3de; border-radius: 9px; outline: 0; color: #173532; font: inherit; resize: vertical; }
+.note-field textarea:focus { border-color: #208a75; box-shadow: 0 0 0 3px rgba(32, 138, 117, .12); }
+.preference-note { padding: 10px 12px; border-radius: 8px; color: #43615a; background: #fffaf0; font-size: 13px; line-height: 1.5; }
 @media (max-width: 480px) { .auth-card { padding: 30px 24px; border-radius: 16px; } h1 { font-size: 27px; } .profile-grid { grid-template-columns: 1fr; gap: 4px; } .profile-grid dd { margin-bottom: 8px; } .lookup-form { flex-direction: column; } .lookup-form input { min-height: 46px; } .lookup-form .primary-button { width: 100%; } }

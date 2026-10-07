@@ -1,10 +1,13 @@
-// Creates test advisors and advising students for trying out Req 50-53 locally.
+// Creates test advisors, a coordinator, advising students, an open advising term and
+// sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
 // Safe to run more than once: users are matched by email and updated.
 // Run from the server folder: npm run seed:advisor
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
+import AcademicTerm from '../models/AcademicTerm.js';
+import SchedulingPreference from '../models/SchedulingPreference.js';
 import User from '../models/User.js';
 
 const TEST_PASSWORD = 'Test1234!';
@@ -27,6 +30,51 @@ const students = [
   ['62-1009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', 'draft', 'advisor_assignment', null, null],
   ['62-1010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', 'draft', 'advisor_review', 'exit_exam', null]
 ];
+
+const coordinator = { fullName: 'Test Coordinator', email: 'test.coordinator@guc.edu.eg' };
+
+// Sample preferences for the first two students; the rest have none so the "not submitted" case can be seen.
+const samplePreferences = {
+  '61-1001': {
+    preferences: [
+      { kind: 'day_off', value: 'thursday', priority: 1 },
+      { kind: 'avoided_time', value: '08:15-10:00', priority: 2 },
+      { kind: 'preferred_group', value: 'T12', priority: 3 }
+    ],
+    note: 'I work part-time on Thursdays.'
+  },
+  '61-1002': {
+    preferences: [
+      { kind: 'preferred_day', value: 'sunday', priority: 1 },
+      { kind: 'preferred_time', value: '10:00-14:00', priority: 2 }
+    ],
+    note: ''
+  }
+};
+
+// Reuse a term whose advising deadline has not passed, otherwise create a test one.
+async function getOpenTerm() {
+  const openTerm = await AcademicTerm.findOne({ advisingDeadline: { $gte: new Date() } }).sort({ advisingDeadline: 1 });
+  if (openTerm) {
+    return openTerm;
+  }
+
+  const nextYear = new Date().getFullYear() + 1;
+  return AcademicTerm.findOneAndUpdate(
+    { academicYear: `${nextYear - 1}/${nextYear}`, season: 'spring' },
+    {
+      $setOnInsert: {
+        startDate: new Date(`${nextYear}-02-01`),
+        endDate: new Date(`${nextYear}-06-30`),
+        teachingStartDate: new Date(`${nextYear}-02-08`),
+        teachingEndDate: new Date(`${nextYear}-05-28`),
+        wholeScheduleSwapDeadline: new Date(`${nextYear}-02-20`)
+      },
+      $set: { advisingDeadline: new Date(`${nextYear}-01-25`) }
+    },
+    { upsert: true, new: true }
+  );
+}
 
 async function upsertUser(data) {
   const user = (await User.findOne({ email: data.email })) || new User();
@@ -53,9 +101,13 @@ async function seed() {
     }));
   }
 
+  await upsertUser({ ...coordinator, passwordHash, role: Role.COORDINATOR, isActive: true });
+
+  const term = await getOpenTerm();
+
   for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisorIndex] of students) {
     const email = `${fullName.toLowerCase().replace(' ', '.')}@student.guc.edu.eg`;
-    await upsertUser({
+    const studentDoc = await upsertUser({
       fullName,
       email,
       passwordHash,
@@ -76,10 +128,22 @@ async function seed() {
         pendingRequestType: pendingRequestType || undefined
       }
     });
+
+    if (samplePreferences[studentId]) {
+      await SchedulingPreference.findOneAndUpdate(
+        { student: studentDoc._id, term: term._id },
+        { $set: samplePreferences[studentId] },
+        { upsert: true, new: true }
+      );
+    }
   }
 
-  console.log(`Seeded ${advisors.length} advisors and ${students.length} advising students.`);
-  console.log(`Log in as ${advisors[0].email} with password ${TEST_PASSWORD}`);
+  console.log(`Seeded ${advisors.length} advisors, 1 coordinator and ${students.length} advising students.`);
+  console.log(`Advising term: ${term.season} ${term.academicYear} (deadline ${term.advisingDeadline.toDateString()})`);
+  console.log(`Password for every test user: ${TEST_PASSWORD}`);
+  console.log(`  Advisor:          ${advisors[0].email}`);
+  console.log(`  Coordinator:      ${coordinator.email}`);
+  console.log('  Advising student: ali.hassan@student.guc.edu.eg');
 }
 
 seed()

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
 import AdvisorStudents from './AdvisorStudents.jsx';
+import SchedulingPreferences from './SchedulingPreferences.jsx';
+import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -151,6 +153,8 @@ function App() {
             </ul> : <p className="empty-state">No notifications yet.</p>}
           </section>
           {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
+          {session.user.role === 'advising_student' && <SchedulingPreferences token={session.token} request={request} />}
+          {session.user.role === 'coordinator' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
           {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
             <h2>Mandatory course candidates</h2>
             <p className="section-hint">Enter an advising student’s account ID to view failed and unattended courses.</p>

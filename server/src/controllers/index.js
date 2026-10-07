@@ -9,3 +9,8 @@ export {
   getAdvisingStudentFilters,
   getAdvisingStudents
 } from './advisorController.js';
+export {
+  getMyPreferences,
+  getStudentPreferences,
+  saveMyPreferences
+} from './schedulingPreferenceController.js';

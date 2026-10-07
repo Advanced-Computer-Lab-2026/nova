@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import StudentPreferencesView from './StudentPreferencesView.jsx';
 
 const EMPTY_FILTERS = { advisor: '', major: '', advisingReason: '', scheduleStatus: '', pendingRequestType: '' };
 
@@ -80,6 +81,8 @@ function AdvisorStudents({ token, request }) {
           <dt>Pending request</dt><dd>{formatLabel(selected.pendingRequestType)}</dd>
           <dt>Last update</dt><dd>{formatDate(selected.updatedAt)}</dd>
         </dl>
+        <h2 className="subsection-title">Scheduling preferences</h2>
+        <StudentPreferencesView studentId={selected.id} token={token} request={request} />
       </section>
     );
   }
