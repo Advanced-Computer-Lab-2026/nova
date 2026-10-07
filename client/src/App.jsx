@@ -4,6 +4,8 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
+import RoleDashboard from './pages/advising/RoleDashboard.jsx';
+import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
 import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -82,15 +84,11 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!session?.token) return;
-    Promise.all([
-      request('/auth/me', session.token),
-      request('/notifications', session.token)
-    ]).then(([profileResult, notificationResult]) => {
-      setProfile(profileResult.profile);
-      setNotifications(notificationResult.notifications);
-    }).catch(fetchError => setDashboardError(fetchError.message));
-  }, [session?.token]);
+    if (!session?.user) return;
+    setProfile(session.user);
+    setNotifications([]);
+    setDashboardError('');
+  }, [session]);
 
   function moveTo(next) {
     setView(next);
@@ -400,10 +398,13 @@ function App() {
           </section>
         )}
 
+        {session && <RoleDashboard session={session} />}
+
         {session && <SchedulePanel session={session} />}
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
+            <AcademicTermUpdate session={session} />
             <CourseOfferingPublication session={session} />
           </section>
         )}
