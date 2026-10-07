@@ -1,4 +1,3 @@
-
 import mongoose from 'mongoose';
 import Role, { roleValues } from '../data/enums/role.enum.js';
 
@@ -37,7 +36,7 @@ const userSchema = new Schema(
       verifiedAt: Date
     },
     student: {
-      studentId: { type: String, trim: true, sparse: true },
+      studentId: { type: String, trim: true },
       major: { type: String, trim: true },
       currentSemester: { type: Number, min: 1 },
       academicStanding: { type: String, trim: true },
