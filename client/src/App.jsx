@@ -4,9 +4,10 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
+import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
-import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
+import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -404,8 +405,9 @@ function App() {
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
-            <AcademicTermUpdate session={session} />
             <CourseOfferingPublication session={session} />
+            <AcademicTermForm session={session} />
+            <AcademicTermUpdate session={session} />
           </section>
         )}
 
