@@ -16,6 +16,18 @@ async function get(path, token) {
   return data;
 }
 
+// Builds "?search=sar&major=CS" from an object, leaving out empty values.
+function toQueryString(params) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([name, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      query.set(name, String(value).trim());
+    }
+  });
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
 // Req 6: every GUC student and their current scheduling workflow status.
-// Req 7 (search) and req 8 (filters) will pass their values here as query parameters.
-export const getStudents = (token) => get('/students', token);
+// Req 7: params.search narrows the list (req 8 filters will be passed the same way).
+export const getStudents = (token, params = {}) => get(`/students${toQueryString(params)}`, token);

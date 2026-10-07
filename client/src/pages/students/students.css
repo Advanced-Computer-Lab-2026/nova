@@ -3,6 +3,15 @@
 .directory-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
 .directory-card h2 { margin: 0; color: #244640; font: 700 20px/1.3 'Manrope', sans-serif; letter-spacing: -.02em; }
 
+/* Search (req 7) */
+.directory-toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 14px; }
+.directory-search { flex: 1 1 280px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #d8e3de; border-radius: 9px; outline: 0; color: #173532; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.directory-search:focus { border-color: #208a75; box-shadow: 0 0 0 3px rgba(32, 138, 117, .12); }
+.directory-search::placeholder { color: #a1b2ac; }
+.directory-notice { margin: 0 0 14px; }
+.directory-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 18px; border: 1px dashed #d8e3de; border-radius: 10px; }
+.directory-empty .empty-state { margin: 0; }
+
 /* The table scrolls sideways on narrow screens instead of squashing its 10 columns. */
 .directory-table-wrap { margin-top: 6px; overflow-x: auto; border: 1px solid #e6eeea; border-radius: 10px; }
 .directory-table { width: 100%; border-collapse: collapse; font-size: 13px; }

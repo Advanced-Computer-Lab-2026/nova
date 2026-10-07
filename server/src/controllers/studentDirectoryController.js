@@ -4,21 +4,13 @@ import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 // Imported so the model used by populate() below is registered with mongoose.
 import '../models/AcademicTerm.js';
-import { studentRoles } from '../services/scheduleViewService.js';
+import { parseStudentFilters, StudentFilterError } from '../services/studentFilters.js';
 import { getWorkflowSummary, pickCurrentSchedule } from '../services/workflowStatusService.js';
 
 const studentTypeLabels = {
   [Role.NORMAL_STUDENT]: 'Normal Student',
   [Role.ADVISING_STUDENT]: 'Advising Student'
 };
-
-// The database conditions for the student list. Inactive students are included on purpose
-// (req 8 filters by account status).
-// Req 7 (search) and req 8 (filters) will read req.query here and add conditions for the
-// stored fields, e.g. ?search=64-12345 or ?major=CS&isActive=false.
-function buildStudentQuery() {
-  return { role: { $in: studentRoles } };
-}
 
 // Groups loaded schedules by the student they belong to.
 function groupByStudent(schedules) {
@@ -32,9 +24,12 @@ function groupByStudent(schedules) {
 
 // Req 6: a Coordinator or Administrator views every GUC student (normal and advising)
 // and their current scheduling workflow status.
+// Req 7: ?search= narrows the list by student ID, full name or GUC email.
 export async function getStudents(req, res, next) {
   try {
-    const students = await User.find(buildStudentQuery())
+    const { dbQuery } = parseStudentFilters(req.query);
+
+    const students = await User.find(dbQuery)
       .select('fullName email role isActive student createdAt')
       .populate('student.assignedAdvisor', 'fullName email')
       .sort({ fullName: 1 })
@@ -87,10 +82,14 @@ export async function getStudents(req, res, next) {
     });
 
     // Req 8: workflow status and blocking step are calculated, not stored, so filters on
-    // them will be applied to these rows rather than in buildStudentQuery().
+    // them will be applied to these rows rather than in the database query.
 
     return res.status(200).json({ count: rows.length, students: rows });
   } catch (error) {
+    if (error instanceof StudentFilterError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
     return next(error);
   }
 }
