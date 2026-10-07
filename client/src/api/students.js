@@ -29,5 +29,8 @@ function toQueryString(params) {
 }
 
 // Req 6: every GUC student and their current scheduling workflow status.
-// Req 7: params.search narrows the list (req 8 filters will be passed the same way).
+// Req 7 and 8: params holds the search and filter values, e.g. { search: 'sar', major: 'CS' }.
 export const getStudents = (token, params = {}) => get(`/students${toQueryString(params)}`, token);
+
+// Req 8: the choices for each filter dropdown.
+export const getStudentFilterOptions = (token) => get('/students/filter-options', token);

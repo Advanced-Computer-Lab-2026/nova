@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { getStudents } from '../../api/students.js';
+import { getStudentFilterOptions, getStudents } from '../../api/students.js';
+import StudentFilters, { EMPTY_FILTERS } from './StudentFilters.jsx';
 import './students.css';
 
 const EMPTY = '—';
@@ -19,6 +20,7 @@ function statusClass(status) {
 // Req 6: Coordinators and Administrators view every GUC student and their current
 // scheduling workflow status.
 // Req 7: they search by student ID, full name or GUC email.
+// Req 8: they filter the list; search and filters work together.
 function StudentDirectory({ session }) {
   const { token } = session;
   const [students, setStudents] = useState([]);
@@ -26,6 +28,17 @@ function StudentDirectory({ session }) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filterOptions, setFilterOptions] = useState(null);
+  const [filterOptionsError, setFilterOptionsError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    getStudentFilterOptions(token)
+      .then((result) => { if (!cancelled) setFilterOptions(result); })
+      .catch((fetchError) => { if (!cancelled) setFilterOptionsError(fetchError.message); });
+    return () => { cancelled = true; };
+  }, [token]);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedSearch(search.trim()), SEARCH_DELAY_MS);
@@ -37,7 +50,7 @@ function StudentDirectory({ session }) {
     let cancelled = false;
     setLoading(true);
     setError('');
-    getStudents(token, { search: appliedSearch })
+    getStudents(token, { search: appliedSearch, ...filters })
       .then((result) => { if (!cancelled) setStudents(result.students); })
       .catch((fetchError) => {
         if (!cancelled) {
@@ -47,20 +60,26 @@ function StudentDirectory({ session }) {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token, appliedSearch]);
+  }, [token, appliedSearch, filters]);
 
-  function clearSearch() {
-    setSearch('');
-    setAppliedSearch('');
+  function changeFilter(name, value) {
+    setFilters((current) => ({ ...current, [name]: value }));
   }
 
-  const isSearching = appliedSearch !== '';
+  // "Clear filters" also clears the search, so one click brings back the full list.
+  function clearAll() {
+    setSearch('');
+    setAppliedSearch('');
+    setFilters(EMPTY_FILTERS);
+  }
+
+  const isFiltering = search.trim() !== '' || Object.values(filters).some((value) => value !== '');
 
   return (
     <section className="auth-card directory-card">
       <div className="directory-heading">
         <h2>GUC students</h2>
-        {!loading && !error && <span className="count-pill">{students.length} {isSearching ? 'found' : 'students'}</span>}
+        {!loading && !error && <span className="count-pill">{students.length} {isFiltering ? 'found' : 'students'}</span>}
       </div>
       <p className="section-hint">
         Normal and advising students with their current scheduling workflow status.
@@ -78,13 +97,28 @@ function StudentDirectory({ session }) {
         />
       </div>
 
+      {filterOptions && (
+        <StudentFilters
+          options={filterOptions}
+          values={filters}
+          onChange={changeFilter}
+          onClear={clearAll}
+          canClear={isFiltering}
+        />
+      )}
+      {filterOptionsError && (
+        <div className="notice error directory-notice" role="alert">
+          The filters could not be loaded: {filterOptionsError}
+        </div>
+      )}
+
       {loading && students.length === 0 && <p className="empty-state">Loading students…</p>}
       {error && <div className="notice error directory-notice" role="alert">{error}</div>}
       {!loading && !error && students.length === 0 && (
-        isSearching ? (
+        isFiltering ? (
           <div className="directory-empty">
             <p className="empty-state">No students match your search or filters.</p>
-            <button type="button" className="text-button" onClick={clearSearch}>Clear search</button>
+            <button type="button" className="text-button" onClick={clearAll}>Clear filters</button>
           </div>
         ) : <p className="empty-state">No students found.</p>
       )}
