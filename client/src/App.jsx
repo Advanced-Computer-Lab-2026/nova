@@ -5,6 +5,7 @@ import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
+import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -399,6 +400,12 @@ function App() {
         {session && <RoleDashboard session={session} />}
 
         {session && <SchedulePanel session={session} />}
+
+        {session?.user?.role === 'administrator' && (
+          <section className="panel-grid">
+            <AcademicTermUpdate session={session} />
+          </section>
+        )}
 
         <section className="panel-grid">
           <article className="card">
