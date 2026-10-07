@@ -1,0 +1,24 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+// Calls the backend with the logged-in user's token and returns the JSON body.
+async function get(path, token) {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(data.message || 'Something went wrong. Please try again.');
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
+}
+
+// Req 31: the logged-in student's current weekly schedule.
+export const getMySchedule = (token) => get('/schedules/me', token);
+
+// Req 31: a student's current weekly schedule, for advisors, coordinators and administrators.
+export const getStudentSchedule = (token, studentId) =>
+  get(`/schedules/students/${encodeURIComponent(studentId)}`, token);

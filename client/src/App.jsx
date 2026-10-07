@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
+import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -166,6 +167,7 @@ function App() {
           </section>}
           <button className="primary-button logout-button" onClick={handleLogout}>Log out</button>
         </section>
+        <SchedulePanel session={session} />
       </main>
     );
   }
