@@ -52,7 +52,8 @@ const userSchema = new Schema(
         ref: 'ScheduleTemplate'
       },
       scheduleStatus: { type: String, trim: true },
-      blockingStep: { type: String, trim: true }
+      blockingStep: { type: String, trim: true },
+      pendingRequestType: { type: String, trim: true }
     }
   },
   { timestamps: true }

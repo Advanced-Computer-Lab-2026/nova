@@ -5,6 +5,9 @@ import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
+import AdvisorStudents from './AdvisorStudents.jsx';
+import SchedulingPreferences from './SchedulingPreferences.jsx';
+import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
 import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
 import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
 
@@ -303,7 +306,7 @@ function App() {
         </section>
 
         {session ? (
-          <section className="auth-card dashboard-card" style={{ margin: '0 auto 1.5rem' }}>
+          <section className={session.user.role === 'advisor' ? 'auth-card dashboard-card wide' : 'auth-card dashboard-card'} style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>
             <p className="eyebrow">Nova · University Schedule Management</p>
             <h1>Welcome, {profile?.fullName || session.user.fullName}</h1>
@@ -332,6 +335,9 @@ function App() {
                 </li>)}
               </ul> : <p className="empty-state">No notifications yet.</p>}
             </section>
+            {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
+            {session.user.role === 'advising_student' && <SchedulingPreferences token={session.token} request={request} />}
+            {session.user.role === 'coordinator' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
             {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
               <h2>Mandatory course candidates</h2>
               <p className="section-hint">Enter an advising student&apos;s account ID to view failed and unattended courses.</p>
