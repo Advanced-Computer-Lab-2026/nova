@@ -1,28 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getStudentFilterOptions, getStudents } from '../../api/students.js';
+import StudentDetails from './StudentDetails.jsx';
 import StudentFilters, { EMPTY_FILTERS } from './StudentFilters.jsx';
+import { EMPTY, formatDate, statusClass } from './studentFormat.js';
 import './students.css';
 
-const EMPTY = '—';
 // Search runs this long after the user stops typing, instead of on every key press.
 const SEARCH_DELAY_MS = 300;
-const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-
-function formatDate(value) {
-  return value ? dateFormat.format(new Date(value)) : EMPTY;
-}
-
-// e.g. "Ready for Student Review" -> "is-ready-for-student-review", used to colour the pill.
-function statusClass(status) {
-  return `directory-status is-${status.toLowerCase().replace(/\s+/g, '-')}`;
-}
 
 // Req 6: Coordinators and Administrators view every GUC student and their current
 // scheduling workflow status.
 // Req 7: they search by student ID, full name or GUC email.
 // Req 8: they filter the list; search and filters work together.
+// Req 9: they select a student from the results to open the student's details.
 function StudentDirectory({ session }) {
   const { token } = session;
+  const cardRef = useRef(null);
+  // The id of the student whose details are open, or null while the list is shown.
+  // This component stays on screen either way, so the search and filters are kept.
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [students, setStudents] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -73,17 +69,34 @@ function StudentDirectory({ session }) {
     setFilters(EMPTY_FILTERS);
   }
 
+  // Switching between the list and the details keeps the top of the card in view.
+  function showStudent(id) {
+    setSelectedStudentId(id);
+    cardRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
   const isFiltering = search.trim() !== '' || Object.values(filters).some((value) => value !== '');
 
+  if (selectedStudentId) {
+    return (
+      <section className="auth-card directory-card" ref={cardRef}>
+        <div className="directory-heading">
+          <h2>Student details</h2>
+        </div>
+        <StudentDetails token={token} studentId={selectedStudentId} onBack={() => showStudent(null)} />
+      </section>
+    );
+  }
+
   return (
-    <section className="auth-card directory-card">
+    <section className="auth-card directory-card" ref={cardRef}>
       <div className="directory-heading">
         <h2>GUC students</h2>
         {!loading && !error && <span className="count-pill">{students.length} {isFiltering ? 'found' : 'students'}</span>}
       </div>
       <p className="section-hint">
         Normal and advising students with their current scheduling workflow status.
-        The status is calculated from completed workflow actions.
+        The status is calculated from completed workflow actions. Select a student to open their details.
       </p>
 
       <div className="directory-toolbar">
@@ -142,9 +155,20 @@ function StudentDirectory({ session }) {
             </thead>
             <tbody>
               {students.map((student) => (
-                <tr key={student.id} className={student.isActive ? undefined : 'is-inactive'}>
+                <tr
+                  key={student.id}
+                  className={student.isActive ? 'is-selectable' : 'is-selectable is-inactive'}
+                  onClick={() => showStudent(student.id)}
+                >
                   <td className="directory-name">
-                    {student.fullName}
+                    {/* A real button, so the row can also be opened with the keyboard. */}
+                    <button
+                      type="button"
+                      className="directory-name-button"
+                      onClick={(event) => { event.stopPropagation(); showStudent(student.id); }}
+                    >
+                      {student.fullName}
+                    </button>
                     {!student.isActive && <span className="inactive-tag">Inactive</span>}
                   </td>
                   <td>{student.email}</td>

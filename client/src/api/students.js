@@ -34,3 +34,6 @@ export const getStudents = (token, params = {}) => get(`/students${toQueryString
 
 // Req 8: the choices for each filter dropdown.
 export const getStudentFilterOptions = (token) => get('/students/filter-options', token);
+
+// Req 9: one student's details. id is the "id" of a row from getStudents.
+export const getStudent = (token, id) => get(`/students/${encodeURIComponent(id)}`, token);

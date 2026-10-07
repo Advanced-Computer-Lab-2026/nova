@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import AdvisorAssignment from '../models/AdvisorAssignment.js';
 import StudentSchedule from '../models/StudentSchedule.js';
@@ -33,6 +34,66 @@ function groupByStudent(schedules) {
   return byStudent;
 }
 
+// Loads students with their advisor's name and email. Used by the list and the details.
+function findStudents(query) {
+  return User.find(query)
+    .select('fullName email role isActive student createdAt')
+    .populate('student.assignedAdvisor', 'fullName email')
+    .sort({ fullName: 1 })
+    .lean();
+}
+
+// Builds the req 6 row for each student, including the calculated workflow status,
+// blocking step and last update time. The list (req 6-8) and the details (req 9) both use
+// it, so they always show the same values.
+async function buildStudentRows(students) {
+  const studentIds = students.map((student) => student._id);
+
+  const [schedules, latestAssignments] = await Promise.all([
+    StudentSchedule.find({ student: { $in: studentIds } })
+      .select('student term status updatedAt')
+      .populate('term', 'startDate endDate')
+      .lean(),
+    AdvisorAssignment.aggregate([
+      { $match: { student: { $in: studentIds } } },
+      { $group: { _id: '$student', latestAssignedAt: { $max: '$assignedAt' } } }
+    ])
+  ]);
+
+  const schedulesByStudent = groupByStudent(schedules);
+  const latestAssignmentByStudent = new Map(
+    latestAssignments.map((item) => [String(item._id), item.latestAssignedAt])
+  );
+
+  return students.map((student) => {
+    const key = String(student._id);
+    const profile = student.student ?? {};
+    // "When applicable": only advising students have an assigned advisor.
+    const advisor = student.role === Role.ADVISING_STUDENT ? profile.assignedAdvisor : null;
+
+    return {
+      id: student._id,
+      fullName: student.fullName,
+      email: student.email,
+      studentId: profile.studentId ?? null,
+      studentType: studentTypeLabels[student.role],
+      major: profile.major ?? null,
+      currentSemester: profile.currentSemester ?? null,
+      academicStanding: profile.academicStanding ?? null,
+      isActive: student.isActive,
+      assignedAdvisor: advisor
+        ? { id: advisor._id, fullName: advisor.fullName, email: advisor.email }
+        : null,
+      ...getWorkflowSummary({
+        student,
+        schedule: pickCurrentSchedule(schedulesByStudent.get(key)),
+        hasAdvisor: Boolean(advisor),
+        latestAssignmentAt: latestAssignmentByStudent.get(key)
+      })
+    };
+  });
+}
+
 // Req 6: a Coordinator or Administrator views every GUC student (normal and advising)
 // and their current scheduling workflow status.
 // Req 7: ?search= narrows the list by student ID, full name or GUC email.
@@ -40,58 +101,7 @@ function groupByStudent(schedules) {
 export async function getStudents(req, res, next) {
   try {
     const { dbQuery, calculatedFilters } = parseStudentFilters(req.query);
-
-    const students = await User.find(dbQuery)
-      .select('fullName email role isActive student createdAt')
-      .populate('student.assignedAdvisor', 'fullName email')
-      .sort({ fullName: 1 })
-      .lean();
-
-    const studentIds = students.map((student) => student._id);
-
-    const [schedules, latestAssignments] = await Promise.all([
-      StudentSchedule.find({ student: { $in: studentIds } })
-        .select('student term status updatedAt')
-        .populate('term', 'startDate endDate')
-        .lean(),
-      AdvisorAssignment.aggregate([
-        { $match: { student: { $in: studentIds } } },
-        { $group: { _id: '$student', latestAssignedAt: { $max: '$assignedAt' } } }
-      ])
-    ]);
-
-    const schedulesByStudent = groupByStudent(schedules);
-    const latestAssignmentByStudent = new Map(
-      latestAssignments.map((item) => [String(item._id), item.latestAssignedAt])
-    );
-
-    const rows = students.map((student) => {
-      const key = String(student._id);
-      const profile = student.student ?? {};
-      // "When applicable": only advising students have an assigned advisor.
-      const advisor = student.role === Role.ADVISING_STUDENT ? profile.assignedAdvisor : null;
-
-      return {
-        id: student._id,
-        fullName: student.fullName,
-        email: student.email,
-        studentId: profile.studentId ?? null,
-        studentType: studentTypeLabels[student.role],
-        major: profile.major ?? null,
-        currentSemester: profile.currentSemester ?? null,
-        academicStanding: profile.academicStanding ?? null,
-        isActive: student.isActive,
-        assignedAdvisor: advisor
-          ? { id: advisor._id, fullName: advisor.fullName, email: advisor.email }
-          : null,
-        ...getWorkflowSummary({
-          student,
-          schedule: pickCurrentSchedule(schedulesByStudent.get(key)),
-          hasAdvisor: Boolean(advisor),
-          latestAssignmentAt: latestAssignmentByStudent.get(key)
-        })
-      };
-    });
+    const rows = await buildStudentRows(await findStudents(dbQuery));
 
     // Req 8: workflow status and blocking step are calculated, not stored, so they are
     // filtered here on the built rows. Each row is calculated from that student's own data,
@@ -144,6 +154,40 @@ export async function getStudentFilterOptions(req, res, next) {
         { value: 'active', label: 'Active' },
         { value: 'inactive', label: 'Inactive' }
       ]
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Req 9: a Coordinator or Administrator opens one student's details from the list.
+// :id is the "id" of a list row (the student's account id, not their XX-XXXX student ID).
+export async function getStudentById(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: 'Invalid student id. Use the "id" value from the student list.'
+      });
+    }
+
+    // Users who are not students (advisors, coordinators, administrators) are "not found" here.
+    const [student] = await findStudents({ _id: id, role: { $in: studentRoles } });
+
+    if (!student) {
+      return res.status(404).json({ message: 'Student not found' });
+    }
+
+    const [row] = await buildStudentRows([student]);
+    const profile = student.student ?? {};
+
+    return res.status(200).json({
+      student: {
+        ...row,
+        gpa: profile.gpa ?? null,
+        completedHours: profile.completedHours ?? null
+      }
     });
   } catch (error) {
     return next(error);

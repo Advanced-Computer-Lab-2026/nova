@@ -38,6 +38,30 @@
 .directory-table tr.is-inactive td { color: #8a9a95; }
 .inactive-tag { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 99px; color: #9d3838; background: #fff0ef; font-size: 10px; font-weight: 700; vertical-align: 1px; }
 
+/* Selecting a student (req 9) */
+.directory-table tr.is-selectable { cursor: pointer; }
+.directory-name-button { padding: 0; border: 0; color: #147968; background: transparent; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.directory-name-button:hover, .directory-name-button:focus-visible { text-decoration: underline; }
+.directory-table tr.is-inactive .directory-name-button { color: #6f827c; }
+
+/* Student details (req 9) */
+.details-back-button { display: inline-flex; align-items: center; gap: 6px; height: 38px; margin: 0 0 18px; padding: 0 14px; border: 1px solid #147968; border-radius: 8px; color: #147968; background: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
+.details-back-button:hover { background: #eaf6ef; }
+.details-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.details-heading h3 { margin: 0; color: #173532; font: 800 22px/1.25 'Manrope', sans-serif; letter-spacing: -.02em; }
+.details-subtitle { margin: 6px 0 20px; color: #677b76; font-size: 13px; overflow-wrap: anywhere; }
+.account-tag { padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.account-tag.is-active { color: #176448; background: #eaf6ef; }
+.account-tag.is-inactive { color: #9d3838; background: #fff0ef; }
+.details-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.details-section { padding: 16px 18px; border: 1px solid #e6eeea; border-radius: 10px; }
+.details-section h4 { margin: 0 0 12px; color: #244640; font: 700 15px 'Manrope', sans-serif; }
+.details-grid { display: grid; grid-template-columns: minmax(120px, .8fr) 1.4fr; gap: 10px 16px; margin: 0; font-size: 13px; }
+.details-grid dt { color: #7a8c86; }
+.details-grid dd { margin: 0; color: #29443e; font-weight: 600; overflow-wrap: anywhere; }
+.details-grid dd small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; font-weight: 400; }
+@media (max-width: 480px) { .details-grid { grid-template-columns: 1fr; gap: 3px; } .details-grid dd { margin-bottom: 8px; } }
+
 .directory-status { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .directory-status.is-not-started { color: #55686a; background: #eef1f1; }
 .directory-status.is-draft { color: #4864b8; background: #e7ecfa; }
