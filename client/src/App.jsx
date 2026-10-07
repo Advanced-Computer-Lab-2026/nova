@@ -4,6 +4,7 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
+import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -400,6 +401,12 @@ function App() {
         )}
 
         {session && <SchedulePanel session={session} />}
+
+        {session?.user?.role === 'administrator' && (
+          <section className="panel-grid">
+            <CourseOfferingsView session={session} />
+          </section>
+        )}
 
         <section className="panel-grid">
           <article className="card">
