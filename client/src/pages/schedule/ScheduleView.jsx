@@ -15,13 +15,14 @@ function formatTerm(term) {
 
 // Shows one schedule: its term, group and status, the weekly calendar and the days off.
 // `showStudent` adds the student's details (used when staff look a student up).
-function ScheduleView({ schedule, showStudent = false }) {
+// `printStudent` adds them, and a list of course names, to the printed page only (req 49).
+function ScheduleView({ schedule, showStudent = false, printStudent = false }) {
   const { student, daysOff } = schedule;
 
   return (
     <div className="schedule-view">
-      {showStudent && (
-        <p className="schedule-student">
+      {(showStudent || printStudent) && (
+        <p className={showStudent ? 'schedule-student' : 'schedule-student print-only'}>
           <strong>{student.fullName}</strong>
           <span>ID {student.studentId}</span>
           <span>{student.major}, semester {student.currentSemester}</span>
@@ -61,6 +62,13 @@ function ScheduleView({ schedule, showStudent = false }) {
             <li className="is-tutorial">Tutorial</li>
             <li className="is-lab">Lab</li>
           </ul>
+          {printStudent && (
+            <ul className="course-key print-only" aria-label="Courses">
+              {schedule.courses.map((course) => (
+                <li key={course.courseId || course.code}><strong>{course.code}</strong> {course.name}</li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
         <p className="empty-state">No courses have been added to this schedule yet.</p>

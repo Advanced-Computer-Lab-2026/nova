@@ -19,7 +19,7 @@ export const ScheduleStatus = Object.freeze({
 export const studentRoles = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT];
 
 // Times are stored as 24-hour "HH:MM".
-function toMinutes(time) {
+export function toMinutes(time) {
   const [hours, minutes] = String(time).split(':').map(Number);
   return hours * 60 + minutes;
 }

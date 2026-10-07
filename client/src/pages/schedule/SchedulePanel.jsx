@@ -1,16 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { getMySchedule, getStudentSchedule } from '../../api/schedules.js';
+import { downloadMySchedulePdf, getMySchedule, getStudentSchedule } from '../../api/schedules.js';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
 import './schedule.css';
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
 
+// Req 49: prints only the schedule. The class on <body> switches on the print styles
+// in schedule.css and is removed again when the print dialog closes.
+function printSchedule() {
+  const finish = () => {
+    document.body.classList.remove('printing-schedule');
+    window.removeEventListener('afterprint', finish);
+  };
+  document.body.classList.add('printing-schedule');
+  window.addEventListener('afterprint', finish);
+  window.print();
+}
+
 // Req 31 for students: their own current weekly schedule.
+// Req 49: a processed schedule can be downloaded as a PDF or printed.
 function MySchedule({ token }) {
   const [schedule, setSchedule] = useState(null);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -22,12 +37,45 @@ function MySchedule({ token }) {
     return () => { cancelled = true; };
   }, [token]);
 
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const pdf = await downloadMySchedulePdf(token);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `nova-schedule-${schedule.term?.season ?? 'term'}-${(schedule.term?.academicYear ?? '').replace('/', '-')}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setDownloadError(error.message);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  const isProcessed = schedule?.status === 'processed';
+
   return (
     <>
-      <h2>My weekly schedule</h2>
+      <div className="schedule-heading">
+        <h2>My weekly schedule</h2>
+        {isProcessed && (
+          <div className="schedule-actions">
+            <button type="button" className="action-button is-primary" onClick={handleDownload} disabled={downloading}>
+              {downloading ? 'Preparing PDF…' : 'Download PDF'}
+            </button>
+            <button type="button" className="action-button" onClick={printSchedule}>Print</button>
+          </div>
+        )}
+      </div>
+      {downloadError && <div className="notice error schedule-notice" role="alert">{downloadError}</div>}
       {loading && <p className="empty-state">Loading your schedule…</p>}
       {!loading && message && <p className="empty-state">{message}</p>}
-      {schedule && <ScheduleView schedule={schedule} />}
+      {schedule && <ScheduleView schedule={schedule} printStudent />}
     </>
   );
 }
