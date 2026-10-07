@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getMySchedule, getStudentSchedule } from '../../api/schedules.js';
+import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
 import './schedule.css';
 
@@ -88,9 +89,14 @@ function SchedulePanel({ session }) {
 
   return (
     <section className="auth-card schedule-card">
-      {isStudent
-        ? <MySchedule token={token} />
-        : <StudentScheduleLookup token={token} role={user.role} />}
+      {isStudent ? (
+        <>
+          <MySchedule token={token} />
+          <RegisteredCourses token={token} />
+        </>
+      ) : (
+        <StudentScheduleLookup token={token} role={user.role} />
+      )}
     </section>
   );
 }

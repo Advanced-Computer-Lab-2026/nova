@@ -22,3 +22,6 @@ export const getMySchedule = (token) => get('/schedules/me', token);
 // Req 31: a student's current weekly schedule, for advisors, coordinators and administrators.
 export const getStudentSchedule = (token, studentId) =>
   get(`/schedules/students/${encodeURIComponent(studentId)}`, token);
+
+// Req 32: the logged-in student's registered courses and credit hours.
+export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
