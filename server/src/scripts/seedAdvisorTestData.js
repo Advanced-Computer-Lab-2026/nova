@@ -5,6 +5,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
+import { applyMongoDnsServers } from '../config/db.js';
 import Role from '../data/enums/role.enum.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import SchedulingPreference from '../models/SchedulingPreference.js';
@@ -87,6 +88,7 @@ async function seed() {
     throw new Error('MONGO_URI is missing from server/.env');
   }
 
+  applyMongoDnsServers();
   await mongoose.connect(process.env.MONGO_URI);
   const passwordHash = await bcrypt.hash(TEST_PASSWORD, 10);
 
