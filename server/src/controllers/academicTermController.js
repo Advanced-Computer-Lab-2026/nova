@@ -54,6 +54,99 @@ function validateDateOrder(dates) {
   return null;
 }
 
+export const createAcademicTerm = async (req, res, next) => {
+  try {
+    const body = req.body;
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Request body must be a valid object.'
+      });
+    }
+
+    const unexpectedFields = Object.keys(body).filter((field) => !allowedFields.includes(field));
+    if (unexpectedFields.length > 0) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Unexpected fields in request body.',
+        fields: unexpectedFields
+      });
+    }
+
+    const { academicYear, season } = body;
+
+    if (typeof academicYear !== 'string' || academicYear.trim() === '') {
+      return res.status(400).json({
+        status: 'error',
+        message: 'academicYear must be a non-empty string.'
+      });
+    }
+
+    if (!seasonValues.includes(season)) {
+      return res.status(400).json({
+        status: 'error',
+        message: `season must be one of: ${seasonValues.join(', ')}.`
+      });
+    }
+
+    const parsedDates = {};
+    for (const field of dateFields) {
+      if (body[field] === undefined) {
+        return res.status(400).json({
+          status: 'error',
+          message: `${field} is required.`
+        });
+      }
+
+      const parsed = parseDate(body[field]);
+      if (!parsed) {
+        return res.status(400).json({
+          status: 'error',
+          message: `${field} must be a valid date.`
+        });
+      }
+      parsedDates[field] = parsed;
+    }
+
+    const dateError = validateDateOrder(parsedDates);
+    if (dateError) {
+      return res.status(400).json({
+        status: 'error',
+        message: dateError
+      });
+    }
+
+    const term = await AcademicTerm.create({
+      academicYear: academicYear.trim(),
+      season,
+      ...parsedDates
+    });
+
+    return res.status(201).json({
+      status: 'success',
+      data: term
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        status: 'error',
+        message: 'An academic term with this academic year and season already exists.'
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Validation failed',
+        errors: Object.values(error.errors).map((err) => err.message)
+      });
+    }
+
+    return next(error);
+  }
+};
+
 export const updateAcademicTerm = async (req, res, next) => {
   try {
     const { id } = req.params;

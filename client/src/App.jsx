@@ -7,6 +7,7 @@ import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
+import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -404,6 +405,7 @@ function App() {
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
+            <AcademicTermForm session={session} />
             <AcademicTermUpdate session={session} />
             <CourseOfferingsView session={session} />
           </section>
