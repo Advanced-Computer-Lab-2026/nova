@@ -1,3 +1,4 @@
+
 import mongoose from 'mongoose';
 import Role, { roleValues } from '../data/enums/role.enum.js';
 
@@ -14,7 +15,11 @@ const userSchema = new Schema(
       trim: true,
       validate: {
         validator(value) {
-          const isStudent = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role);
+          const isStudent = [
+            Role.NORMAL_STUDENT,
+            Role.ADVISING_STUDENT
+          ].includes(this.role);
+
           return isStudent
             ? value.endsWith('@student.guc.edu.eg')
             : value.endsWith('@guc.edu.eg');
@@ -39,8 +44,14 @@ const userSchema = new Schema(
       advisingReason: { type: String, trim: true },
       gpa: { type: Number, min: 0 },
       completedHours: { type: Number, min: 0, default: 0 },
-      assignedAdvisor: { type: Schema.Types.ObjectId, ref: 'User' },
-      standardScheduleTemplate: { type: Schema.Types.ObjectId, ref: 'ScheduleTemplate' },
+      assignedAdvisor: {
+        type: Schema.Types.ObjectId,
+        ref: 'User'
+      },
+      standardScheduleTemplate: {
+        type: Schema.Types.ObjectId,
+        ref: 'ScheduleTemplate'
+      },
       scheduleStatus: { type: String, trim: true },
       blockingStep: { type: String, trim: true }
     }
@@ -48,9 +59,34 @@ const userSchema = new Schema(
   { timestamps: true }
 );
 
-userSchema.index({ 'student.studentId': 1 }, { unique: true, sparse: true });
-userSchema.index({ role: 1, 'student.major': 1, 'student.currentSemester': 1 });
-userSchema.index({ role: 1, 'student.assignedAdvisor': 1 });
+userSchema.index(
+  { 'student.studentId': 1 },
+  { unique: true, sparse: true }
+);
+
+userSchema.index({
+  role: 1,
+  'student.major': 1,
+  'student.currentSemester': 1
+});
+
+userSchema.index({
+  role: 1,
+  'student.assignedAdvisor': 1
+});
+
+// Validate required student profile fields for student roles.
+userSchema.pre('validate', function validateStudentProfile() {
+  if (
+    ![
+      Role.NORMAL_STUDENT,
+      Role.ADVISING_STUDENT
+    ].includes(this.role)
+  ) {
+    return;
+  }
+
+  const student = this.student;
 
 userSchema.pre('validate', function validateStudentProfile() {
   const isStudent = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role);

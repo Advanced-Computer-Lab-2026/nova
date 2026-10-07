@@ -1,10 +1,17 @@
 import express from 'express';
-import { addAdvisor, removeAdvisor } from '../controllers/coordinatorController.js';
+import {
+  addAdvisor,
+  assignAdvisorToStudent,
+  removeAdvisor
+} from '../controllers/coordinatorController.js';
+import requireAuthenticated from '../middleware/requireAuthenticated.js';
 import requireCoordinator from '../middleware/requireCoordinator.js';
 
 const router = express.Router();
 
-router.post('/advisors', requireCoordinator, addAdvisor);
-router.delete('/advisors', requireCoordinator, removeAdvisor);
+router.use(requireAuthenticated, requireCoordinator);
+router.post('/advisors', addAdvisor);
+router.delete('/advisors', removeAdvisor);
+router.put('/advisor-assignments', assignAdvisorToStudent);
 
 export default router;
