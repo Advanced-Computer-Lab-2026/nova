@@ -4,10 +4,10 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
-import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
 import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
+import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
