@@ -75,28 +75,14 @@ userSchema.index({
   'student.assignedAdvisor': 1
 });
 
-// Validate required student profile fields for student roles.
 userSchema.pre('validate', function validateStudentProfile() {
-  if (
-    ![
-      Role.NORMAL_STUDENT,
-      Role.ADVISING_STUDENT
-    ].includes(this.role)
-  ) {
-    return;
-  }
+  const isStudent = [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT].includes(this.role);
+  const hasRequiredStudentData = this.student?.studentId
+    && this.student?.major
+    && this.student?.currentSemester;
 
-  const student = this.student;
-
-  if (
-    !student?.studentId ||
-    !student?.major ||
-    student.currentSemester == null
-  ) {
-    this.invalidate(
-      'student',
-      'Student users require a student ID, major, and current semester.'
-    );
+  if (isStudent && !hasRequiredStudentData) {
+    this.invalidate('student', 'Student users require a student ID, major, and current semester.');
   }
 });
 
