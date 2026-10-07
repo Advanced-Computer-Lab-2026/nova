@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import User from '../models/User.js';
+import { buildScheduleFileName, createSchedulePdf } from '../services/schedulePdfService.js';
 import {
   buildScheduleView,
   findCurrentSchedule,
@@ -137,6 +138,25 @@ export async function getMyRegisteredCourse(req, res, next) {
     });
 
     return res.status(200).json({ course: details });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Req 49: a student downloads their processed schedule as a PDF file.
+export async function downloadMySchedule(req, res, next) {
+  try {
+    const schedule = await findRegisteredSchedule(req.user);
+
+    if (!schedule) {
+      return res.status(404).json({ message: 'You do not have a processed schedule to download yet.' });
+    }
+
+    const pdf = await createSchedulePdf(schedule);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${buildScheduleFileName(schedule)}"`);
+    return res.status(200).send(pdf);
   } catch (error) {
     return next(error);
   }

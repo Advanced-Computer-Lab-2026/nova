@@ -29,3 +29,17 @@ export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', to
 // Req 33: the assigned lecture, tutorial and lab of one registered course.
 export const getMyRegisteredCourse = (token, courseId) =>
   get(`/schedules/me/courses/${encodeURIComponent(courseId)}`, token);
+
+// Req 49: the logged-in student's processed schedule as a PDF file (returned as a Blob).
+export async function downloadMySchedulePdf(token) {
+  const response = await fetch(`${API_URL}/schedules/me/download`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || 'The schedule could not be downloaded. Please try again.');
+  }
+
+  return response.blob();
+}
