@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  getMyRegisteredCourse,
   getMyRegisteredCourses,
   getMySchedule,
   getStudentSchedule
@@ -17,6 +18,7 @@ router.use(requireAuthenticated);
 
 router.get('/me', requireStudent, getMySchedule); // req 31
 router.get('/me/courses', requireStudent, getMyRegisteredCourses); // req 32
+router.get('/me/courses/:courseId', requireStudent, getMyRegisteredCourse); // req 33
 router.get('/students/:studentId', requireStaff, getStudentSchedule); // req 31
 
 export default router;

@@ -25,3 +25,7 @@ export const getStudentSchedule = (token, studentId) =>
 
 // Req 32: the logged-in student's registered courses and credit hours.
 export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
+
+// Req 33: the assigned lecture, tutorial and lab of one registered course.
+export const getMyRegisteredCourse = (token, courseId) =>
+  get(`/schedules/me/courses/${encodeURIComponent(courseId)}`, token);
