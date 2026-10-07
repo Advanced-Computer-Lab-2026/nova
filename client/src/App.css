@@ -54,4 +54,19 @@ h1 { margin: 0; color: #173532; font: 800 30px/1.2 'Manrope', sans-serif; letter
 .mandatory-tag { margin-left: 7px; padding: 3px 7px; border-radius: 99px; color: #8b5c12; background: #fff3d9; font-size: 10px; font-weight: 700; }
 .logout-button { margin-top: 24px; }
 footer { margin-top: 22px; color: #83928e; font-size: 12px; }
+.dashboard-card.wide { width: min(100%, 1040px); }
+.student-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.student-search, .student-filters select { height: 42px; padding: 0 12px; border: 1px solid #d8e3de; border-radius: 9px; outline: 0; color: #173532; background: #fff; font: inherit; font-size: 13px; }
+.student-search:focus, .student-filters select:focus { border-color: #208a75; box-shadow: 0 0 0 3px rgba(32, 138, 117, .12); }
+.student-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.student-filters select { flex: 1 1 160px; min-width: 0; }
+.student-filters .text-button:disabled { color: #a1b2ac; cursor: default; text-decoration: none; }
+.table-wrap { overflow-x: auto; border: 1px solid #edf1ef; border-radius: 10px; }
+.student-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.student-table th { padding: 11px 12px; color: #7a8c86; background: #f7faf8; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.student-table td { padding: 11px 12px; border-top: 1px solid #edf1ef; color: #29443e; vertical-align: top; }
+.student-table td small { display: block; margin-top: 3px; color: #82928c; font-size: 11px; }
+.student-table tbody tr { cursor: pointer; transition: background .12s; }
+.student-table tbody tr:hover, .student-table tbody tr:focus { background: #f3f8f5; outline: 0; }
+.back-button { margin-bottom: 12px; }
 @media (max-width: 480px) { .auth-card { padding: 30px 24px; border-radius: 16px; } h1 { font-size: 27px; } .profile-grid { grid-template-columns: 1fr; gap: 4px; } .profile-grid dd { margin-bottom: 8px; } .lookup-form { flex-direction: column; } .lookup-form input { min-height: 46px; } .lookup-form .primary-button { width: 100%; } }

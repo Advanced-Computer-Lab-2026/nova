@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './App.css';
+import AdvisorStudents from './AdvisorStudents.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -120,7 +121,7 @@ function App() {
   if (session) {
     return (
       <main className="page-shell">
-        <section className="auth-card dashboard-card">
+        <section className={session.user.role === 'advisor' ? 'auth-card dashboard-card wide' : 'auth-card dashboard-card'}>
           <div className="brand-mark" aria-hidden="true">N</div>
           <p className="eyebrow">Nova · University Schedule Management</p>
           <h1>Welcome, {profile?.fullName || session.user.fullName}</h1>
@@ -149,6 +150,7 @@ function App() {
               </li>)}
             </ul> : <p className="empty-state">No notifications yet.</p>}
           </section>
+          {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
           {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
             <h2>Mandatory course candidates</h2>
             <p className="section-hint">Enter an advising student’s account ID to view failed and unattended courses.</p>
