@@ -4,6 +4,7 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
+import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
 import SchedulingPreferences from './SchedulingPreferences.jsx';
@@ -410,6 +411,7 @@ function App() {
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
+            <CourseOfferingPublication session={session} />
             <AcademicTermForm session={session} />
             <AcademicTermUpdate session={session} />
           </section>
