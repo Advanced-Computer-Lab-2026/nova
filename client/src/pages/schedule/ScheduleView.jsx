@@ -1,0 +1,80 @@
+import React from 'react';
+import WeeklyCalendar from './WeeklyCalendar.jsx';
+
+const STATUS_LABELS = {
+  draft: 'Draft',
+  ready_for_student_review: 'Ready for student review',
+  processed: 'Processed'
+};
+
+function formatTerm(term) {
+  if (!term) return 'Unknown term';
+  const season = term.season.charAt(0).toUpperCase() + term.season.slice(1);
+  return `${season} ${term.academicYear}`;
+}
+
+// Shows one schedule: its term, group and status, the weekly calendar and the days off.
+// `showStudent` adds the student's details (used when staff look a student up).
+// `printStudent` adds them, and a list of course names, to the printed page only (req 49).
+function ScheduleView({ schedule, showStudent = false, printStudent = false }) {
+  const { student, daysOff } = schedule;
+
+  return (
+    <div className="schedule-view">
+      {(showStudent || printStudent) && (
+        <p className={showStudent ? 'schedule-student' : 'schedule-student print-only'}>
+          <strong>{student.fullName}</strong>
+          <span>ID {student.studentId}</span>
+          <span>{student.major}, semester {student.currentSemester}</span>
+          <span>{student.role === 'advising_student' ? 'Advising student' : 'Normal student'}</span>
+        </p>
+      )}
+
+      <dl className="schedule-facts">
+        <div><dt>Term</dt><dd>{formatTerm(schedule.term)}</dd></div>
+        {schedule.groupNumber && <div><dt>Group</dt><dd>{schedule.groupNumber}</dd></div>}
+        <div>
+          <dt>Status</dt>
+          <dd><span className={`status-pill is-${schedule.status}`}>{STATUS_LABELS[schedule.status] || schedule.status}</span></dd>
+        </div>
+        <div>
+          <dt>Days off</dt>
+          <dd>{daysOff.length ? daysOff.join(', ') : 'None'}</dd>
+        </div>
+      </dl>
+
+      {schedule.issues?.length > 0 && (
+        <div className="schedule-issues" role="note">
+          <strong>
+            {schedule.status === 'processed'
+              ? 'This schedule has problems that need attention.'
+              : 'This schedule is not complete yet, so the student cannot see it.'}
+          </strong>
+          <ul>{schedule.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
+        </div>
+      )}
+
+      {schedule.courses.length > 0 ? (
+        <>
+          <WeeklyCalendar days={schedule.days} />
+          <ul className="week-legend" aria-label="Class types">
+            <li className="is-lecture">Lecture</li>
+            <li className="is-tutorial">Tutorial</li>
+            <li className="is-lab">Lab</li>
+          </ul>
+          {printStudent && (
+            <ul className="course-key print-only" aria-label="Courses">
+              {schedule.courses.map((course) => (
+                <li key={course.courseId || course.code}><strong>{course.code}</strong> {course.name}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="empty-state">No courses have been added to this schedule yet.</p>
+      )}
+    </div>
+  );
+}
+
+export default ScheduleView;
