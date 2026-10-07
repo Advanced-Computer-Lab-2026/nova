@@ -7,6 +7,7 @@ import courseRoutes from './routes/courseRoutes.js';
 import scheduleViewRoutes from './routes/scheduleViewRoutes.js';
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
+import academicTermRoutes from './routes/academicTermRoutes.js';
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
+app.use('/api/academic-terms', academicTermRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
