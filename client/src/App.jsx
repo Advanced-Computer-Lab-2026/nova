@@ -4,11 +4,15 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
-<<<<<<< HEAD
 import StudentDirectory from './pages/students/StudentDirectory.jsx';
-=======
+import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
->>>>>>> 26658fbca43383e0b5090a5b43e535b82ef33126
+import AdvisorStudents from './AdvisorStudents.jsx';
+import SchedulingPreferences from './SchedulingPreferences.jsx';
+import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
+import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
+import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
+import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -160,61 +164,6 @@ function App() {
     }
   }
 
-<<<<<<< HEAD
-  if (session) {
-    return (
-      <main className="page-shell">
-        <section className="auth-card dashboard-card">
-          <div className="brand-mark" aria-hidden="true">N</div>
-          <p className="eyebrow">Nova · University Schedule Management</p>
-          <h1>Welcome, {profile?.fullName || session.user.fullName}</h1>
-          <p className="subheading">Your account and notifications</p>
-          {dashboardError && <div className="notice error" role="alert">{dashboardError}</div>}
-          <section className="dashboard-section">
-            <h2>My profile</h2>
-            {profile ? <dl className="profile-grid">
-              <dt>Full name</dt><dd>{profile.fullName}</dd>
-              <dt>GUC email</dt><dd>{profile.email}</dd>
-              <dt>Role</dt><dd>{profile.studentType || profile.role.replaceAll('_', ' ')}</dd>
-              {profile.studentId && <><dt>Student ID</dt><dd>{profile.studentId}</dd></>}
-              {profile.major && <><dt>Major</dt><dd>{profile.major}</dd></>}
-              {profile.currentSemester && <><dt>Current semester</dt><dd>{profile.currentSemester}</dd></>}
-              {profile.academicStanding && <><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></>}
-              {profile.assignedAdvisor && <><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></>}
-              {profile.scheduleStatus && <><dt>Schedule status</dt><dd>{profile.scheduleStatus}</dd></>}
-            </dl> : <p className="empty-state">Loading profile…</p>}
-          </section>
-          <section className="dashboard-section">
-            <h2>Notifications <span className="count-pill">{notifications.filter(item => !item.isRead).length} new</span></h2>
-            {notifications.length ? <ul className="notification-list">
-              {notifications.map(item => <li className={item.isRead ? 'notification read' : 'notification'} key={item._id}>
-                <div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
-                {!item.isRead && <button className="text-button read-button" onClick={() => markNotificationRead(item._id)}>Mark read</button>}
-              </li>)}
-            </ul> : <p className="empty-state">No notifications yet.</p>}
-          </section>
-          {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
-            <h2>Mandatory course candidates</h2>
-            <p className="section-hint">Enter an advising student’s account ID to view failed and unattended courses.</p>
-            <form className="lookup-form" onSubmit={loadCandidates}>
-              <input aria-label="Advising student account ID" value={studentId} onChange={e => setStudentId(e.target.value)} placeholder="Student account ID" required />
-              <button className="primary-button" type="submit">View courses</button>
-            </form>
-            {candidates && <div className="candidate-results">
-              <p><strong>{candidates.student.fullName}</strong> · {candidates.student.email}</p>
-              {candidates.candidates.length ? <ul className="candidate-list">{candidates.candidates.map(item => <li key={item.course._id}>
-                <strong>{item.course.code}</strong> — {item.course.name} <span className="mandatory-tag">Mandatory</span>
-                <small>{item.attempts.map(attempt => `${attempt.status} · ${attempt.academicYear}${attempt.season ? ` · ${attempt.season}` : ''}`).join('; ')}</small>
-              </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
-            </div>}
-          </section>}
-          <button className="primary-button logout-button" onClick={handleLogout}>Log out</button>
-        </section>
-        <SchedulePanel session={session} />
-        {['coordinator', 'administrator'].includes(session.user.role) && <StudentDirectory session={session} />}
-      </main>
-    );
-=======
   function getUserIdError() {
     return !userId.trim() ? 'Enter a valid user ID for local development authentication.' : '';
   }
@@ -326,7 +275,6 @@ function App() {
     } finally {
       setLoading(false);
     }
->>>>>>> 26658fbca43383e0b5090a5b43e535b82ef33126
   }
 
   return (
@@ -361,7 +309,7 @@ function App() {
         </section>
 
         {session ? (
-          <section className="auth-card dashboard-card" style={{ margin: '0 auto 1.5rem' }}>
+          <section className={session.user.role === 'advisor' ? 'auth-card dashboard-card wide' : 'auth-card dashboard-card'} style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>
             <p className="eyebrow">Nova · University Schedule Management</p>
             <h1>Welcome, {profile?.fullName || session.user.fullName}</h1>
@@ -390,6 +338,9 @@ function App() {
                 </li>)}
               </ul> : <p className="empty-state">No notifications yet.</p>}
             </section>
+            {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
+            {session.user.role === 'advising_student' && <SchedulingPreferences token={session.token} request={request} />}
+            {session.user.role === 'coordinator' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
             {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
               <h2>Mandatory course candidates</h2>
               <p className="section-hint">Enter an advising student&apos;s account ID to view failed and unattended courses.</p>
@@ -459,6 +410,17 @@ function App() {
         {session && <RoleDashboard session={session} />}
 
         {session && <SchedulePanel session={session} />}
+
+        {['coordinator', 'administrator'].includes(session?.user?.role) && <StudentDirectory session={session} />}
+
+        {session?.user?.role === 'administrator' && (
+          <section className="panel-grid">
+            <CourseOfferingPublication session={session} />
+            <AcademicTermForm session={session} />
+            <AcademicTermUpdate session={session} />
+            <CourseOfferingsView session={session} />
+          </section>
+        )}
 
         <section className="panel-grid">
           <article className="card">
