@@ -3,33 +3,20 @@ import {
   createCourseOffering,
   getCourseOfferingFormOptions
 } from '../../api/courseOfferings.js';
+import {
+  emptyGroup,
+  emptyInstructor,
+  emptySlot,
+  ErrorAlert,
+  newKey,
+  RemoveButton,
+  SLOT_TYPES,
+  SlotEditor,
+  SlotsTable,
+  slotToPayload,
+  termLabel
+} from './courseOfferingShared.jsx';
 import './CourseOffering.css';
-
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-const SLOT_TYPES = [
-  { value: 'lecture', label: 'Lecture', prefix: 'L' },
-  { value: 'tutorial', label: 'Tutorial', prefix: 'T' },
-  { value: 'lab', label: 'Lab', prefix: 'P' }
-];
-
-let lastKey = 0;
-const newKey = () => {
-  lastKey += 1;
-  return lastKey;
-};
-
-const emptyInstructor = () => ({ key: newKey(), name: '' });
-const emptyGroup = () => ({ key: newKey(), major: '', semester: '' });
-const emptySlot = (type = 'lecture') => ({
-  key: newKey(),
-  type,
-  groupNumber: '',
-  day: 'Saturday',
-  startTime: '08:15',
-  endTime: '09:45',
-  room: '',
-  maximumCapacity: ''
-});
 
 const initialForm = () => ({
   termId: '',
@@ -40,13 +27,6 @@ const initialForm = () => ({
   slots: [emptySlot('lecture')]
 });
 
-function capitalize(text) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function termLabel(term) {
-  return `${capitalize(term.season)} ${term.academicYear}`;
-}
 
 export default function CreateCourseOfferingPage() {
   const [options, setOptions] = useState({ courses: [], terms: [] });
@@ -125,12 +105,7 @@ export default function CreateCourseOfferingPage() {
         semester: Number(g.semester)
       })),
       isPublished: form.isPublished,
-      slots: form.slots.map(({ key, ...slot }) => ({
-        ...slot,
-        groupNumber: slot.groupNumber.trim(),
-        room: slot.room.trim(),
-        maximumCapacity: Number(slot.maximumCapacity)
-      }))
+      slots: form.slots.map(slotToPayload)
     };
 
     try {
@@ -183,18 +158,7 @@ export default function CreateCourseOfferingPage() {
         <p>Schedule a catalogue course for one academic term, with its lecture, tutorial and lab groups.</p>
       </header>
 
-      {submitError && (
-        <div className="offering-alert offering-alert--error" role="alert">
-          <p>{submitError.message}</p>
-          {submitError.details.length > 0 && (
-            <ul>
-              {submitError.details.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <ErrorAlert error={submitError} />
 
       <form onSubmit={handleSubmit} className="offering-form">
         <section className="offering-section">
@@ -325,11 +289,15 @@ export default function CreateCourseOfferingPage() {
               <SlotEditor
                 key={slot.key}
                 slot={slot}
-                index={index}
-                canRemove={form.slots.length > 1}
+                title={`${SLOT_TYPES.find((t) => t.value === slot.type).label} ${slot.groupNumber || `#${index + 1}`}`}
                 onChange={(field, value) => updateListItem('slots', slot.key, field, value)}
-                onRemove={() => removeListItem('slots', slot.key)}
-              />
+              >
+                <RemoveButton
+                  label="Remove this group"
+                  disabled={form.slots.length === 1}
+                  onClick={() => removeListItem('slots', slot.key)}
+                />
+              </SlotEditor>
             ))}
           </div>
           <div className="offering-add-slot">
@@ -370,104 +338,6 @@ export default function CreateCourseOfferingPage() {
   );
 }
 
-function SlotEditor({ slot, index, canRemove, onChange, onRemove }) {
-  const typeInfo = SLOT_TYPES.find((t) => t.value === slot.type);
-
-  return (
-    <fieldset className={`offering-slot offering-slot--${slot.type}`}>
-      <legend>
-        {typeInfo.label} {slot.groupNumber || `#${index + 1}`}
-      </legend>
-      <div className="offering-grid offering-grid--slot">
-        <label className="offering-field">
-          <span>Type</span>
-          <select value={slot.type} onChange={(e) => onChange('type', e.target.value)}>
-            {SLOT_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="offering-field">
-          <span>Group number</span>
-          <input
-            required
-            type="text"
-            placeholder={`e.g. ${typeInfo.prefix}1`}
-            value={slot.groupNumber}
-            onChange={(e) => onChange('groupNumber', e.target.value)}
-          />
-        </label>
-        <label className="offering-field">
-          <span>Day</span>
-          <select value={slot.day} onChange={(e) => onChange('day', e.target.value)}>
-            {DAYS.map((day) => (
-              <option key={day} value={day}>
-                {day}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="offering-field">
-          <span>Starts</span>
-          <input
-            required
-            type="time"
-            value={slot.startTime}
-            onChange={(e) => onChange('startTime', e.target.value)}
-          />
-        </label>
-        <label className="offering-field">
-          <span>Ends</span>
-          <input
-            required
-            type="time"
-            value={slot.endTime}
-            onChange={(e) => onChange('endTime', e.target.value)}
-          />
-        </label>
-        <label className="offering-field">
-          <span>Room</span>
-          <input
-            required
-            type="text"
-            placeholder="e.g. C7.301"
-            value={slot.room}
-            onChange={(e) => onChange('room', e.target.value)}
-          />
-        </label>
-        <label className="offering-field">
-          <span>Max capacity</span>
-          <input
-            required
-            type="number"
-            min="1"
-            value={slot.maximumCapacity}
-            onChange={(e) => onChange('maximumCapacity', e.target.value)}
-          />
-        </label>
-      </div>
-      <RemoveButton label={`Remove ${typeInfo.label.toLowerCase()} group`} disabled={!canRemove} onClick={onRemove} />
-    </fieldset>
-  );
-}
-
-function RemoveButton({ label, disabled, onClick }) {
-  return (
-    <button
-      type="button"
-      className="offering-remove"
-      aria-label={label}
-      title={disabled ? 'At least one is required' : label}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      Remove
-    </button>
-  );
-}
-
 function OfferingSummary({ offering }) {
   return (
     <div>
@@ -489,38 +359,7 @@ function OfferingSummary({ offering }) {
           <dd>{offering.isPublished ? 'Published' : 'Unpublished'}</dd>
         </dl>
 
-        <div className="offering-table-wrap">
-          <table className="offering-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Group</th>
-                <th>Day</th>
-                <th>Time</th>
-                <th>Room</th>
-                <th>Capacity</th>
-                <th>Assigned</th>
-                <th>Remaining</th>
-              </tr>
-            </thead>
-            <tbody>
-              {offering.slots.map((slot) => (
-                <tr key={slot._id}>
-                  <td>{capitalize(slot.type)}</td>
-                  <td>{slot.groupNumber}</td>
-                  <td>{slot.day}</td>
-                  <td>
-                    {slot.startTime}–{slot.endTime}
-                  </td>
-                  <td>{slot.room}</td>
-                  <td>{slot.maximumCapacity}</td>
-                  <td>{slot.assignedStudentCount}</td>
-                  <td>{slot.remainingCapacity}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <SlotsTable slots={offering.slots} />
       </section>
     </div>
   );

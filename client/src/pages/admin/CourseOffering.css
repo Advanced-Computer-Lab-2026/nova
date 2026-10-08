@@ -303,3 +303,69 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.offering-subheading {
+  margin: 20px 0 8px;
+  font-size: 0.95rem;
+}
+
+.offering-hint--inline {
+  margin: 0;
+}
+
+.offering-slot__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.offering-slot-form {
+  margin-top: 16px;
+}
+
+.offering-actions {
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.offering-secondary-button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 20px;
+  border: 1px solid var(--offering-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--offering-ink);
+  cursor: pointer;
+}
+
+.offering-secondary-button:hover {
+  background: var(--offering-page-bg);
+}
+
+.offering-table__actions {
+  text-align: right;
+}
+
+/* Temporary page switcher until the team adds real navigation. */
+.temp-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.temp-nav button {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid #d8dde3;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.temp-nav button[aria-pressed='true'] {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #fff;
+}
