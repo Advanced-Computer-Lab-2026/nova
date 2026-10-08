@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from '../../api/apiClient.js';
 
 export default function CourseOfferingPublication({ session }) {
   const [offeringId, setOfferingId] = useState('');
@@ -14,25 +13,13 @@ export default function CourseOfferingPublication({ session }) {
     setResult(null);
 
     try {
-      const response = await fetch(
-        `${API_URL}/course-offerings/${encodeURIComponent(offeringId)}/${action}`,
-        {
-          method: 'PATCH',
-          headers: { Authorization: `Bearer ${session.token}` }
-        }
-      );
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const detail = data.dependentScheduleCount
-          ? ` (${data.dependentScheduleCount} schedule(s) depend on it)`
-          : '';
-        throw new Error(`${data.message || 'Request failed.'}${detail}`);
-      }
+      const data = await apiRequest(`/course-offerings/${encodeURIComponent(offeringId)}/${action}`, { method: 'PATCH', token: session.token });
 
       setResult(data.data);
     } catch (publishError) {
-      setError(publishError.message);
+      const dependentCount = publishError.response?.dependentScheduleCount;
+      const detail = dependentCount ? ` (${dependentCount} schedule(s) depend on it)` : '';
+      setError(`${publishError.message}${detail}`);
     } finally {
       setBusy(false);
     }

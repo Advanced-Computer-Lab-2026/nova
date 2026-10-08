@@ -36,7 +36,7 @@ function detailsFromOffering(offering) {
   };
 }
 
-export default function EditCourseOfferingPage() {
+export default function EditCourseOfferingPage({ session }) {
   const [terms, setTerms] = useState([]);
   const [termId, setTermId] = useState('');
   const [offerings, setOfferings] = useState([]);
@@ -51,10 +51,10 @@ export default function EditCourseOfferingPage() {
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
-    getCourseOfferingFormOptions()
+    getCourseOfferingFormOptions(session.token)
       .then((data) => setTerms(data.terms))
       .catch((err) => setError({ message: `Terms could not be loaded: ${err.message}` }));
-  }, []);
+  }, [session.token]);
 
   const clearMessages = () => {
     setError(null);
@@ -76,7 +76,7 @@ export default function EditCourseOfferingPage() {
     setOfferings([]);
     if (!newTermId) return;
     try {
-      const data = await listCourseOfferings(newTermId);
+      const data = await listCourseOfferings(session.token, newTermId);
       setOfferings(data.offerings);
     } catch (err) {
       setError({ message: `Offerings could not be loaded: ${err.message}` });
@@ -89,7 +89,7 @@ export default function EditCourseOfferingPage() {
     setOffering(null);
     if (!newOfferingId) return;
     try {
-      const data = await getCourseOffering(newOfferingId);
+      const data = await getCourseOffering(session.token, newOfferingId);
       showOffering(data.data);
     } catch (err) {
       setError({ message: `The offering could not be loaded: ${err.message}` });
@@ -138,14 +138,14 @@ export default function EditCourseOfferingPage() {
         semester: Number(g.semester)
       }))
     };
-    save(() => updateCourseOffering(offering._id, changes), 'Offering details saved.');
+    save(() => updateCourseOffering(session.token, offering._id, changes), 'Offering details saved.');
   };
 
   const confirmDelete = async () => {
     if (pendingDelete.type === 'slot') {
       const { slot } = pendingDelete;
       await save(
-        () => deleteCourseOfferingSlot(offering._id, slot._id),
+        () => deleteCourseOfferingSlot(session.token, offering._id, slot._id),
         `${slot.groupNumber} was deleted.`
       );
       return;
@@ -154,7 +154,7 @@ export default function EditCourseOfferingPage() {
     clearMessages();
     setIsSaving(true);
     try {
-      const result = await deleteCourseOffering(offering._id);
+      const result = await deleteCourseOffering(session.token, offering._id);
       setOfferings((current) => current.filter((item) => item._id !== offering._id));
       setOfferingId('');
       setOffering(null);
@@ -196,11 +196,11 @@ export default function EditCourseOfferingPage() {
     const payload = slotToPayload(slotDraft);
     if (slotDraft.slotId) {
       save(
-        () => updateCourseOfferingSlot(offering._id, slotDraft.slotId, payload),
+        () => updateCourseOfferingSlot(session.token, offering._id, slotDraft.slotId, payload),
         `${payload.groupNumber} was updated.`
       );
     } else {
-      save(() => addCourseOfferingSlot(offering._id, payload), `${payload.groupNumber} was added.`);
+      save(() => addCourseOfferingSlot(session.token, offering._id, payload), `${payload.groupNumber} was added.`);
     }
   };
 

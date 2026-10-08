@@ -149,6 +149,7 @@ const ADVISING_STUDENTS = [
 
 // Normal students. schedule: 'processed' (gets the standard group schedule) or 'none'.
 const NORMAL_STUDENTS = [
+  { fullName: 'Mohamed Khaled', email: 'mohamad.ibrahim@student.guc.edu.eg', studentId: '61-3238', major: 'CS', semester: 7, gpa: 1.7, schedule: 'processed', isActive: true },
   { fullName: 'Mostafa Ayman', email: 'student11.nova@student.guc.edu.eg', studentId: '61-2001', major: 'CS', semester: 3, gpa: 1.7, schedule: 'processed', isActive: true },
   { fullName: 'Salma Hesham', email: 'student12.nova@student.guc.edu.eg', studentId: '61-2002', major: 'CS', semester: 3, gpa: 2.2, schedule: 'processed', isActive: true },
   { fullName: 'Karim Ashraf', email: 'student13.nova@student.guc.edu.eg', studentId: '61-2003', major: 'DMET', semester: 5, gpa: 1.4, schedule: 'processed', isActive: true },
