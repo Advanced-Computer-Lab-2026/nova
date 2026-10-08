@@ -33,7 +33,9 @@ const userSchema = new Schema(
     passwordReset: {
       otpHash: { type: String, select: false },
       expiresAt: Date,
-      verifiedAt: Date
+      verifiedAt: Date,
+      sentAt: Date,
+      attempts: { type: Number, default: 0 }
     },
     student: {
       studentId: { type: String, trim: true },

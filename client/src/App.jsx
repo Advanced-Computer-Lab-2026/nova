@@ -15,6 +15,8 @@ import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
 import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
+import UserAccounts from './pages/admin/UserAccounts.jsx';
+import StudentWallet from './pages/advising/StudentWallet.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -40,6 +42,7 @@ const roleOptions = [
 ];
 
 function App() {
+  const [accountStatusVersion, setAccountStatusVersion] = useState(0);
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('novaSession')) || null; }
     catch { return null; }
@@ -411,9 +414,29 @@ function App() {
 
         {session && <RoleDashboard session={session} />}
 
+        {session?.user?.role === 'advising_student' && (
+          <StudentWallet token={session.token} />
+        )}
+
         {session && <SchedulePanel session={session} />}
 
-        {['coordinator', 'administrator'].includes(session?.user?.role) && <StudentDirectory session={session} />}
+        {['coordinator', 'administrator'].includes(session?.user?.role) && (
+          <StudentDirectory session={session} accountStatusVersion={accountStatusVersion} />
+        )}
+
+        {session?.user?.role === 'administrator' && (
+          <UserAccounts
+            session={session}
+            onAccountChange={user => {
+              setAccountStatusVersion(version => version + 1);
+              if (user._id === session.user.id && !user.isActive) {
+                localStorage.removeItem('novaSession');
+                setSession(null);
+                setView('login');
+              }
+            }}
+          />
+        )}
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
