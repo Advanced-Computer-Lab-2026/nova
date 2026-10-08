@@ -369,3 +369,61 @@
   border-color: #0f766e;
   color: #fff;
 }
+
+.offering-row-actions {
+  display: inline-flex;
+  gap: 14px;
+}
+
+.offering-link-button--danger {
+  color: var(--offering-danger);
+}
+
+.offering-link-button:disabled {
+  color: var(--offering-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.offering-section--danger {
+  border-color: #fecdca;
+}
+
+.offering-danger-button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: var(--offering-danger);
+  color: #fff;
+  cursor: pointer;
+}
+
+.offering-danger-button:hover:not(:disabled) {
+  background: #912018;
+}
+
+.offering-danger-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.offering-confirm {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #fecdca;
+  border-radius: 6px;
+  background: #fef3f2;
+}
+
+.offering-confirm p {
+  margin: 0 0 12px;
+}
+
+.offering-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

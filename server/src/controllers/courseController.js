@@ -15,7 +15,6 @@ const allowedFields = [
 export const getCourses = async (req, res, next) => {
   try {
     const courses = await Course.find({}).select('-__v');
-
     return res.status(200).json({
       status: 'success',
       data: courses
