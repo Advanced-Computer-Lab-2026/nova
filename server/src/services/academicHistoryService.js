@@ -1,0 +1,158 @@
+import AcademicRecord from '../models/AcademicRecord.js';
+import User from '../models/User.js';
+// Imported so the model used by populate() below is registered with mongoose.
+import '../models/Course.js';
+
+// Order of the seasons inside an academic year.
+export const SEASON_ORDER = ['winter', 'spring', 'summer', 'first_makeup', 'second_makeup'];
+
+// Attempts that have a result (as opposed to 'current' and 'remaining').
+const RESULT_STATUSES = ['completed', 'failed', 'unattended'];
+
+const seasonIndex = (season) => {
+  const index = SEASON_ORDER.indexOf(season);
+  return index === -1 ? SEASON_ORDER.length : index;
+};
+
+// Loads the student with their assigned advisor's name and email.
+export function findStudentProfile(query) {
+  return User.findOne(query)
+    .select('fullName email role student')
+    .populate('student.assignedAdvisor', 'fullName email')
+    .lean();
+}
+
+// Loads every AcademicRecord of the student with each course and its prerequisites.
+export function findAcademicRecords(studentUserId) {
+  return AcademicRecord.find({ student: studentUserId })
+    .populate({
+      path: 'courses.course',
+      select: 'code name creditHours offeringSeasons prerequisites recommendedSemester',
+      populate: { path: 'prerequisites', select: 'code name' }
+    })
+    .lean();
+}
+
+// The header of the history: advisor, major, GPA, completed hours and current semester
+// come from the student's profile, the same source as the rest of the system.
+function summarizeStudent(student) {
+  const profile = student.student ?? {};
+  const advisor = profile.assignedAdvisor;
+
+  return {
+    id: student._id,
+    fullName: student.fullName,
+    email: student.email,
+    studentId: profile.studentId ?? null,
+    major: profile.major ?? null,
+    currentSemester: profile.currentSemester ?? null,
+    gpa: profile.gpa ?? null,
+    completedHours: profile.completedHours ?? null,
+    academicStanding: profile.academicStanding ?? null,
+    advisor: advisor ? { id: advisor._id, fullName: advisor.fullName, email: advisor.email } : null
+  };
+}
+
+function courseInfo(course, attempt) {
+  return {
+    courseId: course._id,
+    code: course.code,
+    name: course.name,
+    creditHours: course.creditHours ?? attempt.creditHours ?? 0
+  };
+}
+
+// Every course attempt from every record, oldest first (by academic year, then season).
+// Attempts whose course was deleted from the catalogue are skipped.
+function listAttempts(records) {
+  return records
+    .flatMap((record) => record.courses
+      .filter((attempt) => attempt.course)
+      .map((attempt) => ({ ...attempt, academicYear: record.academicYear })))
+    .sort((a, b) =>
+      a.academicYear.localeCompare(b.academicYear) || seasonIndex(a.season) - seasonIndex(b.season));
+}
+
+// Groups the attempts by course, keeping each course's attempts in order.
+function groupByCourse(attempts) {
+  const byCourse = new Map();
+  attempts.forEach((attempt) => {
+    const key = String(attempt.course._id);
+    byCourse.set(key, [...(byCourse.get(key) ?? []), attempt]);
+  });
+  return [...byCourse.values()];
+}
+
+const sumHours = (courses) => courses.reduce((total, course) => total + course.creditHours, 0);
+
+// Req 54: splits the student's courses into completed (with grades), current and remaining.
+// Each course lands in exactly one list, decided by all of its attempts:
+// - passed in any attempt                      -> completed (grade of the passing attempt)
+// - otherwise being taken now                   -> current
+// - otherwise failed / unattended, never passed -> remaining, tagged "failed" / "unattended"
+// - otherwise only planned                      -> remaining, tagged "not_taken"
+export function buildAcademicHistory(student, records) {
+  const completed = [];
+  const current = [];
+  const remaining = [];
+
+  groupByCourse(listAttempts(records)).forEach((attempts) => {
+    const { course } = attempts[0];
+    const passed = attempts.filter((attempt) => attempt.status === 'completed').at(-1);
+
+    if (passed) {
+      completed.push({
+        ...courseInfo(course, passed),
+        grade: passed.grade ?? null,
+        academicYear: passed.academicYear,
+        season: passed.season ?? null,
+        // True when the course was failed or not attended before it was passed.
+        retaken: attempts.some((attempt) => ['failed', 'unattended'].includes(attempt.status))
+      });
+      return;
+    }
+
+    const inProgress = attempts.find((attempt) => attempt.status === 'current');
+    if (inProgress) {
+      current.push({
+        ...courseInfo(course, inProgress),
+        academicYear: inProgress.academicYear,
+        season: inProgress.season ?? null
+      });
+      return;
+    }
+
+    const lastResult = attempts.filter((attempt) => RESULT_STATUSES.includes(attempt.status)).at(-1);
+    remaining.push({
+      ...courseInfo(course, attempts[0]),
+      recommendedSemester: course.recommendedSemester ?? null,
+      prerequisites: (course.prerequisites ?? []).map((prerequisite) => ({
+        courseId: prerequisite._id,
+        code: prerequisite.code,
+        name: prerequisite.name
+      })),
+      offeringSeasons: course.offeringSeasons ?? [],
+      status: lastResult ? lastResult.status : 'not_taken'
+    });
+  });
+
+  // Failed / unattended courses first (they are mandatory), then by recommended semester.
+  const remainingOrder = (course) => (course.status === 'not_taken' ? 1 : 0);
+  remaining.sort((a, b) =>
+    remainingOrder(a) - remainingOrder(b)
+    || (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99)
+    || a.code.localeCompare(b.code));
+  current.sort((a, b) => a.code.localeCompare(b.code));
+
+  return {
+    student: summarizeStudent(student),
+    completed,
+    current,
+    remaining,
+    sectionHours: {
+      completed: sumHours(completed),
+      current: sumHours(current),
+      remaining: sumHours(remaining)
+    }
+  };
+}

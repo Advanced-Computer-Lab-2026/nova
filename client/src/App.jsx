@@ -5,6 +5,7 @@ import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import StudentDirectory from './pages/students/StudentDirectory.jsx';
+import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
@@ -414,6 +415,7 @@ function App() {
         {session && <SchedulePanel session={session} />}
 
         {['coordinator', 'administrator'].includes(session?.user?.role) && <StudentDirectory session={session} />}
+        {session?.user?.role === 'advising_student' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
