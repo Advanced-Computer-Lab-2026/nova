@@ -15,7 +15,6 @@ import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
 import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
-import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
 
 const app = express();
 
@@ -33,7 +32,6 @@ app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
 app.use('/api/course-offerings', courseOfferingPublicationRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
-app.use('/api/course-offerings', courseOfferingViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
 app.use('/api/students', studentDirectoryRoutes);
 app.use('/api/advisor', advisorRoutes);
