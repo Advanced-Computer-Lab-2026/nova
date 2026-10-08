@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from '../../api/apiClient.js';
 
 function formatGroup(group) {
   if (!group) return '';
@@ -24,19 +23,8 @@ export default function CourseOfferingsView({ session }) {
     setOfferings([]);
 
     try {
-      const response = await fetch(
-        `${API_URL}/course-offerings?term=${encodeURIComponent(termId)}`,
-        {
-          headers: { Authorization: `Bearer ${session.token}` }
-        }
-      );
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to load course offerings.');
-      }
-
-      setOfferings(data.data);
+      const data = await apiRequest(`/course-offerings?termId=${encodeURIComponent(termId)}`, { token: session.token });
+      setOfferings(data.offerings);
     } catch (fetchError) {
       setError(fetchError.message);
     } finally {
@@ -49,15 +37,7 @@ export default function CourseOfferingsView({ session }) {
     setError('');
     setSelected(null);
     try {
-      const response = await fetch(`${API_URL}/course-offerings/${encodeURIComponent(id)}`, {
-        headers: { Authorization: `Bearer ${session.token}` }
-      });
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to load offering details.');
-      }
-
+      const data = await apiRequest(`/course-offerings/${encodeURIComponent(id)}`, { token: session.token });
       setSelected(data.data);
     } catch (fetchError) {
       setError(fetchError.message);

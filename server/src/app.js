@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 
 import authRoutes from './routes/authRoutes.js';
+import userAccountRoutes from './routes/userAccountRoutes.js';
 import healthRoutes from './routes/health.js';
 import coordinatorRoutes from './routes/coordinatorRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
@@ -26,6 +27,7 @@ app.use(express.json());
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/admin/users', userAccountRoutes);
 app.use('/api', scheduleRoutes);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);

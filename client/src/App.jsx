@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import axios from 'axios';
-import { apiRequest, getApiUrl } from './api.js';
+import { apiRequest as developmentApiRequest } from './api.js';
+import { apiRequest as authenticatedRequest, API_BASE_URL } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
@@ -16,21 +16,16 @@ import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
 import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
+import CourseCatalogue from './pages/admin/CourseCatalogue.jsx';
+import UserAccounts from './pages/admin/UserAccounts.jsx';
+import StudentWallet from './pages/advising/StudentWallet.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 async function request(path, token, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: options.method || 'GET',
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    ...(options.body ? { body: JSON.stringify(options.body) } : {})
+  return authenticatedRequest(path, {
+    method: options.method || 'GET', body: options.body, token
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || 'Something went wrong. Please try again.');
-  return data;
 }
 
 const post = (path, body, token) => request(path, token, { method: 'POST', body });
@@ -41,11 +36,13 @@ const roleOptions = [
 ];
 
 function App() {
+  const [accountStatusVersion, setAccountStatusVersion] = useState(0);
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('novaSession')) || null; }
     catch { return null; }
   });
   const [view, setView] = useState('login');
+  const [activeSection, setActiveSection] = useState('dashboard');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -83,17 +80,45 @@ function App() {
     [role]
   );
 
+  const sessionRole = session?.user?.role;
+  const navigation = useMemo(() => {
+    const items = [{ id: 'dashboard', label: 'Dashboard' }];
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' });
+    if (sessionRole) items.push({ id: 'schedule', label: 'My Schedule' });
+    if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
+    if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
+    if (sessionRole === 'administrator') items.push(
+      { id: 'terms', label: 'Academic Terms' },
+      { id: 'catalogue', label: 'Course Catalogue' },
+      { id: 'offerings', label: 'Course Offerings' }
+    );
+    return items;
+  }, [sessionRole]);
+
   useEffect(() => {
-    axios.get(`${getApiUrl()}/health`)
+    authenticatedRequest('/health')
       .then((healthResponse) => setStatus({
         ok: true,
-        message: `${healthResponse.data.status}: ${healthResponse.data.message}`
+        message: `${healthResponse.status}: ${healthResponse.message}`
       }))
       .catch(() => setStatus({ ok: false, message: 'Backend unavailable.' }));
   }, []);
 
   useEffect(() => {
+    const handleUnauthorized = () => {
+      localStorage.removeItem('novaSession');
+      setSession(null);
+      setPassword('');
+      setError('Your session has expired. Sign in again to continue.');
+      setView('login');
+    };
+    window.addEventListener('nova:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('nova:unauthorized', handleUnauthorized);
+  }, []);
+
+  useEffect(() => {
     if (!session?.user) return;
+    setActiveSection('dashboard');
     setProfile(session.user);
     setNotifications([]);
     setDashboardError('');
@@ -192,7 +217,7 @@ function App() {
     try {
       const authError = getUserIdError();
       if (authError) throw new Error(authError);
-      const result = await apiRequest('/coordinator/schedule-templates', {
+      const result = await developmentApiRequest('/coordinator/schedule-templates', {
         method: 'POST',
         data: {
           term,
@@ -225,7 +250,7 @@ function App() {
       if (semester) payload.semester = Number(semester);
       if (groupNumber) payload.groupNumber = groupNumber;
       if (courses) payload.courses = parseCourses(courses);
-      const result = await apiRequest(`/coordinator/schedule-templates/${templateId}`, {
+      const result = await developmentApiRequest(`/coordinator/schedule-templates/${templateId}`, {
         method: 'PUT',
         data: payload
       }, userId, roleLabel);
@@ -246,7 +271,7 @@ function App() {
       if (authError) throw new Error(authError);
       if (!templateId.trim()) throw new Error('Enter a template ID.');
       if (!scheduleStudentId.trim()) throw new Error('Enter a student ID.');
-      const result = await apiRequest(`/coordinator/students/${encodeURIComponent(scheduleStudentId.trim())}/schedule`, {
+      const result = await developmentApiRequest(`/coordinator/students/${encodeURIComponent(scheduleStudentId.trim())}/schedule`, {
         method: 'PUT',
         data: { templateId }
       }, userId, roleLabel);
@@ -264,7 +289,7 @@ function App() {
     try {
       const authError = getUserIdError();
       if (authError) throw new Error(authError);
-      const result = await apiRequest('/student/schedule/eligible-groups', {
+      const result = await developmentApiRequest('/student/schedule/eligible-groups', {
         method: 'GET'
       }, userId, roleLabel);
       setGroups(result.groups || []);
@@ -286,13 +311,13 @@ function App() {
         <h1>Nova · University Schedule Management</h1>
         <div className="topbar-actions">
           <span className={`status ${status.ok ? 'good' : 'bad'}`} role="status">{status.message}</span>
-          <select className="role-switcher" aria-label="Standard schedules role" value={role} onChange={(event) => setRole(event.target.value)}>
-            {roleOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
+          {session && <><span className="user-chip">{session.user.fullName} · {session.user.role.replaceAll('_', ' ')}</span><button className="header-logout" onClick={handleLogout}>Log out</button></>}
         </div>
       </header>
 
       <main className="container">
+        {session && <nav className="app-navigation" aria-label="Main navigation">{navigation.map(item => <button key={item.id} type="button" className={activeSection === item.id ? 'is-active' : ''} onClick={() => setActiveSection(item.id)}>{item.label}</button>)}</nav>}
+        <details className="development-tools"><summary>Standard schedule development access</summary>
         <section className="hero">
           <div className="card">
             <h2>Standard schedules local development access</h2>
@@ -300,6 +325,12 @@ function App() {
             <label className="label">
               User ID
               <input value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="Enter MongoDB user ID" />
+            </label>
+            <label className="label">
+              Development role
+              <select value={role} onChange={(event) => setRole(event.target.value)}>
+                {roleOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
             </label>
           </div>
           <div className="card">
@@ -310,8 +341,9 @@ function App() {
             <p><strong>34:</strong> Show groups whose courses exactly match the student&apos;s schedule.</p>
           </div>
         </section>
+        </details>
 
-        {session ? (
+        {session && activeSection === 'dashboard' ? (
           <section className={session.user.role === 'advisor' ? 'auth-card dashboard-card wide' : 'auth-card dashboard-card'} style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>
             <p className="eyebrow">Nova · University Schedule Management</p>
@@ -341,9 +373,6 @@ function App() {
                 </li>)}
               </ul> : <p className="empty-state">No notifications yet.</p>}
             </section>
-            {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
-            {session.user.role === 'advising_student' && <SchedulingPreferences token={session.token} request={request} />}
-            {session.user.role === 'coordinator' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
             {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
               <h2>Mandatory course candidates</h2>
               <p className="section-hint">Enter an advising student&apos;s account ID to view failed and unattended courses.</p>
@@ -359,9 +388,8 @@ function App() {
                 </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
               </div>}
             </section>}
-            <button className="primary-button logout-button" onClick={handleLogout}>Log out</button>
           </section>
-        ) : (
+        ) : !session ? (
           <section className="auth-card" style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>
             <p className="eyebrow">Nova · University Schedule Management</p>
@@ -408,26 +436,64 @@ function App() {
             <p className="no-signup">Accounts are provided by the university. Sign-up is not available.</p>
             <footer>Secure access for GUC students and staff</footer>
           </section>
+        ) : null}
+
+        {session && activeSection === 'advising' && <>
+          <RoleDashboard session={session} />
+          {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
+        </>}
+
+        {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
+
+        {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+
+        {session?.user?.role === 'advising_student' && (
+          <StudentWallet token={session.token} />
         )}
 
-        {session && <RoleDashboard session={session} />}
-
-        {session && <SchedulePanel session={session} />}
-
-        {['coordinator', 'administrator'].includes(session?.user?.role) && <StudentDirectory session={session} />}
-        {session?.user?.role === 'advising_student' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
+        {['coordinator', 'administrator'].includes(session?.user?.role) && (
+          <StudentDirectory
+            session={session}
+            accountStatusVersion={accountStatusVersion}
+          />
+        )}
 
         {session?.user?.role === 'administrator' && (
+          <UserAccounts
+            session={session}
+            onAccountChange={user => {
+              setAccountStatusVersion(version => version + 1);
+              if (user._id === session.user.id && !user.isActive) {
+                localStorage.removeItem('novaSession');
+                setSession(null);
+                setView('login');
+              }
+            }}
+          />
+        )}
+
+        {session?.user?.role === 'administrator' && activeSection === 'terms' && (
+          <section className="panel-grid">
+            <AcademicTermForm session={session} />
+            <AcademicTermUpdate session={session} />
+          </section>
+        )}
+
+        {session?.user?.role === 'administrator' && activeSection === 'catalogue' && <CourseCatalogue session={session} />}
+
+        {session?.user?.role === 'administrator' && activeSection === 'offerings' && (
           <section className="panel-grid">
             <CreateCourseOfferingPage session={session} />
             <EditCourseOfferingPage session={session} />
             <CourseOfferingPublication session={session} />
-            <AcademicTermForm session={session} />
-            <AcademicTermUpdate session={session} />
             <CourseOfferingsView session={session} />
           </section>
         )}
 
+        {session?.user?.role === 'advising_student' && activeSection === 'preferences' && <SchedulingPreferences token={session.token} request={request} />}
+        {session?.user?.role === 'coordinator' && activeSection === 'preferences' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
+
+        <details className="development-tools"><summary>Legacy standard schedule tools</summary>
         <section className="panel-grid">
           <article className="card">
             <h2>28. Create standard template</h2>
@@ -491,6 +557,7 @@ function App() {
           <h2>Response</h2>
           <pre className={`response ${response.type}`}>{response.message}</pre>
         </section>}
+        </details>
       </main>
     </div>
   );
