@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from '../../api/apiClient.js';
 
 const seasons = ['', 'winter', 'spring', 'summer'];
 
@@ -55,20 +54,7 @@ export default function AcademicTermUpdate({ session }) {
     }
 
     try {
-      const response = await fetch(`${API_URL}/academic-terms/${encodeURIComponent(termId)}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.token}`
-        },
-        body: JSON.stringify(payload)
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to update academic term.');
-      }
+      const data = await apiRequest(`/academic-terms/${encodeURIComponent(termId)}`, { method: 'PATCH', body: payload, token: session.token });
 
       setMessage(`Updated ${data.data.academicYear} / ${data.data.season}.`);
     } catch (submitError) {

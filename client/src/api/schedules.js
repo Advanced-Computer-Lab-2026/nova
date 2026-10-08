@@ -1,20 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from './apiClient.js';
 
-// Calls the backend with the logged-in user's token and returns the JSON body.
-async function get(path, token) {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const error = new Error(data.message || 'Something went wrong. Please try again.');
-    error.status = response.status;
-    throw error;
-  }
-
-  return data;
-}
+const get = (path, token) => apiRequest(path, { token });
 
 // Req 31: the logged-in student's current weekly schedule.
 export const getMySchedule = (token) => get('/schedules/me', token);
@@ -32,14 +18,5 @@ export const getMyRegisteredCourse = (token, courseId) =>
 
 // Req 49: the logged-in student's processed schedule as a PDF file (returned as a Blob).
 export async function downloadMySchedulePdf(token) {
-  const response = await fetch(`${API_URL}/schedules/me/download`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.message || 'The schedule could not be downloaded. Please try again.');
-  }
-
-  return response.blob();
+  return apiRequest('/schedules/me/download', { token, responseType: 'blob' });
 }

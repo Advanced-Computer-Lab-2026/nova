@@ -28,7 +28,7 @@ const initialForm = () => ({
 });
 
 
-export default function CreateCourseOfferingPage() {
+export default function CreateCourseOfferingPage({ session }) {
   const [options, setOptions] = useState({ courses: [], terms: [] });
   const [loadError, setLoadError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -38,11 +38,11 @@ export default function CreateCourseOfferingPage() {
   const [createdOffering, setCreatedOffering] = useState(null);
 
   useEffect(() => {
-    getCourseOfferingFormOptions()
+    getCourseOfferingFormOptions(session.token)
       .then((data) => setOptions({ courses: data.courses, terms: data.terms }))
       .catch((error) => setLoadError(error.message))
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [session.token]);
 
   const selectedTerm = options.terms.find((term) => term._id === form.termId);
 
@@ -109,7 +109,7 @@ export default function CreateCourseOfferingPage() {
     };
 
     try {
-      const result = await createCourseOffering(payload);
+      const result = await createCourseOffering(session.token, payload);
       setCreatedOffering(result.data);
     } catch (error) {
       setSubmitError({ message: error.message, details: error.details });

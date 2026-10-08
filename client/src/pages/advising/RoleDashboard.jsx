@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from '../../api/apiClient.js';
 
 async function authenticatedRequest(path, token, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: options.method || 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(options.body ? { 'Content-Type': 'application/json' } : {})
-    },
-    ...(options.body ? { body: JSON.stringify(options.body) } : {})
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || 'The request could not be completed.');
-  return data;
+  return apiRequest(path, { method: options.method || 'GET', body: options.body, token });
 }
 
 function CoordinatorDashboard({ token }) {

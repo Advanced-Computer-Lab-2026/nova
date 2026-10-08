@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiRequest } from '../../api/apiClient.js';
 
 const seasons = ['winter', 'spring', 'summer'];
 
@@ -32,20 +31,7 @@ export default function AcademicTermForm({ session }) {
     setError('');
 
     try {
-      const response = await fetch(`${API_URL}/academic-terms`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.token}`
-        },
-        body: JSON.stringify(form)
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to create academic term.');
-      }
+      const data = await apiRequest('/academic-terms', { method: 'POST', body: form, token: session.token });
 
       setMessage(`Created ${data.data.academicYear} / ${data.data.season}.`);
       setForm(initialState);
