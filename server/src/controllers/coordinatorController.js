@@ -67,6 +67,8 @@ export async function addAdvisor(req, res, next) {
 }
 
 export async function removeAdvisor(req, res, next) {
+  const session = await mongoose.startSession();
+
   try {
     const email = getAdvisorEmail(req.body);
 
@@ -74,24 +76,61 @@ export async function removeAdvisor(req, res, next) {
       return res.status(400).json({ message: 'An advisor GUC email is required.' });
     }
 
-    const advisor = await User.findOne({ email, role: Role.ADVISOR });
+    let removalResult;
 
-    if (!advisor) {
-      return res.status(404).json({ message: 'No advisor account was found for this email.' });
-    }
+    await session.withTransaction(async () => {
+      const advisor = await User.findOne({ email, role: Role.ADVISOR }).session(session);
 
-    if (!advisor.isInAdvisingSystem) {
-      return res.status(409).json({ message: 'This advisor is not in the advising system.' });
-    }
+      if (!advisor) {
+        throw new RequestError(404, 'No advisor account was found for this email.');
+      }
 
-    await updateMembershipAndNotify(advisor, false, sendAdvisorRemovedEmail);
+      if (!advisor.isInAdvisingSystem) {
+        throw new RequestError(409, 'This advisor is not in the advising system.');
+      }
+
+      const now = new Date();
+      const students = await User.updateMany(
+        {
+          role: Role.ADVISING_STUDENT,
+          'student.assignedAdvisor': advisor._id
+        },
+        { $set: { 'student.assignedAdvisor': null } },
+        { session }
+      );
+
+      await AdvisorAssignment.updateMany(
+        { advisor: advisor._id, unassignedAt: null },
+        { $set: { unassignedAt: now } },
+        { session }
+      );
+
+      advisor.isInAdvisingSystem = false;
+      await advisor.save({ session });
+
+      removalResult = {
+        advisor: { id: advisor.id, fullName: advisor.fullName, email: advisor.email },
+        unassignedStudentCount: students.modifiedCount
+      };
+    });
+
+    await sendAdvisorRemovedEmail({
+      fullName: removalResult.advisor.fullName,
+      email: removalResult.advisor.email
+    });
 
     return res.status(200).json({
-      message: 'Advisor removed from the advising system.',
-      advisor: { id: advisor.id, fullName: advisor.fullName, email: advisor.email }
+      message: `Advisor removed from the advising system. ${removalResult.unassignedStudentCount} advising student(s) were unassigned.`,
+      ...removalResult
     });
   } catch (error) {
+    if (error instanceof RequestError) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
     return next(error);
+  } finally {
+    await session.endSession();
   }
 }
 
