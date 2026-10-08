@@ -1,0 +1,70 @@
+/* Student directory card (req 6). Uses the same colours and fonts as App.css. */
+.auth-card.directory-card { width: min(100%, 1180px); margin-top: 22px; }
+.directory-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+.directory-card h2 { margin: 0; color: #244640; font: 700 20px/1.3 'Manrope', sans-serif; letter-spacing: -.02em; }
+
+/* Search (req 7) */
+.directory-toolbar { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 14px; }
+.directory-search { flex: 1 1 280px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #d8e3de; border-radius: 9px; outline: 0; color: #173532; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.directory-search:focus { border-color: #208a75; box-shadow: 0 0 0 3px rgba(32, 138, 117, .12); }
+.directory-search::placeholder { color: #a1b2ac; }
+.directory-notice { margin: 0 0 14px; }
+
+/* Filters (req 8): as many columns as fit, one per filter. */
+.directory-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0 0 18px; padding: 14px; border-radius: 10px; background: #f6f9f7; }
+.directory-filter { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: #5f736d; font-size: 12px; font-weight: 600; }
+.directory-filter select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #d8e3de; border-radius: 8px; outline: 0; color: #173532; background: #fff; font: inherit; font-weight: 500; text-overflow: ellipsis; cursor: pointer; }
+.directory-filter select:focus { border-color: #208a75; box-shadow: 0 0 0 3px rgba(32, 138, 117, .12); }
+.directory-filter-actions { display: flex; align-items: flex-end; }
+.directory-clear-button { width: 100%; height: 38px; border: 1px solid #147968; border-radius: 8px; color: #147968; background: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
+.directory-clear-button:hover:not(:disabled) { background: #eaf6ef; }
+.directory-clear-button:disabled { border-color: #d8e3de; color: #a1b2ac; cursor: default; }
+.directory-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 18px; border: 1px dashed #d8e3de; border-radius: 10px; }
+.directory-empty .empty-state { margin: 0; }
+
+/* The table scrolls sideways on narrow screens instead of squashing its 10 columns. */
+.directory-table-wrap { margin-top: 6px; overflow-x: auto; border: 1px solid #e6eeea; border-radius: 10px; }
+.directory-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.directory-table th { position: sticky; top: 0; padding: 11px 12px; border-bottom: 1px solid #dfe8e3; color: #6a7d77; background: #f7faf8; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.directory-table td { padding: 11px 12px; border-bottom: 1px solid #edf1ef; color: #29443e; vertical-align: top; overflow-wrap: anywhere; }
+.directory-table tbody tr:last-child td { border-bottom: 0; }
+.directory-table tbody tr:hover { background: #f8fbf9; }
+.directory-table td small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; }
+
+.directory-name { min-width: 140px; font-weight: 700; }
+.directory-nowrap { white-space: nowrap; }
+.directory-blocking { min-width: 180px; color: #536963; }
+
+.directory-table tr.is-inactive td { color: #8a9a95; }
+.inactive-tag { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 99px; color: #9d3838; background: #fff0ef; font-size: 10px; font-weight: 700; vertical-align: 1px; }
+
+/* Selecting a student (req 9) */
+.directory-table tr.is-selectable { cursor: pointer; }
+.directory-name-button { padding: 0; border: 0; color: #147968; background: transparent; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.directory-name-button:hover, .directory-name-button:focus-visible { text-decoration: underline; }
+.directory-table tr.is-inactive .directory-name-button { color: #6f827c; }
+
+/* Student details (req 9) */
+.details-back-button { display: inline-flex; align-items: center; gap: 6px; height: 38px; margin: 0 0 18px; padding: 0 14px; border: 1px solid #147968; border-radius: 8px; color: #147968; background: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
+.details-back-button:hover { background: #eaf6ef; }
+.details-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.details-heading h3 { margin: 0; color: #173532; font: 800 22px/1.25 'Manrope', sans-serif; letter-spacing: -.02em; }
+.details-subtitle { margin: 6px 0 20px; color: #677b76; font-size: 13px; overflow-wrap: anywhere; }
+.account-tag { padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.account-tag.is-active { color: #176448; background: #eaf6ef; }
+.account-tag.is-inactive { color: #9d3838; background: #fff0ef; }
+.details-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.details-section { padding: 16px 18px; border: 1px solid #e6eeea; border-radius: 10px; }
+.details-section h4 { margin: 0 0 12px; color: #244640; font: 700 15px 'Manrope', sans-serif; }
+.details-grid { display: grid; grid-template-columns: minmax(120px, .8fr) 1.4fr; gap: 10px 16px; margin: 0; font-size: 13px; }
+.details-grid dt { color: #7a8c86; }
+.details-grid dd { margin: 0; color: #29443e; font-weight: 600; overflow-wrap: anywhere; }
+.details-grid dd small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; font-weight: 400; }
+@media (max-width: 480px) { .details-grid { grid-template-columns: 1fr; gap: 3px; } .details-grid dd { margin-bottom: 8px; } }
+
+.directory-status { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.directory-status.is-not-started { color: #55686a; background: #eef1f1; }
+.directory-status.is-draft { color: #4864b8; background: #e7ecfa; }
+.directory-status.is-ready-for-student-review { color: #8b5c12; background: #fff3d9; }
+.directory-status.is-processed,
+.directory-status.is-schedule-assigned { color: #176448; background: #eaf6ef; }
