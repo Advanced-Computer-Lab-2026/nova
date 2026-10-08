@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { getAcademicHistory } from '../../api/academicHistory.js';
-import { EMPTY, hoursLabel, REMAINING_STATUS, seasonLabel, seasonList } from './academicFormat.js';
+import { coursesLabel, EMPTY, hoursLabel, REMAINING_STATUS, seasonLabel, seasonList } from './academicFormat.js';
 
 function CourseSection({ title, courses, hours, emptyText, children }) {
   return (
     <section className="academic-section">
       <div className="academic-section-heading">
         <h4>{title}</h4>
-        <span className="count-pill">{courses.length} courses · {hoursLabel(hours)}</span>
+        <span className="count-pill">{coursesLabel(courses.length)} · {hoursLabel(hours)}</span>
       </div>
       {courses.length ? (
         <div className="academic-table-wrap">{children}</div>

@@ -1,5 +1,9 @@
 import express from 'express';
-import { getAcademicHistory } from '../controllers/academicHistoryController.js';
+import {
+  downloadTranscriptPdf,
+  getAcademicHistory,
+  getTranscript
+} from '../controllers/academicHistoryController.js';
 import Role from '../data/enums/role.enum.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
 import requireRole from '../middleware/requireRole.js';
@@ -14,6 +18,10 @@ const requireAdvisorOrCoordinator = requireRole(Role.ADVISOR, Role.COORDINATOR);
 router.use(requireAuthenticated);
 
 router.get('/me', requireAdvisingStudent, getAcademicHistory); // req 54
+router.get('/me/transcript', requireAdvisingStudent, getTranscript); // req 55
+router.get('/me/transcript/pdf', requireAdvisingStudent, downloadTranscriptPdf); // req 56
 router.get('/students/:id', requireAdvisorOrCoordinator, getAcademicHistory); // req 54
+router.get('/students/:id/transcript', requireAdvisorOrCoordinator, getTranscript); // req 55
+router.get('/students/:id/transcript/pdf', requireAdvisorOrCoordinator, downloadTranscriptPdf); // req 56
 
 export default router;

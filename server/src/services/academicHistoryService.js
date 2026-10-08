@@ -9,6 +9,18 @@ export const SEASON_ORDER = ['winter', 'spring', 'summer', 'first_makeup', 'seco
 // Attempts that have a result (as opposed to 'current' and 'remaining').
 const RESULT_STATUSES = ['completed', 'failed', 'unattended'];
 
+// Attempts that belong on a transcript: results, plus courses being taken now.
+// 'remaining' courses were never attended, so they are not on any transcript.
+const TRANSCRIPT_STATUSES = [...RESULT_STATUSES, 'current'];
+
+// How each attempt status is shown on the transcript.
+const TRANSCRIPT_RESULTS = {
+  completed: 'passed',
+  failed: 'failed',
+  unattended: 'not_attended',
+  current: 'in_progress'
+};
+
 const seasonIndex = (season) => {
   const index = SEASON_ORDER.indexOf(season);
   return index === -1 ? SEASON_ORDER.length : index;
@@ -154,5 +166,55 @@ export function buildAcademicHistory(student, records) {
       current: sumHours(current),
       remaining: sumHours(remaining)
     }
+  };
+}
+
+// Req 55: the academic years the student attended, newest first. A year counts when it has
+// at least one result or a course in progress (so the current year is included).
+export function listAttendedYears(records) {
+  return records
+    .filter((record) => record.courses.some(
+      (attempt) => attempt.course && TRANSCRIPT_STATUSES.includes(attempt.status)
+    ))
+    .map((record) => record.academicYear)
+    .sort((a, b) => b.localeCompare(a));
+}
+
+// Req 55: one academic year's transcript, grouped by Winter, Spring, Summer, First makeup and
+// Second makeup. Only seasons with courses are included ("where applicable").
+// Courses in progress show the result "in_progress" with no grade, and are not counted in the
+// earned hours. Each season and the whole year show registered and earned credit hours.
+export function buildTranscript(student, records, academicYear) {
+  const record = records.find((item) => item.academicYear === academicYear);
+  const rows = (record?.courses ?? [])
+    .filter((attempt) => attempt.course && TRANSCRIPT_STATUSES.includes(attempt.status))
+    .map((attempt) => ({
+      ...courseInfo(attempt.course, attempt),
+      season: attempt.season ?? null,
+      grade: attempt.status === 'current' ? null : attempt.grade ?? null,
+      result: TRANSCRIPT_RESULTS[attempt.status]
+    }));
+
+  const totals = (courses) => ({
+    registeredHours: sumHours(courses),
+    earnedHours: sumHours(courses.filter((course) => course.result === 'passed'))
+  });
+
+  // Known seasons in their fixed order, then any unexpected season value at the end.
+  const seasons = [...new Set([...SEASON_ORDER, ...rows.map((row) => row.season)])]
+    .map((season) => {
+      const courses = rows
+        .filter((row) => row.season === season)
+        .map(({ season: _season, ...course }) => course)
+        .sort((a, b) => a.code.localeCompare(b.code));
+      return { season, courses, ...totals(courses) };
+    })
+    .filter((season) => season.courses.length > 0);
+
+  return {
+    student: summarizeStudent(student),
+    academicYear,
+    seasons,
+    ...totals(rows)
   };
 }

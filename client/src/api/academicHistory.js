@@ -26,3 +26,23 @@ function basePath(studentId) {
 
 // Req 54: completed courses with grades, current courses and remaining courses.
 export const getAcademicHistory = (token, studentId = null) => get(basePath(studentId), token);
+
+// Req 55: the attended academic years and one year's transcript.
+// Without a year, the server returns the newest attended year.
+export const getTranscript = (token, studentId = null, year = '') =>
+  get(`${basePath(studentId)}/transcript${year ? `?year=${encodeURIComponent(year)}` : ''}`, token);
+
+// Req 56: the displayed transcript (one academic year) as a PDF file (returned as a Blob).
+export async function downloadTranscriptPdf(token, studentId, year) {
+  const response = await fetch(
+    `${API_URL}${basePath(studentId)}/transcript/pdf?year=${encodeURIComponent(year)}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || 'The transcript could not be downloaded. Please try again.');
+  }
+
+  return response.blob();
+}
