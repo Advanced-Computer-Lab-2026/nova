@@ -13,7 +13,7 @@ const SEARCH_DELAY_MS = 300;
 // Req 7: they search by student ID, full name or GUC email.
 // Req 8: they filter the list; search and filters work together.
 // Req 9: they select a student from the results to open the student's details.
-function StudentDirectory({ session }) {
+function StudentDirectory({ session, accountStatusVersion = 0 }) {
   const { token } = session;
   const cardRef = useRef(null);
   // The id of the student whose details are open, or null while the list is shown.
@@ -56,7 +56,7 @@ function StudentDirectory({ session }) {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token, appliedSearch, filters]);
+  }, [token, appliedSearch, filters, accountStatusVersion]);
 
   function changeFilter(name, value) {
     setFilters((current) => ({ ...current, [name]: value }));
