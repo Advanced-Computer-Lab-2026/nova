@@ -4,6 +4,7 @@ import { apiRequest, getApiUrl } from './api.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
+import StudentDirectory from './pages/students/StudentDirectory.jsx';
 import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
@@ -411,6 +412,8 @@ function App() {
         {session && <RoleDashboard session={session} />}
 
         {session && <SchedulePanel session={session} />}
+
+        {['coordinator', 'administrator'].includes(session?.user?.role) && <StudentDirectory session={session} />}
 
         {session?.user?.role === 'administrator' && (
           <section className="panel-grid">
