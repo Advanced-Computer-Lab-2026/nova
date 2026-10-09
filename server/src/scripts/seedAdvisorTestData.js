@@ -1,6 +1,7 @@
 // Creates test advisors, a coordinator, advising students, an open advising term and
 // sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
 // Safe to run more than once: users are matched by email and updated.
+// Every test email starts with "test." so it never collides with real or teammates' accounts.
 // Run from the server folder: npm run seed:advisor
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
@@ -14,8 +15,8 @@ import User from '../models/User.js';
 const TEST_PASSWORD = 'Test1234!';
 
 const advisors = [
-  { fullName: 'Dr. Mona Adel', email: 'mona.adel@guc.edu.eg' },
-  { fullName: 'Dr. Omar Fathy', email: 'omar.fathy@guc.edu.eg' }
+  { fullName: 'Dr. Mona Adel', email: 'test.mona.adel@guc.edu.eg' },
+  { fullName: 'Dr. Omar Fathy', email: 'test.omar.fathy@guc.edu.eg' }
 ];
 
 // Test students use the 98-XXXX ID range so they do not clash with real students.
@@ -118,7 +119,7 @@ async function seed() {
   const term = await getOpenTerm();
 
   for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisorIndex] of students) {
-    const email = `${fullName.toLowerCase().replace(' ', '.')}@student.guc.edu.eg`;
+    const email = `test.${fullName.toLowerCase().replace(' ', '.')}@student.guc.edu.eg`;
     const studentDoc = await upsertUser({
       fullName,
       email,
@@ -155,7 +156,7 @@ async function seed() {
   console.log(`Password for every test user: ${TEST_PASSWORD}`);
   console.log(`  Advisor:          ${advisors[0].email}`);
   console.log(`  Coordinator:      ${coordinator.email}`);
-  console.log('  Advising student: ali.hassan@student.guc.edu.eg (ID 98-1001)');
+  console.log('  Advising student: test.ali.hassan@student.guc.edu.eg (ID 98-1001)');
 }
 
 seed()
