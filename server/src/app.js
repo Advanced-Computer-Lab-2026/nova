@@ -17,6 +17,7 @@ import advisorRoutes from './routes/advisorRoutes.js';
 import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
+import selfServiceRoutes from './routes/selfServiceRoutes.js';
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
+app.use('/api', selfServiceRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

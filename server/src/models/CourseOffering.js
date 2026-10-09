@@ -13,7 +13,7 @@ const slotSchema = new Schema(
     maximumCapacity: { type: Number, required: true, min: 0 },
     assignedStudentCount: { type: Number, default: 0, min: 0 }
   },
-  { _id: true }
+{ _id: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
 slotSchema.virtual('remainingCapacity').get(function remainingCapacity() {
