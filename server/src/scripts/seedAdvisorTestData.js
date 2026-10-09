@@ -1,5 +1,5 @@
-// Creates test advisors, a coordinator, advising students, an open advising term and
-// sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
+// Creates test advisors, a coordinator, advising students, an open advising term, test
+// schedules and sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
 // Safe to run more than once: users are matched by email and updated.
 // Every test email starts with "test." so it never collides with real or teammates' accounts.
 // Run from the server folder: npm run seed:advisor
@@ -10,6 +10,7 @@ import { applyMongoDnsServers } from '../config/db.js';
 import Role from '../data/enums/role.enum.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import SchedulingPreference from '../models/SchedulingPreference.js';
+import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 
 const TEST_PASSWORD = 'Test1234!';
@@ -20,18 +21,21 @@ const advisors = [
 ];
 
 // Test students use the 98-XXXX ID range so they do not clash with real students.
-// [studentId, fullName, major, semester, standing, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisor index or null]
+// The workflow status and blocking step are calculated from the student's schedule and advisor
+// (see services/workflowStatusService.js), so each test student gets a schedule in that status,
+// or none (null) to show "Not Started".
+// [studentId, fullName, major, semester, standing, advisingReason, schedule status, pendingRequestType, advisor index or null]
 const students = [
-  ['98-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 0],
-  ['98-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', 'student_review', null, 0],
-  ['98-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', 'draft', 'advisor_review', null, 0],
-  ['98-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, null, 1],
-  ['98-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'payment', 'course_removal', 1],
-  ['98-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 1],
-  ['98-2007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, null, 0],
-  ['98-2008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', 'student_review', null, 1],
-  ['98-2009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', 'draft', 'advisor_assignment', null, null],
-  ['98-2010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', 'draft', 'advisor_review', 'exit_exam', null]
+  ['98-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'extra_hours', 0],
+  ['98-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', null, 0],
+  ['98-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', null, null, 0],
+  ['98-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, 1],
+  ['98-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'course_removal', 1],
+  ['98-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', null, 'extra_hours', 1],
+  ['98-2007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, 0],
+  ['98-2008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', null, 1],
+  ['98-2009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', null, null, null],
+  ['98-2010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', null, 'exit_exam', null]
 ];
 
 const coordinator = { fullName: 'Test Coordinator', email: 'test.coordinator@guc.edu.eg' };
@@ -118,7 +122,7 @@ async function seed() {
 
   const term = await getOpenTerm();
 
-  for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisorIndex] of students) {
+  for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, pendingRequestType, advisorIndex] of students) {
     const email = `test.${fullName.toLowerCase().replace(' ', '.')}@student.guc.edu.eg`;
     const studentDoc = await upsertUser({
       fullName,
@@ -136,11 +140,22 @@ async function seed() {
         gpa: Number((1.5 + Math.random() * 2).toFixed(2)),
         completedHours: (currentSemester - 1) * 30,
         assignedAdvisor: advisorIndex === null ? undefined : advisorDocs[advisorIndex]._id,
-        scheduleStatus,
-        blockingStep: blockingStep || undefined,
+        // Calculated from the schedule instead, so clear anything stored by older versions.
+        scheduleStatus: undefined,
+        blockingStep: undefined,
         pendingRequestType: pendingRequestType || undefined
       }
     });
+
+    if (scheduleStatus) {
+      await StudentSchedule.findOneAndUpdate(
+        { student: studentDoc._id, term: term._id },
+        { $set: { status: scheduleStatus } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+      );
+    } else {
+      await StudentSchedule.deleteOne({ student: studentDoc._id, term: term._id });
+    }
 
     if (samplePreferences[studentId]) {
       await SchedulingPreference.findOneAndUpdate(

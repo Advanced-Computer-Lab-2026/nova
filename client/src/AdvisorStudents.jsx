@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import StudentPreferencesView from './StudentPreferencesView.jsx';
 
-const EMPTY_FILTERS = { advisor: '', major: '', advisingReason: '', scheduleStatus: '', pendingRequestType: '' };
+const EMPTY_FILTERS = { advisor: '', major: '', advisingReason: '', workflowStatus: '', pendingRequestType: '' };
 
 const formatLabel = value => (value ? String(value).replaceAll('_', ' ') : '—');
 const formatDate = value => (value ? new Date(value).toLocaleString() : '—');
@@ -76,10 +76,10 @@ function AdvisorStudents({ token, request }) {
           <dt>Academic standing</dt><dd>{selected.academicStanding || '—'}</dd>
           <dt>Advising reason</dt><dd>{formatLabel(selected.advisingReason)}</dd>
           <dt>Assigned advisor</dt><dd>{selected.assignedAdvisor ? `${selected.assignedAdvisor.fullName} · ${selected.assignedAdvisor.email}` : 'Unassigned'}</dd>
-          <dt>Workflow status</dt><dd>{formatLabel(selected.scheduleStatus)}</dd>
+          <dt>Workflow status</dt><dd>{formatLabel(selected.workflowStatus)}</dd>
           <dt>Blocking step</dt><dd>{formatLabel(selected.blockingStep)}</dd>
           <dt>Pending request</dt><dd>{formatLabel(selected.pendingRequestType)}</dd>
-          <dt>Last update</dt><dd>{formatDate(selected.updatedAt)}</dd>
+          <dt>Last update</dt><dd>{formatDate(selected.lastUpdatedAt)}</dd>
         </dl>
         <h2 className="subsection-title">Scheduling preferences</h2>
         <StudentPreferencesView studentId={selected.id} token={token} request={request} />
@@ -118,9 +118,9 @@ function AdvisorStudents({ token, request }) {
             <option value="">All advising reasons</option>
             {options?.advisingReasons.map(value => <option key={value} value={value}>{formatLabel(value)}</option>)}
           </select>
-          <select aria-label="Schedule status" value={filters.scheduleStatus} onChange={e => updateFilter('scheduleStatus', e.target.value)}>
+          <select aria-label="Schedule status" value={filters.workflowStatus} onChange={e => updateFilter('workflowStatus', e.target.value)}>
             <option value="">All schedule statuses</option>
-            {options?.scheduleStatuses.map(value => <option key={value} value={value}>{formatLabel(value)}</option>)}
+            {options?.workflowStatuses.map(value => <option key={value} value={value}>{formatLabel(value)}</option>)}
           </select>
           <select aria-label="Pending request type" value={filters.pendingRequestType} onChange={e => updateFilter('pendingRequestType', e.target.value)}>
             <option value="">All pending requests</option>
@@ -144,9 +144,9 @@ function AdvisorStudents({ token, request }) {
                   <td>{student.studentId}</td>
                   <td><strong>{student.fullName}</strong><small>{student.email}</small></td>
                   <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
-                  <td>{formatLabel(student.scheduleStatus)}</td>
+                  <td>{formatLabel(student.workflowStatus)}</td>
                   <td>{formatLabel(student.blockingStep)}</td>
-                  <td>{formatDate(student.updatedAt)}</td>
+                  <td>{formatDate(student.lastUpdatedAt)}</td>
                 </tr>
               ))}
             </tbody>
