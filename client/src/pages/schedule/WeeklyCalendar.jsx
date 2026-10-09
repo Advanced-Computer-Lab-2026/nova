@@ -43,7 +43,7 @@ function WeeklyCalendar({ days }) {
         '--week-days': days.length,
         '--week-minutes': rangeEnd - rangeStart,
         // Scale used when printing, so the whole week fits on one landscape page (req 49).
-        '--print-ppm': `${Math.min(1.2, 500 / (rangeEnd - rangeStart)).toFixed(3)}px`
+        '--print-ppm': `${Math.min(1.2, 460 / (rangeEnd - rangeStart)).toFixed(3)}px`
       }}
     >
       <div className="week-axis" aria-hidden="true">

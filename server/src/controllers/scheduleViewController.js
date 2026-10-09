@@ -111,7 +111,8 @@ export async function getMyRegisteredCourses(req, res, next) {
 }
 
 // Req 33: a student selects one of their registered courses and views its assigned
-// lecture, tutorial and lab details. A type the student has no slot for is returned as null.
+// lecture, tutorial and lab details. Each type is a list, because a course can meet more
+// than once a week; a type the student has no slot for is an empty list.
 export async function getMyRegisteredCourse(req, res, next) {
   try {
     const { courseId } = req.params;
@@ -134,7 +135,7 @@ export async function getMyRegisteredCourse(req, res, next) {
 
     const { slots, ...details } = course;
     SLOT_TYPES.forEach((type) => {
-      details[type] = slots.find((slot) => slot.type === type) ?? null;
+      details[`${type}s`] = slots.filter((slot) => slot.type === type);
     });
 
     return res.status(200).json({ course: details });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { downloadMySchedulePdf, getMySchedule, getStudentSchedule } from '../../api/schedules.js';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
@@ -6,14 +6,22 @@ import './schedule.css';
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
 
-// Req 49: prints only the schedule. The class on <body> switches on the print styles
-// in schedule.css and is removed again when the print dialog closes.
-function printSchedule() {
+// Req 49: prints only the schedule. A copy of it is placed directly inside <body> and the
+// print styles in schedule.css hide everything else, so printing does not depend on how the
+// rest of the page is laid out. The copy is removed when the print dialog closes.
+function printSchedule(element) {
+  if (!element) return;
+  const printRoot = document.createElement('div');
+  printRoot.className = 'schedule-print-root';
+  printRoot.appendChild(element.cloneNode(true));
+  document.body.appendChild(printRoot);
+  document.body.classList.add('printing-schedule');
+
   const finish = () => {
+    printRoot.remove();
     document.body.classList.remove('printing-schedule');
     window.removeEventListener('afterprint', finish);
   };
-  document.body.classList.add('printing-schedule');
   window.addEventListener('afterprint', finish);
   window.print();
 }
@@ -26,6 +34,7 @@ function MySchedule({ token }) {
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
+  const printableRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +69,7 @@ function MySchedule({ token }) {
   const isProcessed = schedule?.status === 'processed';
 
   return (
-    <>
+    <div ref={printableRef}>
       <div className="schedule-heading">
         <h2>My weekly schedule</h2>
         {isProcessed && (
@@ -68,7 +77,7 @@ function MySchedule({ token }) {
             <button type="button" className="action-button is-primary" onClick={handleDownload} disabled={downloading}>
               {downloading ? 'Preparing PDF…' : 'Download PDF'}
             </button>
-            <button type="button" className="action-button" onClick={printSchedule}>Print</button>
+            <button type="button" className="action-button" onClick={() => printSchedule(printableRef.current)}>Print</button>
           </div>
         )}
       </div>
@@ -76,7 +85,7 @@ function MySchedule({ token }) {
       {loading && <p className="empty-state">Loading your schedule…</p>}
       {!loading && message && <p className="empty-state">{message}</p>}
       {schedule && <ScheduleView schedule={schedule} printStudent />}
-    </>
+    </div>
   );
 }
 
