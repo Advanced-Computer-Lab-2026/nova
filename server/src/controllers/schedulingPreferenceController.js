@@ -172,7 +172,7 @@ export async function saveMyPreferences(req, res, next) {
     const record = await SchedulingPreference.findOneAndUpdate(
       { student: req.user._id, term: term._id },
       { $set: { preferences, note } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     ).lean();
 
     return res.status(200).json({

@@ -21,14 +21,14 @@ function formatStudentSummary(student) {
     studentId: student.student?.studentId,
     fullName: student.fullName,
     email: student.email,
-    major: student.student?.major,
-    advisingReason: student.student?.advisingReason,
+    major: student.student?.major ?? null,
+    advisingReason: student.student?.advisingReason ?? null,
     assignedAdvisor: advisor
       ? { id: advisor._id, fullName: advisor.fullName, email: advisor.email }
       : null,
-    scheduleStatus: student.student?.scheduleStatus,
-    blockingStep: student.student?.blockingStep,
-    pendingRequestType: student.student?.pendingRequestType,
+    scheduleStatus: student.student?.scheduleStatus ?? null,
+    blockingStep: student.student?.blockingStep ?? null,
+    pendingRequestType: student.student?.pendingRequestType ?? null,
     updatedAt: student.updatedAt
   };
 }
@@ -144,10 +144,10 @@ export async function getAdvisingStudentById(req, res, next) {
     return res.status(200).json({
       student: {
         ...formatStudentSummary(student),
-        currentSemester: student.student?.currentSemester,
-        academicStanding: student.student?.academicStanding,
-        gpa: student.student?.gpa,
-        completedHours: student.student?.completedHours,
+        currentSemester: student.student?.currentSemester ?? null,
+        academicStanding: student.student?.academicStanding ?? null,
+        gpa: student.student?.gpa ?? null,
+        completedHours: student.student?.completedHours ?? null,
         isActive: student.isActive
       }
     });

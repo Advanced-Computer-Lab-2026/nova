@@ -18,25 +18,26 @@ const advisors = [
   { fullName: 'Dr. Omar Fathy', email: 'omar.fathy@guc.edu.eg' }
 ];
 
+// Test students use the 98-XXXX ID range so they do not clash with real students.
 // [studentId, fullName, major, semester, standing, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisor index or null]
 const students = [
-  ['61-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 0],
-  ['61-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', 'student_review', null, 0],
-  ['61-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', 'draft', 'advisor_review', null, 0],
-  ['61-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, null, 1],
-  ['61-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'payment', 'course_removal', 1],
-  ['61-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 1],
-  ['62-1007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, null, 0],
-  ['62-1008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', 'student_review', null, 1],
-  ['62-1009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', 'draft', 'advisor_assignment', null, null],
-  ['62-1010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', 'draft', 'advisor_review', 'exit_exam', null]
+  ['98-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 0],
+  ['98-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', 'student_review', null, 0],
+  ['98-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', 'draft', 'advisor_review', null, 0],
+  ['98-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, null, 1],
+  ['98-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'payment', 'course_removal', 1],
+  ['98-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 1],
+  ['98-2007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, null, 0],
+  ['98-2008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', 'student_review', null, 1],
+  ['98-2009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', 'draft', 'advisor_assignment', null, null],
+  ['98-2010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', 'draft', 'advisor_review', 'exit_exam', null]
 ];
 
 const coordinator = { fullName: 'Test Coordinator', email: 'test.coordinator@guc.edu.eg' };
 
 // Sample preferences for the first two students; the rest have none so the "not submitted" case can be seen.
 const samplePreferences = {
-  '61-1001': {
+  '98-1001': {
     preferences: [
       { kind: 'day_off', value: 'thursday', priority: 1 },
       { kind: 'avoided_time', value: '08:15-10:00', priority: 2 },
@@ -44,7 +45,7 @@ const samplePreferences = {
     ],
     note: 'I work part-time on Thursdays.'
   },
-  '61-1002': {
+  '98-1002': {
     preferences: [
       { kind: 'preferred_day', value: 'sunday', priority: 1 },
       { kind: 'preferred_time', value: '10:00-14:00', priority: 2 }
@@ -73,12 +74,21 @@ async function getOpenTerm() {
       },
       $set: { advisingDeadline: new Date(`${nextYear}-01-25`) }
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 }
 
+// Never overwrite an account that is not one of these test users.
 async function upsertUser(data) {
-  const user = (await User.findOne({ email: data.email })) || new User();
+  const existing = await User.findOne({ email: data.email });
+  const isSomeoneElse = existing
+    && (existing.role !== data.role || (data.student && existing.student?.studentId !== data.student.studentId));
+
+  if (isSomeoneElse) {
+    throw new Error(`${data.email} already belongs to another account, so it was not changed.`);
+  }
+
+  const user = existing || new User();
   user.set(data);
   return user.save();
 }
@@ -135,7 +145,7 @@ async function seed() {
       await SchedulingPreference.findOneAndUpdate(
         { student: studentDoc._id, term: term._id },
         { $set: samplePreferences[studentId] },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
   }
@@ -145,7 +155,7 @@ async function seed() {
   console.log(`Password for every test user: ${TEST_PASSWORD}`);
   console.log(`  Advisor:          ${advisors[0].email}`);
   console.log(`  Coordinator:      ${coordinator.email}`);
-  console.log('  Advising student: ali.hassan@student.guc.edu.eg');
+  console.log('  Advising student: ali.hassan@student.guc.edu.eg (ID 98-1001)');
 }
 
 seed()
