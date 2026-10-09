@@ -70,6 +70,7 @@
 .slot-card { padding: 14px 16px; border-left: 3px solid; border-radius: 8px; font-size: 13px; }
 .slot-card h4 { margin: 0 0 10px; font: 800 14px 'Manrope', sans-serif; }
 .slot-card dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; }
+.slot-card dl + dl { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(23, 53, 50, .12); }
 .slot-card dt { opacity: .75; }
 .slot-card dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .slot-card p { margin: 0; }

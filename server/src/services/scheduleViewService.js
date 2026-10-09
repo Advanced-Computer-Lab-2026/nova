@@ -105,8 +105,9 @@ function resolveCourses(schedule) {
   });
 }
 
-// A draft is complete when every course has its lecture, tutorial and lab slot assigned
-// (for each type the course offers) and nothing clashes. Returns the list of problems found.
+// A draft is complete when every course has its lecture, tutorial and lab slots assigned
+// (for each type the course offers) and nothing clashes. A course may meet more than once
+// a week, so several slots of the same type are allowed. Returns the list of problems found.
 function findScheduleIssues(courses) {
   if (courses.length === 0) {
     return ['No courses have been added to this schedule.'];
@@ -124,11 +125,8 @@ function findScheduleIssues(courses) {
       issues.push(`${course.code}: an assigned slot no longer exists.`);
     }
     course.offeredTypes.forEach((type) => {
-      const assigned = course.slots.filter((slot) => slot.type === type).length;
-      if (assigned === 0) {
+      if (!course.slots.some((slot) => slot.type === type)) {
         issues.push(`${course.code}: no ${type} slot is assigned.`);
-      } else if (assigned > 1) {
-        issues.push(`${course.code}: more than one ${type} slot is assigned.`);
       }
     });
     course.slots.forEach((slot) => sessions.push({ ...slot, code: course.code }));

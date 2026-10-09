@@ -7,7 +7,8 @@ const SLOT_TYPES = [
   { key: 'lab', label: 'Lab' }
 ];
 
-// Req 33: the assigned lecture, tutorial and lab of the selected registered course.
+// Req 33: the assigned lectures, tutorials and labs of the selected registered course.
+// A course can meet more than once a week, so each type lists every session.
 function CourseSlotDetails({ token, courseId }) {
   const [course, setCourse] = useState(null);
   const [error, setError] = useState('');
@@ -34,17 +35,19 @@ function CourseSlotDetails({ token, courseId }) {
       </p>
       <div className="slot-grid">
         {SLOT_TYPES.map(({ key, label }) => {
-          const slot = course[key];
+          const sessions = course[`${key}s`] ?? [];
           return (
-            <section className={slot ? `slot-card is-${key}` : 'slot-card is-empty'} key={key}>
-              <h4>{label}</h4>
-              {slot ? (
-                <dl>
-                  <dt>Group</dt><dd>{slot.groupNumber}</dd>
-                  <dt>Day</dt><dd>{slot.day}</dd>
-                  <dt>Time</dt><dd>{slot.startTime} to {slot.endTime}</dd>
-                  <dt>Room</dt><dd>{slot.room}</dd>
-                </dl>
+            <section className={sessions.length ? `slot-card is-${key}` : 'slot-card is-empty'} key={key}>
+              <h4>{sessions.length > 1 ? `${label}s (${sessions.length} a week)` : label}</h4>
+              {sessions.length ? (
+                sessions.map((slot) => (
+                  <dl key={slot.slotId}>
+                    <dt>Group</dt><dd>{slot.groupNumber}</dd>
+                    <dt>Day</dt><dd>{slot.day}</dd>
+                    <dt>Time</dt><dd>{slot.startTime} to {slot.endTime}</dd>
+                    <dt>Room</dt><dd>{slot.room}</dd>
+                  </dl>
+                ))
               ) : (
                 <p>None assigned for this course.</p>
               )}
