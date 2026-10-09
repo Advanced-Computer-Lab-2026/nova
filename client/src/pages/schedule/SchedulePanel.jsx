@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { downloadMySchedulePdf, getMySchedule, getStudentSchedule } from '../../api/schedules.js';
+import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
 import './schedule.css';
@@ -150,6 +151,7 @@ function SchedulePanel({ session }) {
         <>
           <MySchedule token={token} />
           <RegisteredCourses token={token} />
+          {user.role === 'normal_student' && <EligibleGroups token={token} />}
         </>
       ) : (
         <StudentScheduleLookup token={token} role={user.role} />
