@@ -58,6 +58,7 @@ function App() {
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'administrator') items.push(
+      { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
       { id: 'catalogue', label: 'Course Catalogue' },
       { id: 'offerings', label: 'Course Offerings' }
@@ -91,6 +92,12 @@ function App() {
     setActiveSection('dashboard');
     setProfile(session.user);
     setNotifications([]);
+    Promise.all([request('/me', session.token), request('/notifications', session.token)])
+      .then(([profileResult, notificationResult]) => {
+        setProfile(profileResult.profile);
+        setNotifications(notificationResult.notifications || []);
+      })
+      .catch(fetchError => setDashboardError(fetchError.message));
     setDashboardError('');
   }, [session]);
 
@@ -188,12 +195,15 @@ function App() {
                 <dt>Full name</dt><dd>{profile.fullName}</dd>
                 <dt>GUC email</dt><dd>{profile.email}</dd>
                 <dt>Role</dt><dd>{profile.studentType || profile.role.replaceAll('_', ' ')}</dd>
-                {profile.studentId && <><dt>Student ID</dt><dd>{profile.studentId}</dd></>}
-                {profile.major && <><dt>Major</dt><dd>{profile.major}</dd></>}
-                {profile.currentSemester && <><dt>Current semester</dt><dd>{profile.currentSemester}</dd></>}
-                {profile.academicStanding && <><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></>}
-                {profile.assignedAdvisor && <><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></>}
-                {profile.scheduleStatus && <><dt>Schedule status</dt><dd>{profile.scheduleStatus}</dd></>}
+                {profile.studentType && <>
+                  {profile.studentId && <><dt>Student ID</dt><dd>{profile.studentId}</dd></>}
+                  {profile.major && <><dt>Major</dt><dd>{profile.major}</dd></>}
+                  {profile.currentSemester && <><dt>Current semester</dt><dd>{profile.currentSemester}</dd></>}
+                  {profile.academicStanding && <><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></>}
+                  {profile.assignedAdvisor && <><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></>}
+                  <dt>Schedule status</dt><dd>{profile.scheduleStatus || 'Not Started'}</dd>
+                  {profile.blockingStep && <><dt>Next step</dt><dd>{profile.blockingStep}</dd></>}
+                </>}
               </dl> : <p className="empty-state">Loading profile…</p>}
             </section>
             <section className="dashboard-section">
@@ -282,14 +292,15 @@ function App() {
   <StudentWallet token={session.token} />
 )}
 
-{['coordinator', 'administrator'].includes(session?.user?.role) && (
+
+{['coordinator', 'administrator'].includes(session?.user?.role) && activeSection === 'students' && (
   <StudentDirectory
     session={session}
     accountStatusVersion={accountStatusVersion}
   />
 )}
 
-{session?.user?.role === 'administrator' && (
+{session?.user?.role === 'administrator' && activeSection === 'accounts' && (
   <UserAccounts
     session={session}
     onAccountChange={user => {
