@@ -60,3 +60,6 @@
 .academic-download-button { height: 38px; padding: 0 16px; border: 0; border-radius: 8px; color: #fff; background: #147968; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
 .academic-download-button:hover:not(:disabled) { background: #0d6557; }
 .academic-download-button:disabled { cursor: wait; opacity: .65; }
+
+/* Semester GPA next to each season's title on the transcript */
+.semester-gpa { padding: 3px 9px; border-radius: 99px; color: #147968; background: #eaf6ef; font-size: 12px; font-weight: 700; white-space: nowrap; }

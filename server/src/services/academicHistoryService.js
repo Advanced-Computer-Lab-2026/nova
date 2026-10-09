@@ -13,6 +13,42 @@ const RESULT_STATUSES = ['completed', 'failed', 'unattended'];
 // 'remaining' courses were never attended, so they are not on any transcript.
 const TRANSCRIPT_STATUSES = [...RESULT_STATUSES, 'current'];
 
+// GUC grade scale (lower is better), used for the semester GPA on the transcript.
+const GRADE_POINTS = {
+  'A+': 0.7, A: 1.0, 'A-': 1.3,
+  'B+': 1.7, B: 2.0, 'B-': 2.3,
+  'C+': 2.7, C: 3.0, 'C-': 3.3,
+  'D+': 3.7, D: 4.0,
+  F: 5.0
+};
+const FAIL_POINTS = GRADE_POINTS.F;
+
+// Grade points of one transcript row, or null when it does not count in the GPA.
+// - in progress: no grade yet, not counted
+// - not attended: counts as F (its result still shows "Not attended")
+// - failed without a grade: counts as F
+function gradePoints(row) {
+  if (row.result === 'in_progress') return null;
+  if (row.result === 'not_attended') return FAIL_POINTS;
+  const points = GRADE_POINTS[String(row.grade ?? '').trim().toUpperCase()];
+  if (points !== undefined) return points;
+  return row.result === 'failed' ? FAIL_POINTS : null;
+}
+
+// Semester GPA: grade points weighted by credit hours, rounded to 2 decimals.
+// null when the season has no graded course (e.g. only courses in progress).
+function semesterGpa(rows) {
+  let points = 0;
+  let hours = 0;
+  rows.forEach((row) => {
+    const value = gradePoints(row);
+    if (value === null || !row.creditHours) return;
+    points += value * row.creditHours;
+    hours += row.creditHours;
+  });
+  return hours ? Math.round((points / hours) * 100) / 100 : null;
+}
+
 // How each attempt status is shown on the transcript.
 const TRANSCRIPT_RESULTS = {
   completed: 'passed',
@@ -183,7 +219,8 @@ export function listAttendedYears(records) {
 // Req 55: one academic year's transcript, grouped by Winter, Spring, Summer, First makeup and
 // Second makeup. Only seasons with courses are included ("where applicable").
 // Courses in progress show the result "in_progress" with no grade, and are not counted in the
-// earned hours. Each season and the whole year show registered and earned credit hours.
+// earned hours. Each season and the whole year show registered and earned credit hours, and
+// each season also shows its semester GPA (see semesterGpa above).
 export function buildTranscript(student, records, academicYear) {
   const record = records.find((item) => item.academicYear === academicYear);
   const rows = (record?.courses ?? [])
@@ -207,7 +244,7 @@ export function buildTranscript(student, records, academicYear) {
         .filter((row) => row.season === season)
         .map(({ season: _season, ...course }) => course)
         .sort((a, b) => a.code.localeCompare(b.code));
-      return { season, courses, ...totals(courses) };
+      return { season, courses, ...totals(courses), gpa: semesterGpa(courses) };
     })
     .filter((season) => season.courses.length > 0);
 

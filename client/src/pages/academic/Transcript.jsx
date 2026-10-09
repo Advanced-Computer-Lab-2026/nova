@@ -99,6 +99,9 @@ function Transcript({ token, studentId = null }) {
         <section className="academic-section" key={season.season}>
           <div className="academic-section-heading">
             <h4>{seasonLabel(season.season)}</h4>
+            <span className="semester-gpa">
+              Semester GPA {season.gpa === null || season.gpa === undefined ? EMPTY : season.gpa.toFixed(2)}
+            </span>
             <span className="count-pill">
               {coursesLabel(season.courses.length)} · {season.earnedHours} of {season.registeredHours} hours earned
             </span>
@@ -128,7 +131,8 @@ function Transcript({ token, studentId = null }) {
       ))}
 
       <p className="section-hint transcript-note">
-        Courses in progress have no grade yet and are not counted in the earned hours.
+        Semester GPA uses the GUC scale (A+ = 0.7 … F = 5.0, lower is better); courses not attended count as F.
+        Courses in progress have no grade yet and are not counted in the GPA or the earned hours.
       </p>
     </div>
   );
