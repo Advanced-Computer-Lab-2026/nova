@@ -4,6 +4,7 @@ import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import StudentDirectory from './pages/students/StudentDirectory.jsx';
+import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
@@ -285,41 +286,42 @@ function App() {
           {session.user.role === 'advisor' && <AdvisorStudents token={session.token} request={request} />}
         </>}
 
+        {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
+
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'standard-groups' && <StandardGroups token={session.token} />}
 
-{session?.user?.role === 'advising_student' && (
-  <StudentWallet token={session.token} />
-)}
+        {session?.user?.role === 'advising_student' && (
+          <StudentWallet token={session.token} />
+        )}
 
+        {['coordinator', 'administrator'].includes(session?.user?.role) && activeSection === 'students' && (
+          <StudentDirectory
+            session={session}
+            accountStatusVersion={accountStatusVersion}
+          />
+        )}
 
-{['coordinator', 'administrator'].includes(session?.user?.role) && activeSection === 'students' && (
-  <StudentDirectory
-    session={session}
-    accountStatusVersion={accountStatusVersion}
-  />
-)}
+        {session?.user?.role === 'administrator' && activeSection === 'accounts' && (
+          <UserAccounts
+            session={session}
+            onAccountChange={user => {
+              setAccountStatusVersion(version => version + 1);
+              if (user._id === session.user.id && !user.isActive) {
+                localStorage.removeItem('novaSession');
+                setSession(null);
+                setView('login');
+              }
+            }}
+          />
+        )}
 
-{session?.user?.role === 'administrator' && activeSection === 'accounts' && (
-  <UserAccounts
-    session={session}
-    onAccountChange={user => {
-      setAccountStatusVersion(version => version + 1);
-      if (user._id === session.user.id && !user.isActive) {
-        localStorage.removeItem('novaSession');
-        setSession(null);
-        setView('login');
-      }
-    }}
-  />
-)}
-
-{session?.user?.role === 'administrator' && activeSection === 'terms' && (
-  <section className="panel-grid">
-    <AcademicTermForm session={session} />
-    <AcademicTermUpdate session={session} />
-  </section>
-)}
+        {session?.user?.role === 'administrator' && activeSection === 'terms' && (
+          <section className="panel-grid">
+            <AcademicTermForm session={session} />
+            <AcademicTermUpdate session={session} />
+          </section>
+        )}
 
         {session?.user?.role === 'administrator' && activeSection === 'catalogue' && <CourseCatalogue session={session} />}
 

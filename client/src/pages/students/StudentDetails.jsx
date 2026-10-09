@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getStudent } from '../../api/students.js';
+import AcademicRecordPanel from '../academic/AcademicRecordPanel.jsx';
 import { EMPTY, formatDate, statusClass } from './studentFormat.js';
 
 function Detail({ label, children }) {
@@ -13,9 +14,12 @@ function Detail({ label, children }) {
 
 // Req 9: the details of a student selected from the search or filter results.
 // "Back to student list" returns to the list with its search and filters unchanged.
-function StudentDetails({ token, studentId, onBack }) {
+// Req 54: when canViewAcademicHistory is true (coordinators), an advising student's
+// details also offer "View academic history".
+function StudentDetails({ token, studentId, onBack, canViewAcademicHistory = false }) {
   const [student, setStudent] = useState(null);
   const [error, setError] = useState('');
+  const [showAcademicHistory, setShowAcademicHistory] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,6 +30,18 @@ function StudentDetails({ token, studentId, onBack }) {
       .catch((fetchError) => { if (!cancelled) setError(fetchError.message); });
     return () => { cancelled = true; };
   }, [token, studentId]);
+
+  if (showAcademicHistory && student) {
+    return (
+      <AcademicRecordPanel
+        token={token}
+        studentId={student.id}
+        title={`Academic history · ${student.fullName}`}
+        onBack={() => setShowAcademicHistory(false)}
+        backLabel="← Back to student details"
+      />
+    );
+  }
 
   return (
     <div className="student-details">
@@ -46,8 +62,12 @@ function StudentDetails({ token, studentId, onBack }) {
           </div>
           <p className="details-subtitle">{student.studentType} · {student.email}</p>
 
-          {/* Actions for this student go here, e.g. req 10 (activate / deactivate account)
-              and a link to req 54 (academic history). */}
+          {/* Actions for this student go here, e.g. req 10 (activate / deactivate account). */}
+          {canViewAcademicHistory && student.studentType === 'Advising Student' && (
+            <button type="button" className="academic-open-button" onClick={() => setShowAcademicHistory(true)}>
+              View academic history
+            </button>
+          )}
 
           <div className="details-sections">
             <section className="details-section">

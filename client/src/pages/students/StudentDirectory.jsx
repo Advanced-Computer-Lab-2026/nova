@@ -83,7 +83,13 @@ function StudentDirectory({ session, accountStatusVersion = 0 }) {
         <div className="directory-heading">
           <h2>Student details</h2>
         </div>
-        <StudentDetails token={token} studentId={selectedStudentId} onBack={() => showStudent(null)} />
+        <StudentDetails
+          token={token}
+          studentId={selectedStudentId}
+          onBack={() => showStudent(null)}
+          // Req 54: Coordinators (not Administrators) may view an advising student's academic history.
+          canViewAcademicHistory={session.user.role === 'coordinator'}
+        />
       </section>
     );
   }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import StudentPreferencesView from './StudentPreferencesView.jsx';
+import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 
 const EMPTY_FILTERS = { advisor: '', major: '', advisingReason: '', scheduleStatus: '', pendingRequestType: '' };
 
@@ -83,6 +84,8 @@ function AdvisorStudents({ token, request }) {
         </dl>
         <h2 className="subsection-title">Scheduling preferences</h2>
         <StudentPreferencesView studentId={selected.id} token={token} request={request} />
+        <h2 className="subsection-title">Academic history</h2>
+        <AcademicRecordPanel token={token} studentId={selected.id} />
       </section>
     );
   }
