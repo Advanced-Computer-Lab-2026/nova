@@ -99,6 +99,7 @@ function SchedulingPreferences({ token, request }) {
       {error && <div className="notice error" role="alert">{error}</div>}
 
       <form onSubmit={save}>
+        {rows.length > 0 && <p className="priority-label">Ranked by priority (1 = most important){!locked && ' · use ↑ ↓ to change the order'}</p>}
         {rows.length ? <ol className="preference-list">
           {rows.map((row, index) => {
             const isTime = TIME_KINDS.includes(row.kind);

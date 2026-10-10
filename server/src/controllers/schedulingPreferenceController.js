@@ -128,6 +128,18 @@ function parsePreferences(body) {
     }
   }
 
+  // A preferred time range must not overlap an avoided one (HH:MM text compares in time order).
+  const ranges = kind => parsed.filter(item => item.kind === kind).map(item => item.value.split('-'));
+  for (const [preferredStart, preferredEnd] of ranges('preferred_time')) {
+    for (const [avoidedStart, avoidedEnd] of ranges('avoided_time')) {
+      if (preferredStart < avoidedEnd && avoidedStart < preferredEnd) {
+        throw new ValidationError(
+          `Preferred time ${preferredStart}-${preferredEnd} overlaps avoided time ${avoidedStart}-${avoidedEnd}.`
+        );
+      }
+    }
+  }
+
   return {
     preferences: parsed
       .sort((a, b) => a.priority - b.priority)
@@ -172,7 +184,7 @@ export async function saveMyPreferences(req, res, next) {
     const record = await SchedulingPreference.findOneAndUpdate(
       { student: req.user._id, term: term._id },
       { $set: { preferences, note } },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     ).lean();
 
     return res.status(200).json({
