@@ -81,6 +81,7 @@ function AdvisorStudents({ token, request }) {
           <dt>Blocking step</dt><dd>{formatLabel(selected.blockingStep)}</dd>
           <dt>Pending request</dt><dd>{formatLabel(selected.pendingRequestType)}</dd>
           <dt>Last update</dt><dd>{formatDate(selected.lastUpdatedAt)}</dd>
+          <dt>Account status</dt><dd>{selected.isActive ? 'Active' : 'Inactive'}</dd>
         </dl>
         <h2 className="subsection-title">Scheduling preferences</h2>
         <StudentPreferencesView studentId={selected.id} token={token} request={request} />
