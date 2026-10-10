@@ -44,9 +44,9 @@ function findStudents(query) {
 }
 
 // Builds the req 6 row for each student, including the calculated workflow status,
-// blocking step and last update time. The list (req 6-8) and the details (req 9) both use
-// it, so they always show the same values.
-async function buildStudentRows(students) {
+// blocking step and last update time. The list (req 6-8), the details (req 9) and the
+// Advisor's advising-student list (req 50-53) all use it, so they always show the same values.
+export async function buildStudentRows(students) {
   const studentIds = students.map((student) => student._id);
 
   const [schedules, latestAssignments] = await Promise.all([
