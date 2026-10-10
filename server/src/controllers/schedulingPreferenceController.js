@@ -128,6 +128,18 @@ function parsePreferences(body) {
     }
   }
 
+  // A preferred time range must not overlap an avoided one (HH:MM text compares in time order).
+  const ranges = kind => parsed.filter(item => item.kind === kind).map(item => item.value.split('-'));
+  for (const [preferredStart, preferredEnd] of ranges('preferred_time')) {
+    for (const [avoidedStart, avoidedEnd] of ranges('avoided_time')) {
+      if (preferredStart < avoidedEnd && avoidedStart < preferredEnd) {
+        throw new ValidationError(
+          `Preferred time ${preferredStart}-${preferredEnd} overlaps avoided time ${avoidedStart}-${avoidedEnd}.`
+        );
+      }
+    }
+  }
+
   return {
     preferences: parsed
       .sort((a, b) => a.priority - b.priority)
