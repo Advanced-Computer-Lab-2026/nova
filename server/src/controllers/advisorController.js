@@ -49,6 +49,9 @@ export async function getAdvisingStudents(req, res, next) {
     const query = { role: Role.ADVISING_STUDENT };
 
     const search = getQueryValue(req.query, 'search');
+    if (search.length > 100) {
+      return res.status(400).json({ message: 'Search must be 100 characters or fewer.' });
+    }
     if (search) {
       const pattern = new RegExp(escapeRegex(search), 'i');
       query.$or = [
