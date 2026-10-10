@@ -82,7 +82,8 @@ export async function getAdvisingStudents(req, res, next) {
     for (const [param, field] of Object.entries(exactFilters)) {
       const value = getQueryValue(req.query, param);
       if (value) {
-        query[field] = value;
+        // Ignore upper/lower case, so major=cs also matches "CS".
+        query[field] = new RegExp(`^${escapeRegex(value)}$`, 'i');
       }
     }
 
