@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed:advisor": "node src/scripts/seedAdvisorTestData.js",
+    "seed:advisor:remove": "node src/scripts/removeAdvisorTestData.js",
     "seed:test-notifications": "node src/data/seedTestNotifications.js"
   },
   "keywords": [],
