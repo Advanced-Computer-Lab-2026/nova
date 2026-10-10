@@ -58,6 +58,9 @@ function AdvisorStudents({ token, request }) {
     setFilters(EMPTY_FILTERS);
   }
 
+  // The logged-in advisor, so their own students can be marked in the list.
+  const myId = options?.advisors.find(advisor => advisor.isMe)?.id;
+
   const hasFilters = search || Object.values(filters).some(Boolean);
 
   // Req 53: advising details of the selected student.
@@ -147,7 +150,10 @@ function AdvisorStudents({ token, request }) {
                 <tr key={student.id} onClick={() => openStudent(student.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && openStudent(student.id)}>
                   <td>{student.studentId}</td>
                   <td><strong>{student.fullName}</strong><small>{student.email}</small></td>
-                  <td>{student.assignedAdvisor?.fullName || 'Unassigned'}</td>
+                  <td>
+                    {student.assignedAdvisor?.fullName || 'Unassigned'}
+                    {student.assignedAdvisor && student.assignedAdvisor.id === myId && <span className="count-pill">You</span>}
+                  </td>
                   <td>{formatLabel(student.workflowStatus)}</td>
                   <td>{formatLabel(student.blockingStep)}</td>
                   <td>{formatDate(student.lastUpdatedAt)}</td>
