@@ -1,7 +1,9 @@
-// Creates test advisors, a coordinator, advising students, an open advising term and
-// sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
+// Creates test advisors, a coordinator, advising students, an open advising term, test
+// schedules and sample scheduling preferences for trying out Req 50-53, 57 and 58 locally.
 // Safe to run more than once: users are matched by email and updated.
+// Every test email starts with "test." so it never collides with real or teammates' accounts.
 // Run from the server folder: npm run seed:advisor
+// Remove everything it created with: npm run seed:advisor:remove
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
@@ -9,49 +11,16 @@ import { applyMongoDnsServers } from '../config/db.js';
 import Role from '../data/enums/role.enum.js';
 import AcademicTerm from '../models/AcademicTerm.js';
 import SchedulingPreference from '../models/SchedulingPreference.js';
+import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
-
-const TEST_PASSWORD = 'Test1234!';
-
-const advisors = [
-  { fullName: 'Dr. Mona Adel', email: 'mona.adel@guc.edu.eg' },
-  { fullName: 'Dr. Omar Fathy', email: 'omar.fathy@guc.edu.eg' }
-];
-
-// [studentId, fullName, major, semester, standing, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisor index or null]
-const students = [
-  ['61-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 0],
-  ['61-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', 'student_review', null, 0],
-  ['61-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', 'draft', 'advisor_review', null, 0],
-  ['61-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, null, 1],
-  ['61-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'payment', 'course_removal', 1],
-  ['61-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', 'draft', 'advisor_review', 'extra_hours', 1],
-  ['62-1007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, null, 0],
-  ['62-1008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', 'student_review', null, 1],
-  ['62-1009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', 'draft', 'advisor_assignment', null, null],
-  ['62-1010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', 'draft', 'advisor_review', 'exit_exam', null]
-];
-
-const coordinator = { fullName: 'Test Coordinator', email: 'test.coordinator@guc.edu.eg' };
-
-// Sample preferences for the first two students; the rest have none so the "not submitted" case can be seen.
-const samplePreferences = {
-  '61-1001': {
-    preferences: [
-      { kind: 'day_off', value: 'thursday', priority: 1 },
-      { kind: 'avoided_time', value: '08:15-10:00', priority: 2 },
-      { kind: 'preferred_group', value: 'T12', priority: 3 }
-    ],
-    note: 'I work part-time on Thursdays.'
-  },
-  '61-1002': {
-    preferences: [
-      { kind: 'preferred_day', value: 'sunday', priority: 1 },
-      { kind: 'preferred_time', value: '10:00-14:00', priority: 2 }
-    ],
-    note: ''
-  }
-};
+import {
+  advisors,
+  coordinator,
+  samplePreferences,
+  studentEmail,
+  students,
+  TEST_PASSWORD
+} from './advisorTestData.js';
 
 // Reuse a term whose advising deadline has not passed, otherwise create a test one.
 async function getOpenTerm() {
@@ -73,12 +42,21 @@ async function getOpenTerm() {
       },
       $set: { advisingDeadline: new Date(`${nextYear}-01-25`) }
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 }
 
+// Never overwrite an account that is not one of these test users.
 async function upsertUser(data) {
-  const user = (await User.findOne({ email: data.email })) || new User();
+  const existing = await User.findOne({ email: data.email });
+  const isSomeoneElse = existing
+    && (existing.role !== data.role || (data.student && existing.student?.studentId !== data.student.studentId));
+
+  if (isSomeoneElse) {
+    throw new Error(`${data.email} already belongs to another account, so it was not changed.`);
+  }
+
+  const user = existing || new User();
   user.set(data);
   return user.save();
 }
@@ -107,8 +85,8 @@ async function seed() {
 
   const term = await getOpenTerm();
 
-  for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, blockingStep, pendingRequestType, advisorIndex] of students) {
-    const email = `${fullName.toLowerCase().replace(' ', '.')}@student.guc.edu.eg`;
+  for (const [studentId, fullName, major, currentSemester, academicStanding, advisingReason, scheduleStatus, pendingRequestType, advisorIndex] of students) {
+    const email = studentEmail(fullName);
     const studentDoc = await upsertUser({
       fullName,
       email,
@@ -125,17 +103,28 @@ async function seed() {
         gpa: Number((1.5 + Math.random() * 2).toFixed(2)),
         completedHours: (currentSemester - 1) * 30,
         assignedAdvisor: advisorIndex === null ? undefined : advisorDocs[advisorIndex]._id,
-        scheduleStatus,
-        blockingStep: blockingStep || undefined,
+        // Calculated from the schedule instead, so clear anything stored by older versions.
+        scheduleStatus: undefined,
+        blockingStep: undefined,
         pendingRequestType: pendingRequestType || undefined
       }
     });
+
+    if (scheduleStatus) {
+      await StudentSchedule.findOneAndUpdate(
+        { student: studentDoc._id, term: term._id },
+        { $set: { status: scheduleStatus } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+      );
+    } else {
+      await StudentSchedule.deleteOne({ student: studentDoc._id, term: term._id });
+    }
 
     if (samplePreferences[studentId]) {
       await SchedulingPreference.findOneAndUpdate(
         { student: studentDoc._id, term: term._id },
         { $set: samplePreferences[studentId] },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
     }
   }
@@ -145,7 +134,7 @@ async function seed() {
   console.log(`Password for every test user: ${TEST_PASSWORD}`);
   console.log(`  Advisor:          ${advisors[0].email}`);
   console.log(`  Coordinator:      ${coordinator.email}`);
-  console.log('  Advising student: ali.hassan@student.guc.edu.eg');
+  console.log('  Advising student: test.ali.hassan@student.guc.edu.eg (ID 98-1001)');
 }
 
 seed()

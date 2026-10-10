@@ -25,6 +25,7 @@ function StudentPreferencesView({ studentId, token, request, showStudent = false
           {data.term && <>For {data.term.season} {data.term.academicYear} · </>}
           Last updated {new Date(data.updatedAt).toLocaleString()}
         </p>
+        {data.preferences.length > 0 && <p className="priority-label">Ranked by priority (1 = most important)</p>}
         {data.preferences.length ? <ol className="preference-list">
           {data.preferences.map(item => (
             <li className="preference-row read-only" key={`${item.kind}-${item.value}`}>

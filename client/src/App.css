@@ -70,6 +70,7 @@ footer { margin-top: 22px; color: #83928e; font-size: 12px; }
 .student-table tbody tr:hover, .student-table tbody tr:focus { background: #f3f8f5; outline: 0; }
 .back-button { margin-bottom: 12px; }
 .subsection-title { margin-top: 24px !important; }
+.priority-label { margin: 0 0 8px; color: #147968; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
 .preference-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
 .preference-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 9px; background: #f4f8f6; font-size: 13px; }
 .preference-row select, .preference-row input { height: 38px; padding: 0 10px; border: 1px solid #d8e3de; border-radius: 8px; color: #173532; background: #fff; font: inherit; font-size: 13px; }
