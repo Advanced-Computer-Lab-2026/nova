@@ -9,5 +9,9 @@ export default function requireAdvisor(req, res, next) {
     return res.status(403).json({ message: 'Advisor access is required.' });
   }
 
+  if (!req.user.isInAdvisingSystem) {
+    return res.status(403).json({ message: 'Advisor membership in the advising system is required.' });
+  }
+
   return next();
 }

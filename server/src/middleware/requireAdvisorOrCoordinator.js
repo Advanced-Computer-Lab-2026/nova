@@ -9,5 +9,9 @@ export default function requireAdvisorOrCoordinator(req, res, next) {
     return res.status(403).json({ message: 'Advisor or Coordinator access is required.' });
   }
 
+  if (req.user.role === Role.ADVISOR && !req.user.isInAdvisingSystem) {
+    return res.status(403).json({ message: 'Advisor membership in the advising system is required.' });
+  }
+
   return next();
 }

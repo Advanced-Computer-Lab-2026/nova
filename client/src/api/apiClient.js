@@ -2,7 +2,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:50
 
 // Shared authenticated request helper. JSON and FormData bodies use the same
 // token handling; the browser supplies the multipart boundary for FormData.
-export async function apiRequest(path, { method = 'GET', body, token, headers = {}, responseType = 'json' } = {}) {
+export async function apiRequest(path, { method = 'GET', body, token, headers = {}, responseType = 'json', signal } = {}) {
   const requestHeaders = { ...headers };
   if (token) requestHeaders.Authorization = `Bearer ${token}`;
   if (body !== undefined && !(body instanceof FormData)) {
@@ -11,6 +11,7 @@ export async function apiRequest(path, { method = 'GET', body, token, headers = 
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
+    signal,
     headers: requestHeaders,
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body)
   });
