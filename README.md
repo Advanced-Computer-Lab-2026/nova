@@ -192,3 +192,13 @@ On the website: **My Schedule**.
 Returns the courses of the student's processed schedule, each with its `creditHours`, plus `totalCreditHours`. Until the schedule is processed it answers `404` with "You do not have any registered courses yet."
 
 On the website: the **My registered courses** table under the weekly schedule.
+
+### Requirement 33: View a Registered Course's Lecture, Tutorial and Lab
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/courses/:courseId` | Normal and advising students |
+
+Use a `courseId` from requirement 32. Returns the course with its instructors and three lists, `lectures`, `tutorials` and `labs`, each class with its group, day, start and end time, and room. They are lists because a course can meet more than once a week; an empty list means the course has none of that type. Answers `400` for an invalid ID and `404` when the course is not one of the student's registered courses.
+
+On the website: click a course in the registered courses table.
