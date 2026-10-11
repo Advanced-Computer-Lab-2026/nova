@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../../api/apiClient.js';
 
 async function authenticatedRequest(path, token, options = {}) {
-  return apiRequest(path, { method: options.method || 'GET', body: options.body, token });
+  return apiRequest(path, { method: options.method || 'GET', body: options.body, token, signal: options.signal });
 }
 
 function CoordinatorDashboard({ token }) {
@@ -11,6 +11,37 @@ function CoordinatorDashboard({ token }) {
   const [assignmentEmail, setAssignmentEmail] = useState('');
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState('');
+  const [advisorLookup, setAdvisorLookup] = useState(null);
+
+  useEffect(() => {
+    const email = advisorEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@guc\.edu\.eg$/.test(email)) return;
+
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(async () => {
+      setAdvisorLookup({ email, loading: true });
+      try {
+        const result = await authenticatedRequest(
+          `/coordinator/advisors/lookup?${new URLSearchParams({ email })}`,
+          token,
+          { signal: controller.signal }
+        );
+        if (active) setAdvisorLookup({ email, advisor: result.advisor });
+      } catch (error) {
+        if (active) setAdvisorLookup({ email, error: error.message });
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [advisorEmail, token]);
+
+  const currentLookup = advisorLookup?.email === advisorEmail.trim().toLowerCase()
+    ? advisorLookup : null;
 
   async function manageAdvisor(event, action) {
     event.preventDefault();
@@ -21,7 +52,7 @@ function CoordinatorDashboard({ token }) {
         method: action === 'add' ? 'POST' : 'DELETE',
         body: { email: advisorEmail.trim() }
       });
-      setNotice({ type: 'success', text: `${result.message} An email was sent to ${result.advisor.email}.` });
+      setNotice({ type: 'success', text: `${result.message} ${result.advisor.fullName}. An email was sent to ${result.advisor.email}.` });
       setAdvisorEmail('');
     } catch (error) {
       setNotice({ type: 'error', text: error.message });
@@ -63,6 +94,11 @@ function CoordinatorDashboard({ token }) {
           <p>Add an existing advisor to the advising system or remove them. Each change sends the appropriate email automatically.</p>
           <form onSubmit={(event) => manageAdvisor(event, 'add')}>
             <label className="field"><span>Advisor GUC email</span><input type="email" value={advisorEmail} onChange={(event) => setAdvisorEmail(event.target.value)} placeholder="advisor@guc.edu.eg" required /></label>
+            <div role="status" aria-live="polite">
+              {currentLookup?.loading && <p>Looking up advisor...</p>}
+              {currentLookup?.advisor && <p>Advisor: <strong>{currentLookup.advisor.fullName}</strong></p>}
+              {currentLookup?.error && <p>{currentLookup.error}</p>}
+            </div>
             <div className="button-row">
               <button className="primary-button compact-button" type="submit" disabled={Boolean(busy)}>{busy === 'add' ? 'Adding...' : 'Add advisor'}</button>
               <button className="danger-button compact-button" type="button" disabled={Boolean(busy) || !advisorEmail.trim()} onClick={(event) => manageAdvisor(event, 'remove')}>{busy === 'remove' ? 'Removing...' : 'Remove advisor'}</button>

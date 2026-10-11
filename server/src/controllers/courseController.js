@@ -11,6 +11,12 @@ const allowedFields = [
   'offeringSeasons',
   'prerequisites'
 ];
+const allowedCourseMajors = new Set(['CSEN', 'DMET']);
+const compactCourseCode = (code) => typeof code === 'string' ? code.replace(/\s+/g, '') : code;
+const normalizeCourseMajors = (majors) => majors.map((major) => {
+  const normalized = major.trim().toUpperCase();
+  return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
+});
 
 export const getCourses = async (req, res, next) => {
   try {
@@ -68,6 +74,8 @@ export const updateCourse = async (req, res, next) => {
 
     const courseData = req.body;
 
+    if (courseData?.code !== undefined) courseData.code = compactCourseCode(courseData.code);
+
     if (
       !courseData ||
       typeof courseData !== 'object' ||
@@ -111,6 +119,14 @@ export const updateCourse = async (req, res, next) => {
         return res.status(400).json({
           status: 'error',
           message: 'facultyOrMajor must be a non-empty array of strings.'
+        });
+      }
+
+      courseData.facultyOrMajor = normalizeCourseMajors(courseData.facultyOrMajor);
+      if (courseData.facultyOrMajor.some((major) => !allowedCourseMajors.has(major))) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'facultyOrMajor values must be CSEN or DMET.'
         });
       }
     }
@@ -239,6 +255,8 @@ export const createCourse = async (req, res, next) => {
   try {
     const courseData = req.body;
 
+    if (courseData?.code !== undefined) courseData.code = compactCourseCode(courseData.code);
+
     // Validate the request body
     if (
       !courseData ||
@@ -272,6 +290,13 @@ export const createCourse = async (req, res, next) => {
     ) {
       return res.status(400).json({
         message: 'facultyOrMajor must be a non-empty array of strings.'
+      });
+    }
+
+    courseData.facultyOrMajor = normalizeCourseMajors(courseData.facultyOrMajor);
+    if (courseData.facultyOrMajor.some((major) => !allowedCourseMajors.has(major))) {
+      return res.status(400).json({
+        message: 'facultyOrMajor values must be CSEN or DMET.'
       });
     }
 

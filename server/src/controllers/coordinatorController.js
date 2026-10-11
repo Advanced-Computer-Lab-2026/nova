@@ -33,6 +33,27 @@ async function updateMembershipAndNotify(advisor, isInAdvisingSystem, sendEmail)
   }
 }
 
+export async function lookupAdvisor(req, res, next) {
+  try {
+    const email = getAdvisorEmail(req.query);
+    if (!/^[^\s@]+@guc\.edu\.eg$/.test(email)) {
+      return res.status(400).json({ message: 'A valid advisor GUC email is required.' });
+    }
+
+    const advisor = await User.findOne({ email, role: Role.ADVISOR })
+      .select('fullName email');
+    if (!advisor) {
+      return res.status(404).json({ message: 'No advisor account was found for this email.' });
+    }
+
+    return res.status(200).json({
+      advisor: { id: advisor.id, fullName: advisor.fullName, email: advisor.email }
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function addAdvisor(req, res, next) {
   try {
     const email = getAdvisorEmail(req.body);

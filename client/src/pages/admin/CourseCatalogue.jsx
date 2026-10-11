@@ -3,12 +3,17 @@ import { createCourse, deleteCourse, getCourse, getCourses, importCourses, updat
 import './CourseCatalogue.css';
 
 const COURSE_TYPES = ['core', 'elective', 'huma'];
-const FACULTY_MAJOR_VALUES = ['DMET', 'MET'];
+const FACULTY_MAJOR_VALUES = ['CSEN', 'DMET'];
 const SEASONS = ['winter', 'spring', 'summer'];
 const SEMESTERS = Array.from({ length: 10 }, (_, index) => index + 1);
 const EMPTY_FORM = {
   code: '', name: '', creditHours: '', courseType: 'core', facultyOrMajor: [],
   recommendedSemester: '1', offeringSeasons: [], prerequisites: []
+};
+
+const normalizeFacultyMajor = (value) => {
+  const normalized = String(value).trim().toUpperCase();
+  return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
 };
 
 function friendlyError(error) {
@@ -33,9 +38,9 @@ function CourseForm({ initial, courses, courseId, busy, onCancel, onSubmit }) {
 
   async function submit(event) {
     event.preventDefault();
-    const facultyOrMajor = form.facultyOrMajor;
+    const facultyOrMajor = [...new Set(form.facultyOrMajor.map(normalizeFacultyMajor))];
     if (!facultyOrMajor.length || facultyOrMajor.some(value => !FACULTY_MAJOR_VALUES.includes(value))) {
-      setFieldError('Choose DMET, MET, or both as the faculty/major values.');
+      setFieldError('Choose CSEN, DMET, or both as the faculty/major values.');
       return;
     }
     if (!form.offeringSeasons.length) {
@@ -44,7 +49,7 @@ function CourseForm({ initial, courses, courseId, busy, onCancel, onSubmit }) {
     }
     setFieldError('');
     await onSubmit({
-      code: form.code.trim().toUpperCase(), name: form.name.trim(),
+      code: form.code.trim(), name: form.name.trim(),
       creditHours: Number(form.creditHours), courseType: form.courseType,
       facultyOrMajor, recommendedSemester: Number(form.recommendedSemester),
       offeringSeasons: form.offeringSeasons, prerequisites: form.prerequisites
@@ -56,13 +61,13 @@ function CourseForm({ initial, courses, courseId, busy, onCancel, onSubmit }) {
     <div className="catalogue-form-grid">
       <label>Course code<input value={form.code} required maxLength={24} onChange={e => setForm({ ...form, code: e.target.value })} placeholder="CSEN401" /></label>
       <label>Course name<input value={form.name} required onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-      <label>Credit hours<input type="number" min="0" step="0.5" value={form.creditHours} required onChange={e => setForm({ ...form, creditHours: e.target.value })} /></label>
+      <label>Credit hours<input type="number" min="0" step="1" value={form.creditHours} required onChange={e => setForm({ ...form, creditHours: e.target.value })} /></label>
       <label>Course type<select value={form.courseType} onChange={e => setForm({ ...form, courseType: e.target.value })}>{COURSE_TYPES.map(type => <option key={type} value={type}>{type.toUpperCase()}</option>)}</select></label>
       <label>Recommended semester<select value={form.recommendedSemester} onChange={e => setForm({ ...form, recommendedSemester: e.target.value })}>{SEMESTERS.map(n => <option key={n} value={n}>Semester {n}</option>)}</select></label>
       <div className="catalogue-multiselect-field"><span className="catalogue-field-label">Faculty / major(s)</span><details className="catalogue-multiselect">
         <summary aria-label="Choose faculty or major">{form.facultyOrMajor.length ? <span className="catalogue-selected-values">{FACULTY_MAJOR_VALUES.filter(value => form.facultyOrMajor.includes(value)).map(value => <span className="catalogue-selected-chip" key={value}>{value}</span>)}</span> : <span className="catalogue-placeholder">Select faculty / major</span>}<span className="catalogue-chevron" aria-hidden="true">▾</span></summary>
         <div className="catalogue-multiselect-menu">{FACULTY_MAJOR_VALUES.map(value => <label key={value}><input type="checkbox" checked={form.facultyOrMajor.includes(value)} onChange={() => { toggle('facultyOrMajor', value); setFieldError(''); }} /><span>{value}</span></label>)}</div>
-      </details><small>Choose DMET, MET, or both.</small></div>
+      </details><small>Choose CSEN, DMET, or both.</small></div>
     </div>
     <fieldset className="catalogue-options"><legend>Offering seasons</legend><div className="catalogue-checks">{SEASONS.map(season => <label key={season}><input type="checkbox" checked={form.offeringSeasons.includes(season)} onChange={() => toggle('offeringSeasons', season)} />{season}</label>)}</div></fieldset>
     <fieldset className="catalogue-options"><legend>Prerequisites</legend>
@@ -105,7 +110,7 @@ export default function CourseCatalogue({ session, initialView = 'catalogue', on
   useEffect(() => { refresh(); }, [refresh]);
 
   const filtered = useMemo(() => courses.filter(course => {
-    const text = `${course.code} ${course.name} ${(course.facultyOrMajor || []).join(' ')}`.toLowerCase();
+    const text = `${course.code} ${course.name} ${(course.facultyOrMajor || []).map(normalizeFacultyMajor).join(' ')}`.toLowerCase();
     return text.includes(query.trim().toLowerCase()) && (!typeFilter || course.courseType === typeFilter);
   }), [courses, query, typeFilter]);
   const courseNames = useMemo(() => new Map(courses.map(course => [course._id, course.code])), [courses]);
@@ -164,7 +169,7 @@ export default function CourseCatalogue({ session, initialView = 'catalogue', on
 
   const selectedCourseForm = selected ? {
     code: selected.code, name: selected.name, creditHours: String(selected.creditHours),
-    courseType: selected.courseType, facultyOrMajor: selected.facultyOrMajor || [],
+    courseType: selected.courseType, facultyOrMajor: [...new Set((selected.facultyOrMajor || []).map(normalizeFacultyMajor))],
     recommendedSemester: String(selected.recommendedSemester), offeringSeasons: selected.offeringSeasons || [],
     prerequisites: (selected.prerequisites || []).map(item => typeof item === 'string' ? item : item._id)
   } : { ...EMPTY_FORM };
@@ -176,13 +181,13 @@ export default function CourseCatalogue({ session, initialView = 'catalogue', on
 
     {view === 'catalogue' && <>
       <div className="catalogue-toolbar"><label className="catalogue-search"><span className="sr-only">Search courses</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by course code, name, faculty or major" /></label><label className="catalogue-type-filter"><span>Type</span><select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}><option value="">All types</option>{COURSE_TYPES.map(type => <option key={type} value={type}>{type.toUpperCase()}</option>)}</select></label></div>
-      {loading ? <div className="catalogue-state" role="status">Loading courses…</div> : filtered.length === 0 ? <div className="catalogue-state"><strong>{courses.length ? 'No courses match your search.' : 'No courses found.'}</strong><p>{courses.length ? 'Try changing the search or filter.' : 'Create a course or import a CSV to begin.'}</p></div> : <div className="catalogue-table-wrap"><table className="catalogue-table"><thead><tr><th>Course</th><th>Type</th><th>Credits</th><th>Faculty / Major</th><th>Semester</th><th>Offering seasons</th><th>Prerequisites</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map(course => <tr key={course._id}><td><strong>{course.code}</strong><span>{course.name}</span></td><td><span className="catalogue-badge">{course.courseType}</span></td><td>{course.creditHours}</td><td>{(course.facultyOrMajor || []).join(', ')}</td><td>{course.recommendedSemester}</td><td>{(course.offeringSeasons || []).join(', ')}</td><td>{(course.prerequisites || []).map(id => courseNames.get(typeof id === 'string' ? id : id._id) || 'Unknown course').join(', ') || '—'}</td><td><div className="catalogue-row-actions"><button className="catalogue-link" onClick={() => openDetails(course)} disabled={busy}>View</button><button className="catalogue-link" onClick={() => openDetails(course, 'edit')} disabled={busy}>Edit</button><button className="catalogue-link is-delete" onClick={() => prepareDelete(course)} disabled={busy}>Delete</button></div></td></tr>)}</tbody></table></div>}
+      {loading ? <div className="catalogue-state" role="status">Loading courses…</div> : filtered.length === 0 ? <div className="catalogue-state"><strong>{courses.length ? 'No courses match your search.' : 'No courses found.'}</strong><p>{courses.length ? 'Try changing the search or filter.' : 'Create a course or import a CSV to begin.'}</p></div> : <div className="catalogue-table-wrap"><table className="catalogue-table"><thead><tr><th>Course</th><th>Type</th><th>Credits</th><th>Faculty / Major</th><th>Semester</th><th>Offering seasons</th><th>Prerequisites</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map(course => <tr key={course._id}><td><strong>{course.code}</strong><span>{course.name}</span></td><td><span className="catalogue-badge">{course.courseType}</span></td><td>{course.creditHours}</td><td>{(course.facultyOrMajor || []).map(normalizeFacultyMajor).join(', ')}</td><td>{course.recommendedSemester}</td><td>{(course.offeringSeasons || []).join(', ')}</td><td>{(course.prerequisites || []).map(id => courseNames.get(typeof id === 'string' ? id : id._id) || 'Unknown course').join(', ') || '—'}</td><td><div className="catalogue-row-actions"><button className="catalogue-link" onClick={() => openDetails(course)} disabled={busy}>View</button><button className="catalogue-link" onClick={() => openDetails(course, 'edit')} disabled={busy}>Edit</button><button className="catalogue-link is-delete" onClick={() => prepareDelete(course)} disabled={busy}>Delete</button></div></td></tr>)}</tbody></table></div>}
       {courses.length > 0 && <p className="catalogue-count">Showing {filtered.length} of {courses.length} courses</p>}
     </>}
 
     {(view === 'create' || view === 'edit') && <><button className="catalogue-back" onClick={() => changeView(view === 'edit' ? 'details' : 'catalogue')}>← Back</button><article className="catalogue-panel"><p className="catalogue-muted">Course records use the catalogue values for types, seasons, majors and prerequisites.</p><CourseForm key={`${view}-${selected?._id || 'new'}`} initial={selectedCourseForm} courses={courses} courseId={selected?._id} busy={busy} onCancel={() => changeView(view === 'edit' ? 'details' : 'catalogue')} onSubmit={saveCourse} /></article></>}
 
-    {view === 'details' && selected && <><button className="catalogue-back" onClick={() => changeView('catalogue')}>← Back to catalogue</button><article className="catalogue-panel"><div className="catalogue-detail-heading"><div><span className="catalogue-badge">{selected.courseType}</span><h2>{selected.code} · {selected.name}</h2></div><div className="catalogue-actions"><button className="catalogue-button is-secondary" onClick={() => changeView('edit')}>Edit course</button><button className="catalogue-button is-danger" onClick={() => setConfirmDelete(true)}>Delete</button></div></div><dl className="catalogue-details"><dt>Credit hours</dt><dd>{selected.creditHours}</dd><dt>Faculty / major</dt><dd>{(selected.facultyOrMajor || []).join(', ')}</dd><dt>Recommended semester</dt><dd>{selected.recommendedSemester}</dd><dt>Offering seasons</dt><dd>{(selected.offeringSeasons || []).join(', ')}</dd><dt>Prerequisites</dt><dd>{(selected.prerequisites || []).map(item => typeof item === 'string' ? courseNames.get(item) || 'Unknown course' : `${item.code} · ${item.name}`).join(', ') || 'None'}</dd></dl>{confirmDelete && <div className="catalogue-confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-course-title"><h3 id="delete-course-title">Delete this course?</h3><p>Are you sure you want to delete <strong>{selected.code} · {selected.name}</strong>?</p><div className="catalogue-actions"><button className="catalogue-button is-secondary" onClick={() => setConfirmDelete(false)} disabled={busy}>Cancel</button><button className="catalogue-button is-danger" onClick={removeCourse} disabled={busy}>{busy ? 'Deleting…' : 'Delete course'}</button></div></div>}</article></>}
+    {view === 'details' && selected && <><button className="catalogue-back" onClick={() => changeView('catalogue')}>← Back to catalogue</button><article className="catalogue-panel"><div className="catalogue-detail-heading"><div><span className="catalogue-badge">{selected.courseType}</span><h2>{selected.code} · {selected.name}</h2></div><div className="catalogue-actions"><button className="catalogue-button is-secondary" onClick={() => changeView('edit')}>Edit course</button><button className="catalogue-button is-danger" onClick={() => setConfirmDelete(true)}>Delete</button></div></div><dl className="catalogue-details"><dt>Credit hours</dt><dd>{selected.creditHours}</dd><dt>Faculty / major</dt><dd>{(selected.facultyOrMajor || []).map(normalizeFacultyMajor).join(', ')}</dd><dt>Recommended semester</dt><dd>{selected.recommendedSemester}</dd><dt>Offering seasons</dt><dd>{(selected.offeringSeasons || []).join(', ')}</dd><dt>Prerequisites</dt><dd>{(selected.prerequisites || []).map(item => typeof item === 'string' ? courseNames.get(item) || 'Unknown course' : `${item.code} · ${item.name}`).join(', ') || 'None'}</dd></dl>{confirmDelete && <div className="catalogue-confirm" role="alertdialog" aria-modal="true" aria-labelledby="delete-course-title"><h3 id="delete-course-title">Delete this course?</h3><p>Are you sure you want to delete <strong>{selected.code} · {selected.name}</strong>?</p><div className="catalogue-actions"><button className="catalogue-button is-secondary" onClick={() => setConfirmDelete(false)} disabled={busy}>Cancel</button><button className="catalogue-button is-danger" onClick={removeCourse} disabled={busy}>{busy ? 'Deleting…' : 'Delete course'}</button></div></div>}</article></>}
 
     {view === 'import' && <><button className="catalogue-back" onClick={() => changeView('catalogue')}>← Back to catalogue</button><div className="catalogue-import-grid"><article className="catalogue-panel"><h2>Choose a CSV file</h2><p className="catalogue-muted">CSV files up to 5 MB. The server validates the complete file before importing anything.</p><form onSubmit={submitImport}><label className="catalogue-file"><span>{file ? file.name : 'Choose a CSV file'}</span><input type="file" accept=".csv,text/csv" onChange={e => { setFile(e.target.files?.[0] || null); setImportErrors([]); setImportResult(null); setImportMessage(''); }} /></label>{file && <button type="button" className="catalogue-link" onClick={() => setFile(null)}>Remove file</button>}<div className="catalogue-actions"><button className="catalogue-button is-secondary" type="button" onClick={() => changeView('catalogue')}>Cancel</button><button className="catalogue-button is-primary" type="submit" disabled={!file || busy}>{busy ? 'Importing courses…' : 'Import courses'}</button></div></form></article><article className="catalogue-panel"><h2>Expected CSV format</h2><p className="catalogue-muted">Use this exact header row. Separate multiple faculty/major, seasons, and prerequisite course codes with a vertical bar (<code>|</code>).</p><pre className="catalogue-code">courseCode,name,creditHours,courseType,facultyOrMajor,recommendedSemester,offeringSeasons,prerequisites</pre><pre className="catalogue-code">CSEN401,Advanced AI,3,core,CSEN,8,winter|spring,CSEN301|CSEN302</pre></article></div>
       {importMessage && <div className="catalogue-alert is-error" role="alert"><strong>CSV import failed</strong><p>{importMessage}</p><p>No courses were imported.</p>{importErrors.map((item, index) => <div className="catalogue-row-error" key={`${item.row}-${index}`}><strong>{item.row === 1 ? 'Header' : `Row ${item.row}`}</strong><ul>{(item.errors || []).map((message, i) => <li key={i}>{message}</li>)}</ul></div>)}</div>}
