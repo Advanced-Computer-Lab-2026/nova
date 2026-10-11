@@ -182,3 +182,13 @@ Who sees what:
 Answers: `200` with a `schedule`, `404` when there is nothing to show, `403` for the wrong role, `401` when not logged in.
 
 On the website: **My Schedule**.
+
+### Requirement 32: View Registered Courses and Credit Hours
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/courses` | Normal and advising students |
+
+Returns the courses of the student's processed schedule, each with its `creditHours`, plus `totalCreditHours`. Until the schedule is processed it answers `404` with "You do not have any registered courses yet."
+
+On the website: the **My registered courses** table under the weekly schedule.
