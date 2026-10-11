@@ -202,3 +202,15 @@ On the website: the **My registered courses** table under the weekly schedule.
 Use a `courseId` from requirement 32. Returns the course with its instructors and three lists, `lectures`, `tutorials` and `labs`, each class with its group, day, start and end time, and room. They are lists because a course can meet more than once a week; an empty list means the course has none of that type. Answers `400` for an invalid ID and `404` when the course is not one of the student's registered courses.
 
 On the website: click a course in the registered courses table.
+
+### Requirement 49: Download or Print the Processed Schedule
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/download` | Normal and advising students |
+
+Returns the processed weekly schedule as a one-page A4 PDF (`application/pdf`). In Postman, use **Send and Download** (the arrow next to Send) to save it as a file. Until the schedule is processed it answers `404`.
+
+On the website: **Download PDF** and **Print** appear on My Schedule once the schedule is processed. Print shows only the schedule, on one landscape page.
+
+Known limitation: the PDF uses a built-in font, so names written in Arabic do not display correctly in the PDF. The website shows them correctly.
