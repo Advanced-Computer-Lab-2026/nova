@@ -158,3 +158,59 @@ git switch -c feature/next-feature-name
 - Do not commit `.env`, `node_modules`, or build output files.
 - Test your changes before creating a Pull Request.
 
+
+## Schedule Features (Requirements 31, 32, 33, 49)
+
+Every request below needs a login token. Log in with `POST /api/auth/login` (body: `{ "email": "...", "password": "..." }`), then send the token in the `Authorization` header as `Bearer <token>` (in Postman: Authorization tab, type **Bearer Token**). Test accounts come from `server/src/data/seed.js`, which also holds their password.
+
+### Requirement 31: View a Student's Weekly Schedule
+
+Shows the current weekly schedule as a calendar from Saturday to Thursday. Each class shows the course code, course name, lecture/tutorial/lab group, time and room, and days without classes are marked as days off. The current schedule is the one for the term running today, or the most recent term if no term is running.
+
+| Request | Who can use it | Notes |
+|---|---|---|
+| `GET /api/schedules/me` | Normal and advising students | The student's own schedule |
+| `GET /api/schedules/students/:studentId` | Advisors, coordinators, administrators | `:studentId` is the GUC student ID, e.g. `61-2001` |
+
+Who sees what:
+
+- **Normal students** see only their processed schedule.
+- **Advising students** see their processed schedule, or a complete draft once an Advisor or Coordinator marks it Ready for Student Review. A draft is complete when every course has its lecture, tutorial and lab slots (for the types the course offers) and no classes clash. Incomplete drafts stay hidden.
+- **Advisors** can look up advising students only, and see their draft, review-ready or processed schedule. The answer includes `isComplete` and an `issues` list explaining what makes a draft incomplete.
+- **Coordinators and administrators** can look up any student. All views are read-only.
+
+Answers: `200` with a `schedule`, `404` when there is nothing to show, `403` for the wrong role, `401` when not logged in.
+
+On the website: **My Schedule**.
+
+### Requirement 32: View Registered Courses and Credit Hours
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/courses` | Normal and advising students |
+
+Returns the courses of the student's processed schedule, each with its `creditHours`, plus `totalCreditHours`. Until the schedule is processed it answers `404` with "You do not have any registered courses yet."
+
+On the website: the **My registered courses** table under the weekly schedule.
+
+### Requirement 33: View a Registered Course's Lecture, Tutorial and Lab
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/courses/:courseId` | Normal and advising students |
+
+Use a `courseId` from requirement 32. Returns the course with its instructors and three lists, `lectures`, `tutorials` and `labs`, each class with its group, day, start and end time, and room. They are lists because a course can meet more than once a week; an empty list means the course has none of that type. Answers `400` for an invalid ID and `404` when the course is not one of the student's registered courses.
+
+On the website: click a course in the registered courses table.
+
+### Requirement 49: Download or Print the Processed Schedule
+
+| Request | Who can use it |
+|---|---|
+| `GET /api/schedules/me/download` | Normal and advising students |
+
+Returns the processed weekly schedule as a one-page A4 PDF (`application/pdf`). In Postman, use **Send and Download** (the arrow next to Send) to save it as a file. Until the schedule is processed it answers `404`.
+
+On the website: **Download PDF** and **Print** appear on My Schedule once the schedule is processed. Print shows only the schedule, on one landscape page.
+
+Known limitation: the PDF uses a built-in font, so names written in Arabic do not display correctly in the PDF. The website shows them correctly.
