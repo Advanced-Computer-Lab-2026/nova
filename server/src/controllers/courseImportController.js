@@ -15,6 +15,12 @@ const expectedHeaders = [
 
 const allowedCourseTypes = new Set(['core', 'elective', 'huma']);
 const allowedSeasons = new Set(['winter', 'spring', 'summer']);
+const allowedMajors = new Set(['CSEN', 'DMET']);
+const codeKey = (value) => String(value).replace(/\s+/g, '').toUpperCase();
+const normalizeMajor = (value) => {
+  const major = String(value).trim().toUpperCase();
+  return major === 'CS' || major === 'MET' ? 'CSEN' : major;
+};
 
 const splitValues = (value, normalize = (item) => item) =>
   value.split('|').map((item) => normalize(item.trim()));
@@ -79,15 +85,15 @@ export const importCoursesCsv = async (req, res, next) => {
     }
 
     const get = (header) => String(record[headerIndexes.get(header)] ?? '').trim();
-    const code = get('courseCode').toUpperCase();
+    const code = get('courseCode').replace(/\s+/g, '');
     const name = get('name');
     const type = get('courseType').toLowerCase();
-    const facultyOrMajor = splitValues(get('facultyOrMajor'), (item) => item.toUpperCase());
+    const facultyOrMajor = [...new Set(splitValues(get('facultyOrMajor'), normalizeMajor))];
     const seasonText = get('offeringSeasons');
     const offeringSeasons = splitValues(seasonText, (item) => item.toLowerCase());
     const prerequisiteText = get('prerequisites');
     const prerequisites = prerequisiteText
-      ? splitValues(prerequisiteText, (item) => item.toUpperCase())
+      ? splitValues(prerequisiteText, (item) => item.replace(/\s+/g, ''))
       : [];
     const creditHoursText = get('creditHours');
     const semesterText = get('recommendedSemester');
@@ -96,8 +102,8 @@ export const importCoursesCsv = async (req, res, next) => {
 
     if (!code) addError(rowErrors, 'courseCode is required.');
     if (!name) addError(rowErrors, 'name is required.');
-    if (!creditHoursText || !Number.isFinite(creditHours) || creditHours < 0) {
-      addError(rowErrors, 'creditHours must be a number greater than or equal to 0.');
+    if (!creditHoursText || !Number.isInteger(creditHours) || creditHours < 0) {
+      addError(rowErrors, 'creditHours must be a whole number greater than or equal to 0.');
     }
     if (!allowedCourseTypes.has(type)) {
       addError(rowErrors, 'courseType must be core, elective, or huma.');
@@ -105,19 +111,19 @@ export const importCoursesCsv = async (req, res, next) => {
     if (!facultyOrMajor.length || facultyOrMajor.some((item) => !item)) {
       addError(rowErrors, 'facultyOrMajor must contain one or more non-empty values separated by |.');
     }
+    if (facultyOrMajor.some((major) => !allowedMajors.has(major))) {
+      addError(rowErrors, 'facultyOrMajor values must be CSEN or DMET.');
+    }
     if (!semesterText || !Number.isInteger(recommendedSemester) || recommendedSemester < 1 || recommendedSemester > 10) {
       addError(rowErrors, 'recommendedSemester must be an integer from 1 to 10.');
     }
     if (!seasonText || !offeringSeasons.length || offeringSeasons.some((season) => !allowedSeasons.has(season))) {
       addError(rowErrors, 'offeringSeasons must contain winter, spring, and/or summer, separated by |.');
     }
-    if (new Set(facultyOrMajor).size !== facultyOrMajor.length) {
-      addError(rowErrors, 'facultyOrMajor contains duplicate values.');
-    }
     if (new Set(offeringSeasons).size !== offeringSeasons.length) {
       addError(rowErrors, 'offeringSeasons contains duplicate values.');
     }
-    if (prerequisites.some((item) => !item) || new Set(prerequisites).size !== prerequisites.length) {
+    if (prerequisites.some((item) => !item) || new Set(prerequisites.map(codeKey)).size !== prerequisites.length) {
       addError(rowErrors, 'prerequisites must contain unique, non-empty course codes separated by |.');
     }
 
@@ -137,10 +143,11 @@ export const importCoursesCsv = async (req, res, next) => {
     };
 
     if (code) {
-      if (rowCodes.has(code)) {
-        addError(rowErrors, `Duplicate courseCode "${code}" also appears on row ${rowCodes.get(code)}.`);
+      const key = codeKey(code);
+      if (rowCodes.has(key)) {
+        addError(rowErrors, `Duplicate courseCode "${code}" also appears on row ${rowCodes.get(key)}.`);
       } else {
-        rowCodes.set(code, info.lines);
+        rowCodes.set(key, info.lines);
       }
     }
 
@@ -148,28 +155,29 @@ export const importCoursesCsv = async (req, res, next) => {
     rows.push(row);
   }
 
-  const allCodes = new Set(rows.map((row) => row.code).filter(Boolean));
-  const prerequisiteCodes = new Set(rows.flatMap((row) => row.data.prerequisiteCodes));
+  const allCodes = new Set(rows.map((row) => codeKey(row.code)).filter(Boolean));
+  const prerequisiteCodes = new Set(rows.flatMap((row) => row.data.prerequisiteCodes.map(codeKey)));
   let knownCourses;
 
   try {
-    knownCourses = await Course.find({
-      code: { $in: [...new Set([...allCodes, ...prerequisiteCodes])] }
-    }).select('_id code');
+    const requestedCodes = new Set([...allCodes, ...prerequisiteCodes]);
+    knownCourses = (await Course.find({}).select('_id code'))
+      .filter((course) => requestedCodes.has(codeKey(course.code)));
   } catch (error) {
     return next(error);
   }
 
-  const idsByCode = new Map(knownCourses.map((course) => [course.code, course._id]));
+  const idsByCode = new Map(knownCourses.map((course) => [codeKey(course.code), course._id]));
   for (const row of rows) {
-    if (row.code && !idsByCode.has(row.code)) {
-      idsByCode.set(row.code, new mongoose.Types.ObjectId());
+    const key = codeKey(row.code);
+    if (row.code && !idsByCode.has(key)) {
+      idsByCode.set(key, new mongoose.Types.ObjectId());
     }
   }
 
   for (const row of rows) {
     for (const prerequisiteCode of row.data.prerequisiteCodes) {
-      if (!idsByCode.has(prerequisiteCode)) {
+      if (!idsByCode.has(codeKey(prerequisiteCode))) {
         const rowError = errorsByRow.find((item) => item.row === row.line);
         const message = `Prerequisite course code "${prerequisiteCode}" does not exist in the catalogue or this CSV.`;
         if (rowError) rowError.errors.push(message);
@@ -178,13 +186,13 @@ export const importCoursesCsv = async (req, res, next) => {
     }
 
     row.data.prerequisites = row.data.prerequisiteCodes
-      .map((code) => idsByCode.get(code))
+      .map((code) => idsByCode.get(codeKey(code)))
       .filter(Boolean);
     delete row.data.prerequisiteCodes;
 
     if (!errorsByRow.some((item) => item.row === row.line)) {
       try {
-        await new Course({ _id: idsByCode.get(row.code), ...row.data }).validate();
+        await new Course({ _id: idsByCode.get(codeKey(row.code)), ...row.data }).validate();
       } catch (error) {
         const validationErrors = error.name === 'ValidationError'
           ? Object.values(error.errors).map((item) => item.message)
@@ -202,13 +210,13 @@ export const importCoursesCsv = async (req, res, next) => {
     });
   }
 
-  const existingIds = new Map(knownCourses.map((course) => [course.code, course._id]));
+  const existingIds = new Map(knownCourses.map((course) => [codeKey(course.code), course._id]));
   const operations = rows.map(({ code, data }) => {
-    const existingId = existingIds.get(code);
+    const existingId = existingIds.get(codeKey(code));
     if (existingId) {
       return { updateOne: { filter: { _id: existingId }, update: { $set: data } } };
     }
-    return { insertOne: { document: { _id: idsByCode.get(code), ...data } } };
+    return { insertOne: { document: { _id: idsByCode.get(codeKey(code)), ...data } } };
   });
 
   let session;
@@ -218,7 +226,7 @@ export const importCoursesCsv = async (req, res, next) => {
 
     const result = await Course.bulkWrite(operations, { session, ordered: true });
     await session.commitTransaction();
-    const updatedCount = rows.filter(({ code }) => existingIds.has(code)).length;
+    const updatedCount = rows.filter(({ code }) => existingIds.has(codeKey(code))).length;
 
     return res.status(200).json({
       status: 'success',

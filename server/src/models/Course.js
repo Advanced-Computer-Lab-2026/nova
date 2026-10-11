@@ -9,8 +9,8 @@ const courseSchema = new Schema(
       type: String,
       required: true,
       unique: true,
-      uppercase: true,
-      trim: true
+      trim: true,
+      set: (value) => typeof value === 'string' ? value.replace(/\s+/g, '') : value
     },
 
     name: {
@@ -22,7 +22,11 @@ const courseSchema = new Schema(
     creditHours: {
       type: Number,
       required: true,
-      min: 0
+      min: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: 'Credit hours must be a whole number.'
+      }
     },
 
     courseType: {
@@ -36,7 +40,8 @@ const courseSchema = new Schema(
         {
           type: String,
           trim: true,
-          uppercase: true
+          uppercase: true,
+          enum: ['CSEN', 'DMET']
         }
       ],
       required: true,

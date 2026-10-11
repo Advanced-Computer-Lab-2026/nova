@@ -17,6 +17,10 @@ export function handleError(error, res, next) {
 
 // Times are "HH:MM" (24h, zero-padded), so string comparison works.
 const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
+const majorKey = (major = '') => {
+  const normalized = String(major).trim().toUpperCase();
+  return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
+};
 
 // Checks the chosen offerings/slots for a template. Throws httpError on the first problem.
 export async function validateTemplateCourses({ term, major, semester, courses }) {
@@ -39,7 +43,7 @@ export async function validateTemplateCourses({ term, major, semester, courses }
     }
     if (
       offering.eligibleGroups.length &&
-      !offering.eligibleGroups.some((g) => g.major === major && g.semester === Number(semester))
+      !offering.eligibleGroups.some((g) => majorKey(g.major) === majorKey(major) && g.semester === Number(semester))
     ) {
       throw httpError(400, `${code} is not offered to ${major} semester ${semester}.`);
     }
