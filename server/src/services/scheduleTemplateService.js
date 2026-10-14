@@ -22,6 +22,43 @@ const majorKey = (major = '') => {
   return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
 };
 
+export const SLOT_TYPE_ORDER = ['lecture', 'tutorial', 'lab'];
+
+export const termLabel = (term) =>
+  term ? `${term.season.charAt(0).toUpperCase()}${term.season.slice(1)} ${term.academicYear}` : '';
+
+// One slot in the shape the frontend shows (used by the template, assignment and swap pages).
+export function describeSlot(slot) {
+  return {
+    id: String(slot._id),
+    type: slot.type,
+    groupNumber: slot.groupNumber,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    room: slot.room,
+    remainingCapacity: slot.maximumCapacity - slot.assignedStudentCount
+  };
+}
+
+// The courses of a template with the chosen slots, lecture first, then tutorial, then lab.
+// Needs `courses.offering` populated together with the offering's `course`.
+// Entries whose offering, course or slot no longer exists are left out instead of crashing.
+export function describeTemplateCourses(template) {
+  return template.courses
+    .filter((entry) => entry.offering?.course)
+    .map((entry) => ({
+      offeringId: String(entry.offering._id),
+      courseCode: entry.offering.course.code,
+      courseName: entry.offering.course.name,
+      slots: entry.selectedSlots
+        .map((slotId) => entry.offering.slots.id(slotId))
+        .filter(Boolean)
+        .map(describeSlot)
+        .sort((a, b) => SLOT_TYPE_ORDER.indexOf(a.type) - SLOT_TYPE_ORDER.indexOf(b.type))
+    }));
+}
+
 // Checks the chosen offerings/slots for a template. Throws httpError on the first problem.
 export async function validateTemplateCourses({ term, major, semester, courses }) {
   if (!(await AcademicTerm.exists({ _id: term }))) throw httpError(404, 'Academic term not found.');
