@@ -6,6 +6,50 @@ import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { handleError, httpError } from '../services/scheduleTemplateService.js';
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Normal students a coordinator can assign, with the group they are in for a term (req 30).
+// Optional query: term, search (student ID, name or email), major, semester.
+export async function listAssignableStudents(req, res, next) {
+  try {
+    const { term } = req.query;
+    if (term && !mongoose.isValidObjectId(term)) throw httpError(400, 'Invalid term.');
+
+    const filter = { role: Role.NORMAL_STUDENT, isActive: true };
+    const search = String(req.query.search ?? '').trim().slice(0, 100);
+    if (search) {
+      const pattern = new RegExp(escapeRegex(search), 'i');
+      filter.$or = [{ fullName: pattern }, { email: pattern }, { 'student.studentId': pattern }];
+    }
+    if (req.query.major) filter['student.major'] = String(req.query.major).trim();
+    if (req.query.semester) filter['student.currentSemester'] = Number(req.query.semester);
+
+    const students = await User.find(filter).sort({ 'student.studentId': 1 }).limit(100).lean();
+    const schedules = term
+      ? await StudentSchedule.find({ term, student: { $in: students.map((s) => s._id) } }).lean()
+      : [];
+    const scheduleByStudent = new Map(schedules.map((s) => [String(s.student), s]));
+
+    return res.status(200).json({
+      students: students.map((student) => {
+        const schedule = scheduleByStudent.get(String(student._id));
+        return {
+          id: String(student._id),
+          studentId: student.student?.studentId ?? null,
+          fullName: student.fullName,
+          email: student.email,
+          major: student.student?.major ?? null,
+          currentSemester: student.student?.currentSemester ?? null,
+          currentTemplateId: schedule?.sourceTemplate ? String(schedule.sourceTemplate) : null,
+          currentGroupNumber: schedule?.groupNumber ?? null
+        };
+      })
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
 // delta = +1 takes a seat, -1 gives one back. Runs inside the caller's transaction,
 // so if any slot is full the whole assignment (including earlier seats) is rolled back.
 async function adjustSeats(entries, delta, session) {
@@ -41,6 +85,7 @@ export async function assignStudentToTemplate(req, res, next) {
   try {
     const { templateId } = req.body ?? {};
     if (!templateId) return res.status(400).json({ message: 'templateId is required.' });
+    if (!mongoose.isValidObjectId(templateId)) return res.status(400).json({ message: 'Invalid templateId.' });
 
     const student = await User.findOne({
       'student.studentId': req.params.studentId,
@@ -51,6 +96,16 @@ export async function assignStudentToTemplate(req, res, next) {
 
     const template = await ScheduleTemplate.findById(templateId);
     if (!template) return res.status(404).json({ message: 'Schedule template not found.' });
+
+    const studentMajor = student.student?.major;
+    if (
+      String(studentMajor ?? '').toLowerCase() !== template.major.toLowerCase() ||
+      student.student?.currentSemester !== template.semester
+    ) {
+      return res.status(400).json({
+        message: `This group is for ${template.major} semester ${template.semester}, but the student is in ${studentMajor ?? 'no major'} semester ${student.student?.currentSemester ?? '?'}.`
+      });
+    }
 
     let schedule;
     await session.withTransaction(async () => {
@@ -93,7 +148,10 @@ export async function assignStudentToTemplate(req, res, next) {
       );
     });
 
-    return res.status(200).json({ message: 'Student assigned to the group.', schedule });
+    return res.status(200).json({
+      message: `${student.fullName} is now in group ${schedule.groupNumber}.`,
+      schedule: { id: schedule.id, groupNumber: schedule.groupNumber, status: schedule.status, term: String(schedule.term) }
+    });
   } catch (error) {
     return handleError(error, res, next);
   } finally {

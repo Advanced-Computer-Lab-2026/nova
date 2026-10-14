@@ -18,7 +18,8 @@ import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
 import CourseCatalogue from './pages/admin/CourseCatalogue.jsx';
 import UserAccounts from './pages/admin/UserAccounts.jsx';
 import StudentWallet from './pages/advising/StudentWallet.jsx';
-import StandardGroups from './pages/coordinator/StandardGroups.jsx';
+import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
+import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 
 async function request(path, token, options = {}) {
   return authenticatedRequest(path, {
@@ -55,7 +56,7 @@ function App() {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' });
     if (sessionRole) items.push({ id: 'schedule', label: 'My Schedule' });
-    if (sessionRole === 'coordinator') items.push({ id: 'standard-groups', label: 'Standard Groups' });
+    if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'administrator') items.push(
@@ -289,7 +290,8 @@ function App() {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
-        {session?.user?.role === 'coordinator' && activeSection === 'standard-groups' && <StandardGroups token={session.token} />}
+        {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
+        {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
 
         {session?.user?.role === 'advising_student' && (
           <StudentWallet token={session.token} />
