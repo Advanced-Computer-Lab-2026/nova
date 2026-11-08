@@ -16,7 +16,7 @@ function formatTerm(term) {
 // Shows one schedule: its term, group and status, the weekly calendar and the days off.
 // `showStudent` adds the student's details (used when staff look a student up).
 // `printStudent` adds them, and a list of course names, to the printed page only (req 49).
-function ScheduleView({ schedule, showStudent = false, printStudent = false }) {
+function ScheduleView({ schedule, showStudent = false, printStudent = false, onRemoveSlot }) {
   const { student, daysOff } = schedule;
 
   return (
@@ -57,6 +57,24 @@ function ScheduleView({ schedule, showStudent = false, printStudent = false }) {
       {schedule.courses.length > 0 ? (
         <>
           <WeeklyCalendar days={schedule.days} />
+          {onRemoveSlot && (
+            <section className="assigned-slots" aria-label="Assigned course slots">
+              <h3>Assigned slots</h3>
+              {schedule.courses.map((course) => (
+                <div className="assigned-course" key={course.courseId || course.code}>
+                  <h4><span>{course.code}</span> {course.name}</h4>
+                  {course.slots.length ? course.slots.map((slot) => (
+                    <div className="assigned-slot" key={slot.slotId}>
+                      <p><strong>{slot.type}</strong><span>Group {slot.groupNumber}</span><span>{slot.day}, {slot.startTime}–{slot.endTime}</span><span>{slot.room}</span></p>
+                      <button type="button" className="remove-slot-button" onClick={() => onRemoveSlot(course, slot)}>
+                        Remove slot
+                      </button>
+                    </div>
+                  )) : <p className="empty-state">No slots are assigned to this course.</p>}
+                </div>
+              ))}
+            </section>
+          )}
           <ul className="week-legend" aria-label="Class types">
             <li className="is-lecture">Lecture</li>
             <li className="is-tutorial">Tutorial</li>

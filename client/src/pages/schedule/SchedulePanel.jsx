@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { downloadMySchedulePdf, getMySchedule, getStudentSchedule } from '../../api/schedules.js';
+import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, removeStudentScheduleSlot } from '../../api/schedules.js';
 import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
@@ -96,11 +96,17 @@ function StudentScheduleLookup({ token, role }) {
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [removal, setRemoval] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
     setBusy(true);
     setError('');
+    setActionMessage('');
+    setActionError('');
     setSchedule(null);
     try {
       const result = await getStudentSchedule(token, studentId.trim());
@@ -109,6 +115,25 @@ function StudentScheduleLookup({ token, role }) {
       setError(lookupError.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function confirmRemoval() {
+    if (!removal || removing || !schedule) return;
+    setRemoving(true);
+    setActionError('');
+    setActionMessage('');
+    try {
+      const result = await removeStudentScheduleSlot(
+        token, schedule.student.studentId, schedule.id, removal.course.courseId, removal.slot.slotId
+      );
+      setSchedule(result.schedule);
+      setActionMessage(result.message || 'Assigned slot removed successfully.');
+      setRemoval(null);
+    } catch (removeError) {
+      setActionError(removeError.message || 'The slot could not be removed. Check your connection and try again.');
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -134,7 +159,34 @@ function StudentScheduleLookup({ token, role }) {
         </button>
       </form>
       {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
-      {schedule && <ScheduleView schedule={schedule} showStudent />}
+      {actionMessage && <div className="notice success schedule-notice" role="status">{actionMessage}</div>}
+      {actionError && <div className="notice error schedule-notice" role="alert">{actionError}</div>}
+      {schedule && <ScheduleView
+        schedule={schedule}
+        showStudent
+        onRemoveSlot={['advisor', 'coordinator'].includes(role) && schedule.student.role === 'advising_student'
+          && ['draft', 'ready_for_student_review'].includes(schedule.status)
+          ? (course, slot) => { setRemoval({ course, slot }); setActionError(''); setActionMessage(''); }
+          : undefined}
+      />}
+      {removal && (
+        <div className="slot-confirm-backdrop" role="presentation">
+          <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-slot-title" aria-describedby="remove-slot-description">
+            <h3 id="remove-slot-title">Remove assigned slot?</h3>
+            <p id="remove-slot-description">
+              Remove the {removal.slot.type} slot for {removal.course.code}, group {removal.slot.groupNumber}?
+              The course and its other assigned slots will stay in the schedule.
+            </p>
+            <div className="schedule-actions">
+              <button type="button" className="action-button" disabled={removing} onClick={() => setRemoval(null)}>Cancel</button>
+              <button type="button" className="remove-slot-button" disabled={removing} onClick={confirmRemoval}>
+                {removing && <span className="inline-spinner" aria-hidden="true" />}
+                {removing ? 'Removing…' : 'Remove slot'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
