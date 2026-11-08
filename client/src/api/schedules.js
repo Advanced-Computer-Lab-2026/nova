@@ -9,6 +9,13 @@ export const getMySchedule = (token) => get('/schedules/me', token);
 export const getStudentSchedule = (token, studentId) =>
   get(`/schedules/students/${encodeURIComponent(studentId)}`, token);
 
+// Req 78: remove one assigned slot from an advising student's editable schedule.
+export const removeStudentScheduleSlot = (token, studentId, scheduleId, courseId, slotId) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slots/${encodeURIComponent(slotId)}`,
+    { method: 'DELETE', token }
+  );
+
 // Req 32: the logged-in student's registered courses and credit hours.
 export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
 
