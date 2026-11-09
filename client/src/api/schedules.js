@@ -16,6 +16,13 @@ export const removeStudentScheduleSlot = (token, studentId, scheduleId, courseId
     { method: 'DELETE', token }
   );
 
+// Req 72: remove one non-mandatory course from an advising student's draft schedule.
+export const removeStudentScheduleCourse = (token, studentId, scheduleId, courseId) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}`,
+    { method: 'DELETE', token }
+  );
+
 // Req 32: the logged-in student's registered courses and credit hours.
 export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
 

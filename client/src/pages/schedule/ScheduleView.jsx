@@ -16,7 +16,7 @@ function formatTerm(term) {
 // Shows one schedule: its term, group and status, the weekly calendar and the days off.
 // `showStudent` adds the student's details (used when staff look a student up).
 // `printStudent` adds them, and a list of course names, to the printed page only (req 49).
-function ScheduleView({ schedule, showStudent = false, printStudent = false, onRemoveSlot }) {
+function ScheduleView({ schedule, showStudent = false, printStudent = false, onRemoveSlot, onRemoveCourse, mandatoryCourseIds = [] }) {
   const { student, daysOff } = schedule;
 
   return (
@@ -57,18 +57,28 @@ function ScheduleView({ schedule, showStudent = false, printStudent = false, onR
       {schedule.courses.length > 0 ? (
         <>
           <WeeklyCalendar days={schedule.days} />
-          {onRemoveSlot && (
+          {(onRemoveSlot || onRemoveCourse) && (
             <section className="assigned-slots" aria-label="Assigned course slots">
-              <h3>Assigned slots</h3>
+              <h3>{onRemoveCourse ? 'Courses and assigned slots' : 'Assigned slots'}</h3>
               {schedule.courses.map((course) => (
                 <div className="assigned-course" key={course.courseId || course.code}>
-                  <h4><span>{course.code}</span> {course.name}</h4>
+                  <div className="assigned-course-heading">
+                    <h4><span>{course.code}</span> {course.name}</h4>
+                    {onRemoveCourse && mandatoryCourseIds.includes(String(course.courseId)) && (
+                      <span className="mandatory-tag" title="Failed or unattended courses are mandatory">Mandatory</span>
+                    )}
+                    {onRemoveCourse && !mandatoryCourseIds.includes(String(course.courseId)) && (
+                      <button type="button" className="remove-course-button" onClick={() => onRemoveCourse(course)}>
+                        Remove course
+                      </button>
+                    )}
+                  </div>
                   {course.slots.length ? course.slots.map((slot) => (
                     <div className="assigned-slot" key={slot.slotId}>
                       <p><strong>{slot.type}</strong><span>Group {slot.groupNumber}</span><span>{slot.day}, {slot.startTime}–{slot.endTime}</span><span>{slot.room}</span></p>
-                      <button type="button" className="remove-slot-button" onClick={() => onRemoveSlot(course, slot)}>
+                      {onRemoveSlot && <button type="button" className="remove-slot-button" onClick={() => onRemoveSlot(course, slot)}>
                         Remove slot
-                      </button>
+                      </button>}
                     </div>
                   )) : <p className="empty-state">No slots are assigned to this course.</p>}
                 </div>

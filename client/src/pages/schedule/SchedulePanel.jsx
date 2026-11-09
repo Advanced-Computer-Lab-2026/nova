@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, removeStudentScheduleSlot } from '../../api/schedules.js';
+import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, removeStudentScheduleCourse, removeStudentScheduleSlot } from '../../api/schedules.js';
+import { getAcademicHistory } from '../../api/academicHistory.js';
 import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
@@ -98,8 +99,36 @@ function StudentScheduleLookup({ token, role }) {
   const [busy, setBusy] = useState(false);
   const [removal, setRemoval] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [courseRemoval, setCourseRemoval] = useState(null);
+  const [removingCourse, setRemovingCourse] = useState(false);
+  const [mandatoryCourseIds, setMandatoryCourseIds] = useState(null);
+  const [mandatoryCourseError, setMandatoryCourseError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    if (!schedule || schedule.student.role !== 'advising_student') {
+      setMandatoryCourseIds([]);
+      setMandatoryCourseError('');
+      return undefined;
+    }
+
+    let cancelled = false;
+    setMandatoryCourseIds(null);
+    setMandatoryCourseError('');
+    getAcademicHistory(token, schedule.student.studentId)
+      .then((history) => {
+        if (!cancelled) {
+          setMandatoryCourseIds((history.remaining || [])
+            .filter((course) => ['failed', 'unattended'].includes(course.status))
+            .map((course) => String(course.courseId)));
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setMandatoryCourseError(error.message || 'Mandatory course status could not be checked.');
+      });
+    return () => { cancelled = true; };
+  }, [schedule?.id, schedule?.student?.studentId, schedule?.student?.role, token]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -107,6 +136,9 @@ function StudentScheduleLookup({ token, role }) {
     setError('');
     setActionMessage('');
     setActionError('');
+    setMandatoryCourseIds(null);
+    setMandatoryCourseError('');
+    setCourseRemoval(null);
     setSchedule(null);
     try {
       const result = await getStudentSchedule(token, studentId.trim());
@@ -137,6 +169,25 @@ function StudentScheduleLookup({ token, role }) {
     }
   }
 
+  async function confirmCourseRemoval() {
+    if (!courseRemoval || removingCourse || !schedule) return;
+    setRemovingCourse(true);
+    setActionError('');
+    setActionMessage('');
+    try {
+      const result = await removeStudentScheduleCourse(
+        token, schedule.student.studentId, schedule.id, courseRemoval.courseId
+      );
+      setSchedule(result.schedule);
+      setActionMessage(result.message || 'Course removed from the draft schedule.');
+      setCourseRemoval(null);
+    } catch (removeError) {
+      setActionError(removeError.message || 'The course could not be removed. Check your connection and try again.');
+    } finally {
+      setRemovingCourse(false);
+    }
+  }
+
   return (
     <>
       <h2>Student weekly schedule</h2>
@@ -161,9 +212,20 @@ function StudentScheduleLookup({ token, role }) {
       {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
       {actionMessage && <div className="notice success schedule-notice" role="status">{actionMessage}</div>}
       {actionError && <div className="notice error schedule-notice" role="alert">{actionError}</div>}
+      {mandatoryCourseError && schedule?.status === 'draft' && <div className="notice error schedule-notice" role="alert">
+        Course removal is unavailable because NOVA could not verify which courses are mandatory. {mandatoryCourseError}
+      </div>}
+      {schedule?.status === 'draft' && schedule.student.role === 'advising_student' && mandatoryCourseIds === null && !mandatoryCourseError && (
+        <p className="empty-state" role="status">Checking mandatory course status…</p>
+      )}
       {schedule && <ScheduleView
         schedule={schedule}
         showStudent
+        mandatoryCourseIds={mandatoryCourseIds || []}
+        onRemoveCourse={['advisor', 'coordinator'].includes(role) && schedule.student.role === 'advising_student'
+          && schedule.status === 'draft' && Array.isArray(mandatoryCourseIds)
+          ? (course) => { setCourseRemoval(course); setActionError(''); setActionMessage(''); }
+          : undefined}
         onRemoveSlot={['advisor', 'coordinator'].includes(role) && schedule.student.role === 'advising_student'
           && ['draft', 'ready_for_student_review'].includes(schedule.status)
           ? (course, slot) => { setRemoval({ course, slot }); setActionError(''); setActionMessage(''); }
@@ -182,6 +244,24 @@ function StudentScheduleLookup({ token, role }) {
               <button type="button" className="remove-slot-button" disabled={removing} onClick={confirmRemoval}>
                 {removing && <span className="inline-spinner" aria-hidden="true" />}
                 {removing ? 'Removing…' : 'Remove slot'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {courseRemoval && (
+        <div className="slot-confirm-backdrop" role="presentation">
+          <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-course-title" aria-describedby="remove-course-description">
+            <h3 id="remove-course-title">Remove course from draft?</h3>
+            <p id="remove-course-description">
+              Remove {courseRemoval.code} — {courseRemoval.name} from {schedule.student.fullName}&apos;s draft schedule?
+              Its assigned slots will be removed with it. Other courses will stay in the schedule.
+            </p>
+            <div className="schedule-actions">
+              <button type="button" className="action-button" disabled={removingCourse} onClick={() => setCourseRemoval(null)}>Cancel</button>
+              <button type="button" className="remove-course-button" disabled={removingCourse} onClick={confirmCourseRemoval}>
+                {removingCourse && <span className="inline-spinner" aria-hidden="true" />}
+                {removingCourse ? 'Removing…' : 'Remove course'}
               </button>
             </div>
           </section>

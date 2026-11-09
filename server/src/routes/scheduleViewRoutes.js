@@ -11,6 +11,7 @@ import requireAuthenticated from '../middleware/requireAuthenticated.js';
 import requireAdvisorOrCoordinator from '../middleware/requireAdvisorOrCoordinator.js';
 import requireRole from '../middleware/requireRole.js';
 import { removeStudentScheduleSlot } from '../controllers/scheduleSlotController.js';
+import { removeStudentScheduleCourse } from '../controllers/scheduleCourseController.js';
 
 const router = express.Router();
 
@@ -24,6 +25,11 @@ router.get('/me/courses', requireStudent, getMyRegisteredCourses); // req 32
 router.get('/me/courses/:courseId', requireStudent, getMyRegisteredCourse); // req 33
 router.get('/me/download', requireStudent, downloadMySchedule); // req 49
 router.get('/students/:studentId', requireStaff, getStudentSchedule); // req 31
+router.delete(
+  '/students/:studentId/:scheduleId/courses/:courseId',
+  requireAdvisorOrCoordinator,
+  removeStudentScheduleCourse
+); // req 72
 router.delete(
   '/students/:studentId/:scheduleId/courses/:courseId/slots/:slotId',
   requireAdvisorOrCoordinator,

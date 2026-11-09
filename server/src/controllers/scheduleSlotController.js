@@ -7,7 +7,9 @@ import { buildScheduleView } from '../services/scheduleViewService.js';
 
 const editableStatuses = ['draft', 'ready_for_student_review'];
 
-// Req 78: remove exactly one assigned slot and return its seat in the same transaction.
+// Req 78: remove exactly one slot from an editable advising schedule.
+// Draft and review-ready schedules do not contribute to assignedStudentCount;
+// only processed schedules reserve capacity in the existing assignment flow.
 export async function removeStudentScheduleSlot(req, res, next) {
   const session = await mongoose.startSession();
   let refreshedSchedule;
@@ -58,8 +60,7 @@ export async function removeStudentScheduleSlot(req, res, next) {
         throw error;
       }
 
-      // Claim the removal first. This conditional update makes retries and concurrent
-      // removals of the same assignment unable to return the seat twice.
+      // Claim the removal first so retries and concurrent requests cannot remove it twice.
       const removed = await StudentSchedule.updateOne(
         {
           _id: scheduleId,
@@ -79,17 +80,6 @@ export async function removeStudentScheduleSlot(req, res, next) {
         throw error;
       }
 
-      const capacity = await CourseOffering.updateOne(
-        { _id: scheduledCourse.offering, slots: { $elemMatch: { _id: slotId, assignedStudentCount: { $gt: 0 } } } },
-        { $inc: { 'slots.$.assignedStudentCount': -1 } },
-        { session }
-      );
-      if (capacity.modifiedCount !== 1) {
-        const error = new Error('Slot capacity is inconsistent. No schedule changes were saved.');
-        error.status = 409;
-        throw error;
-      }
-
       const updatedSchedule = await StudentSchedule.findById(scheduleId).session(session).populate([
         { path: 'term', select: 'academicYear season' },
         { path: 'courses.course', select: 'code name creditHours courseType' },
@@ -100,7 +90,7 @@ export async function removeStudentScheduleSlot(req, res, next) {
     });
 
     return res.status(200).json({
-      message: 'Assigned slot removed and capacity updated.',
+      message: 'Assigned slot removed from the schedule.',
       schedule: refreshedSchedule
     });
   } catch (error) {
