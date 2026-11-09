@@ -8,6 +8,12 @@
 .assigned-course { border-top: 1px solid #e6eeea; padding: 12px 0; }
 .assigned-course h4 { margin: 0 0 8px; color: #29443e; font-size: 14px; }
 .assigned-course h4 span { margin-right: 5px; color: #173532; }
+.assigned-course-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 8px; }
+.assigned-course-heading h4 { flex: 1 1 220px; margin: 0; }
+.remove-course-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border: 1px solid #d65b36; border-radius: 8px; color: #a53f23; background: #fff8f5; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
+.remove-course-button:hover:not(:disabled) { color: #fff; background: #bd4828; }
+.remove-course-button:focus-visible { outline: 2px solid #3156d8; outline-offset: 2px; }
+.remove-course-button:disabled { cursor: wait; opacity: .65; }
 .assigned-slot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
 .assigned-slot p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; color: #526963; font-size: 13px; }
 .assigned-slot p strong { color: #29443e; text-transform: capitalize; }
