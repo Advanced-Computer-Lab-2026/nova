@@ -4,6 +4,7 @@ import { getAcademicHistory } from '../../api/academicHistory.js';
 import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
+import EligibleCoursesPanel from './EligibleCoursesPanel.jsx';
 import './schedule.css';
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
@@ -286,7 +287,7 @@ function SchedulePanel({ session }) {
           {user.role === 'normal_student' && <EligibleGroups token={token} />}
         </>
       ) : (
-        <StudentScheduleLookup token={token} role={user.role} />
+        <><StudentScheduleLookup token={token} role={user.role} />{['advisor', 'coordinator'].includes(user.role) && <EligibleCoursesPanel token={token} />}</>
       )}
     </section>
   );

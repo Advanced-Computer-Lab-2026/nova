@@ -1,0 +1,4 @@
+import { EligibleCourseError, findEligibleCourses, listEligibilityTerms } from '../services/eligibleCourseService.js';
+function handle(error, res, next) { if (error instanceof EligibleCourseError) return res.status(error.status).json({ message: error.message }); if (error.name === 'CastError' || error.name === 'ValidationError') return res.status(400).json({ message: error.message }); return next(error); }
+export async function getEligibilityTerms(req, res, next) { try { return res.status(200).json({ terms: await listEligibilityTerms() }); } catch (e) { return handle(e, res, next); } }
+export async function getEligibleCourses(req, res, next) { try { return res.status(200).json(await findEligibleCourses({ studentIdentifier: req.params.studentId, termId: req.query.termId })); } catch (e) { return handle(e, res, next); } }
