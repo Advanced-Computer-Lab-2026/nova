@@ -1,122 +1,32 @@
-import React, { useState } from 'react';
-import { apiRequest } from '../../api/apiClient.js';
+import React from 'react';
+import { updateAcademicTerm } from '../../api/academicTerms.js';
+import TermForm from './terms/TermForm.jsx';
+import { termLabel, termToForm } from './terms/termRules.js';
 
-const seasons = ['', 'winter', 'spring', 'summer'];
+// Req 17: the Administrator updates an academic term and its registration and advising-season
+// dates. The form opens with the term's current values; only the fields that changed are sent.
+export default function AcademicTermUpdate({ session, term, onUpdated, onCancel }) {
+  const initial = termToForm(term);
 
-const dateFields = [
-  ['startDate', 'Term start'],
-  ['endDate', 'Term end'],
-  ['teachingStartDate', 'Teaching start'],
-  ['teachingEndDate', 'Teaching end'],
-  ['advisingDeadline', 'Advising deadline'],
-  ['wholeScheduleSwapDeadline', 'Whole-schedule-swap deadline']
-];
-
-const emptyForm = {
-  academicYear: '',
-  season: '',
-  startDate: '',
-  endDate: '',
-  teachingStartDate: '',
-  teachingEndDate: '',
-  advisingDeadline: '',
-  wholeScheduleSwapDeadline: ''
-};
-
-export default function AcademicTermUpdate({ session }) {
-  const [termId, setTermId] = useState('');
-  const [form, setForm] = useState(emptyForm);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-
-  function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage('');
-    setError('');
-
-    const payload = {};
-    Object.entries(form).forEach(([key, value]) => {
-      if (value !== '' && value !== null && value !== undefined) {
-        payload[key] = value;
-      }
-    });
-
-    if (Object.keys(payload).length === 0) {
-      setError('Provide at least one field to update.');
-      setBusy(false);
-      return;
+  async function save(form) {
+    const changes = Object.fromEntries(Object.entries(form).filter(([name, value]) => value !== initial[name]));
+    if (Object.keys(changes).length === 0) {
+      throw new Error('Nothing changed yet.');
     }
-
-    try {
-      const data = await apiRequest(`/academic-terms/${encodeURIComponent(termId)}`, { method: 'PATCH', body: payload, token: session.token });
-
-      setMessage(`Updated ${data.data.academicYear} / ${data.data.season}.`);
-    } catch (submitError) {
-      setError(submitError.message);
-    } finally {
-      setBusy(false);
-    }
+    const result = await updateAcademicTerm(session.token, term._id, changes);
+    onUpdated(result.data);
   }
 
   return (
-    <article className="card">
-      <h2>17. Update academic term</h2>
-      <p className="note">
-        Leave fields blank to keep their current values. All provided dates are validated against
-        the term start and end boundaries.
-      </p>
-      {message && <div className="notice success" role="status">{message}</div>}
-      {error && <div className="notice error" role="alert">{error}</div>}
-      <form onSubmit={handleSubmit}>
-        <div className="form-grid">
-          <label className="label">
-            Academic term ID
-            <input value={termId} onChange={(event) => setTermId(event.target.value)} required />
-          </label>
-          <label className="label">
-            Academic year
-            <input
-              value={form.academicYear}
-              onChange={(event) => updateField('academicYear', event.target.value)}
-              placeholder="Optional"
-            />
-          </label>
-          <label className="label">
-            Season
-            <select
-              value={form.season}
-              onChange={(event) => updateField('season', event.target.value)}
-            >
-              {seasons.map((season) => (
-                <option key={season || 'unchanged'} value={season}>
-                  {season || '— unchanged —'}
-                </option>
-              ))}
-            </select>
-          </label>
-          {dateFields.map(([field, label]) => (
-            <label className="label" key={field}>
-              {label}
-              <input
-                type="date"
-                value={form[field]}
-                onChange={(event) => updateField(field, event.target.value)}
-              />
-            </label>
-          ))}
+    <section className="kit-card" aria-labelledby="update-term-title">
+      <div className="kit-card-heading">
+        <div>
+          <p className="eyebrow">Edit term</p>
+          <h2 id="update-term-title">Update {termLabel(term)}</h2>
         </div>
-        <div className="form-actions">
-          <button className="primary-button" type="submit" disabled={busy}>
-            {busy ? 'Updating…' : 'Update term'}
-          </button>
-        </div>
-      </form>
-    </article>
+        <p>Change any field and save. The dates are checked again against the term start and end.</p>
+      </div>
+      <TermForm key={term._id} idPrefix="update-term" initial={initial} submitLabel="Save changes" busyLabel="Saving…" onSubmit={save} onCancel={onCancel} />
+    </section>
   );
 }
