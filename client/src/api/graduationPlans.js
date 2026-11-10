@@ -32,3 +32,7 @@ export const updateGraduationPlan = (token, planId, terms) =>
 // Req 105: delete an own draft (submitted plans cannot be deleted).
 export const deleteGraduationPlan = (token, planId) =>
   apiRequest(`/graduation-plans/${encodeURIComponent(planId)}`, { method: 'DELETE', token });
+
+// Req 107: submit a finalized plan; it becomes read-only while awaiting the Coordinator's decision.
+export const submitGraduationPlan = (token, planId) =>
+  apiRequest(`/graduation-plans/${encodeURIComponent(planId)}/submit`, { method: 'POST', token });
