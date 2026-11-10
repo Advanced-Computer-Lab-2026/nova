@@ -3,7 +3,9 @@ import {
   checkGraduationPlan,
   createGraduationPlan,
   getGraduationPlan,
-  getPlanningData
+  getPlanningData,
+  listMyGraduationPlans,
+  saveDraftGraduationPlan
 } from '../controllers/graduationPlanController.js';
 import requireAdvisor from '../middleware/requireAdvisor.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
@@ -16,6 +18,11 @@ router.use(requireAuthenticated);
 router.get('/planning/:studentIdentifier', requireAdvisor, getPlanningData);
 router.post('/check', requireAdvisor, checkGraduationPlan);
 router.post('/', requireAdvisor, createGraduationPlan);
+
+// Req 106: save an unfinished plan as a private draft; list the Advisor's own plans.
+router.post('/drafts', requireAdvisor, saveDraftGraduationPlan);
+router.get('/mine', requireAdvisor, listMyGraduationPlans);
+
 router.get('/:id', requireAdvisor, getGraduationPlan);
 
 export default router;

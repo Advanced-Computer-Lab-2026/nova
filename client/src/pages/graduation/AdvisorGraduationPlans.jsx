@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { createGraduationPlan, getGraduationPlan, getPlanningData } from '../../api/graduationPlans.js';
+import { createGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan } from '../../api/graduationPlans.js';
 import { BusyButton, Skeleton } from '../pageKit.jsx';
 import GraduationPlanner from './GraduationPlanner.jsx';
 import GraduationPlanView from './GraduationPlanView.jsx';
+import MyGraduationPlans from './MyGraduationPlans.jsx';
 import StudentPicker from './StudentPicker.jsx';
 import { PLAN_STATUS } from './planFormat.js';
 
@@ -40,8 +41,9 @@ export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose an
 // Advisor page for graduation plans.
 // Req 103: choose an advising student and create a plan that assigns every remaining course to
 // the next Winter, Spring or Summer terms.
+// Req 106: save an unfinished plan as a private draft; the Advisor's drafts are listed first.
 export default function AdvisorGraduationPlans({ session }) {
-  const [view, setView] = useState({ name: 'pick' });
+  const [view, setView] = useState({ name: 'home' });
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -58,6 +60,11 @@ export default function AdvisorGraduationPlans({ session }) {
     }
   }
 
+  function saved(plan, message) {
+    setNotice(message);
+    setView({ name: 'view', plan });
+  }
+
   async function openPlan(planId) {
     setLoadError('');
     setView({ name: 'loading' });
@@ -66,11 +73,11 @@ export default function AdvisorGraduationPlans({ session }) {
       setView({ name: 'view', plan: result.plan });
     } catch (error) {
       setLoadError(error.message);
-      setView({ name: 'pick' });
+      setView({ name: 'home' });
     }
   }
 
-  const backToStart = () => { setView({ name: 'pick' }); setLoadError(''); };
+  const backToStart = () => { setView({ name: 'home' }); setLoadError(''); };
 
   return (
     <div className="kit-page">
@@ -80,6 +87,11 @@ export default function AdvisorGraduationPlans({ session }) {
           <h1>Graduation plans</h1>
           <p className="kit-hint">Place each remaining course of an advising student in one of the next Winter, Spring or Summer terms, respecting offering seasons, prerequisites and the student's credit-hour limit.</p>
         </div>
+        {view.name === 'home' && (
+          <div className="kit-header-actions">
+            <button type="button" className="primary-button" onClick={() => { setNotice(''); setView({ name: 'pick' }); }}>New graduation plan</button>
+          </div>
+        )}
       </header>
 
       {notice && <div className="notice success" role="status">{notice}</div>}
@@ -87,7 +99,24 @@ export default function AdvisorGraduationPlans({ session }) {
 
       {view.name === 'loading' && <section className="kit-card"><Skeleton lines={8} label="Loading" /></section>}
 
-      {view.name === 'pick' && <StudentPicker session={session} onPick={openPlanner} />}
+      {view.name === 'home' && (
+        <MyGraduationPlans
+          session={session}
+          status="draft"
+          title="My private drafts"
+          hint="Drafts are visible only to you. The Coordinator, the student and other Advisors cannot see them until you submit."
+          emptyTitle="No drafts"
+          emptyText="Start a new graduation plan; you can save it as a draft at any time and finish it later."
+          onOpen={(plan) => openPlan(plan.id)}
+        />
+      )}
+
+      {view.name === 'pick' && (
+        <>
+          <button type="button" className="kit-back" onClick={backToStart}>← Back to my plans</button>
+          <StudentPicker session={session} onPick={openPlanner} />
+        </>
+      )}
 
       {view.name === 'plan' && (
         <>
@@ -101,31 +130,36 @@ export default function AdvisorGraduationPlans({ session }) {
             <CreatePlanBoard
               session={session}
               planning={view.planning}
-              onCreated={(plan) => { setNotice(`Saved. The graduation plan for ${plan.student.fullName} was created as a private draft.`); setView({ name: 'view', plan }); }}
+              onSaved={saved}
             />
           )}
         </>
       )}
 
-      {view.name === 'view' && <GraduationPlanView plan={view.plan} onBack={backToStart} backLabel="← Back to students" />}
+      {view.name === 'view' && <GraduationPlanView plan={view.plan} onBack={backToStart} backLabel="← Back to my plans" />}
     </div>
   );
 }
 
-function CreatePlanBoard({ session, planning, onCreated }) {
-  const [busy, setBusy] = useState(false);
+function CreatePlanBoard({ session, planning, onSaved }) {
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const name = planning.student.fullName;
 
-  async function create(terms) {
-    setBusy(true);
+  async function save(terms, asDraft) {
+    setBusy(asDraft ? 'draft' : 'create');
     setError('');
     try {
-      const result = await createGraduationPlan(session.token, planning.student.id, terms);
-      onCreated(result.plan);
-    } catch (createError) {
-      setError(createError.message);
+      const result = asDraft
+        ? await saveDraftGraduationPlan(session.token, planning.student.id, terms)
+        : await createGraduationPlan(session.token, planning.student.id, terms);
+      onSaved(result.plan, asDraft
+        ? `Saved. The unfinished plan for ${name} is stored as a private draft.`
+        : `Saved. The graduation plan for ${name} was created as a private draft.`);
+    } catch (saveError) {
+      setError(saveError.message);
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   }
 
@@ -139,10 +173,13 @@ function CreatePlanBoard({ session, planning, onCreated }) {
           <>
             {error && <div className="notice error" role="alert" style={{ marginTop: 12 }}><strong>Not saved.</strong> {error} Your plan is kept.</div>}
             <div className="kit-actions">
-              <BusyButton type="button" busy={busy} busyLabel="Creating…" disabled={!ready} onClick={() => create(terms)}>
+              <BusyButton type="button" busy={busy === 'create'} busyLabel="Creating…" disabled={!ready || Boolean(busy)} onClick={() => save(terms, false)}>
                 Create graduation plan
               </BusyButton>
-              {!ready && <span className="kit-save-state">Assign every remaining course and fix all issues to create the plan.</span>}
+              <BusyButton type="button" className="secondary-button" busy={busy === 'draft'} busyLabel="Saving…" disabled={Boolean(busy)} onClick={() => save(terms, true)}>
+                Save as draft
+              </BusyButton>
+              {!ready && <span className="kit-save-state">Unfinished? Save it as a private draft and finish later. Creating needs every course assigned and no issues.</span>}
             </div>
           </>
         );

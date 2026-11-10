@@ -16,3 +16,11 @@ export const createGraduationPlan = (token, studentId, terms) =>
 
 export const getGraduationPlan = (token, planId) =>
   apiRequest(`/graduation-plans/${encodeURIComponent(planId)}`, { token });
+
+// Req 106: save an unfinished plan as a private draft (not every course needs a term yet).
+export const saveDraftGraduationPlan = (token, studentId, terms) =>
+  apiRequest('/graduation-plans/drafts', { method: 'POST', body: { studentId, terms }, token });
+
+// The signed-in Advisor's own plans. status: 'draft' | 'submitted' | 'accepted' | '' (all).
+export const listMyGraduationPlans = (token, status = '') =>
+  apiRequest(`/graduation-plans/mine${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token });
