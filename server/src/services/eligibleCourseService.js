@@ -1,0 +1,84 @@
+import mongoose from 'mongoose';
+import AcademicTerm from '../models/AcademicTerm.js';
+import CourseOffering from '../models/CourseOffering.js';
+import Role from '../data/enums/role.enum.js';
+import { advisingStudentQuery } from './advisingStudentLookup.js';
+import { buildAcademicHistory, findAcademicRecords, findStudentProfile } from './academicHistoryService.js';
+export class EligibleCourseError extends Error { constructor(status, message) { super(message); this.status = status; } }
+const majorKey = (major = '') => { const n = String(major).trim().toUpperCase(); return n === 'CS' || n === 'MET' ? 'CSEN' : n; };
+export function filterEligibleOfferings({ offerings, term, student, history }) {
+  const completed = new Set((history.completed ?? []).map((c) => String(c.courseId)));
+  const mandatory = new Set((history.remaining ?? []).filter((c) => ['failed', 'unattended'].includes(c.status)).map((c) => String(c.courseId)));
+  return offerings.filter((o) => o.isPublished && String(o.term?._id ?? o.term) === String(term._id)).filter((o) => {
+    const c = o.course;
+    if (!c || completed.has(String(c._id)) || mandatory.has(String(c._id))) return false;
+    if (!(c.offeringSeasons ?? []).includes(term.season)) return false;
+    if (!(c.prerequisites ?? []).every((p) => p && completed.has(String(p._id ?? p)))) return false;
+    return (o.eligibleGroups ?? []).some((g) => majorKey(g.major) === majorKey(student.student?.major) && Number(g.semester) === Number(student.student?.currentSemester));
+  }).map((o) => {
+    const c = o.course;
+    return { offeringId: String(o._id), courseId: String(c._id), code: c.code, name: c.name, creditHours: c.creditHours, courseType: c.courseType, recommendedSemester: c.recommendedSemester, prerequisites: (c.prerequisites ?? []).map((p) => ({ courseId: String(p._id ?? p), code: p.code ?? null, name: p.name ?? null })) };
+  }).sort((a, b) => a.code.localeCompare(b.code));
+}
+export async function listEligibilityTerms() { return AcademicTerm.find({}).select('academicYear season startDate endDate').sort({ startDate: -1 }).lean(); }
+
+export function toSlotAvailability(slot) {
+  return {
+    slotId: String(slot._id),
+    type: slot.type,
+    groupNumber: slot.groupNumber,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    room: slot.room,
+    maximumCapacity: slot.maximumCapacity,
+    assignedStudentCount: slot.assignedStudentCount ?? 0,
+    remainingCapacity: (slot.maximumCapacity ?? 0) - (slot.assignedStudentCount ?? 0)
+  };
+}
+
+export async function findEligibleCourses({ studentIdentifier, termId }) {
+  if (!mongoose.isValidObjectId(termId)) throw new EligibleCourseError(400, 'A valid termId is required.');
+  const term = await AcademicTerm.findById(termId).lean();
+  if (!term) throw new EligibleCourseError(404, 'Academic term not found.');
+  const query = advisingStudentQuery(String(studentIdentifier ?? '').trim());
+  if (!query) throw new EligibleCourseError(400, 'Use the advising student account ID or student ID (for example 61-1001).');
+  const student = await findStudentProfile(query);
+  if (!student || student.role !== Role.ADVISING_STUDENT) throw new EligibleCourseError(404, 'Advising student not found.');
+  const records = await findAcademicRecords(student._id);
+  const history = buildAcademicHistory(student, records);
+  const offerings = await CourseOffering.find({ term: term._id, isPublished: true }).populate({ path: 'course', select: 'code name creditHours courseType offeringSeasons prerequisites recommendedSemester', populate: { path: 'prerequisites', select: 'code name' } }).lean();
+  return { student: { id: String(student._id), studentId: student.student.studentId, fullName: student.fullName }, term: { id: String(term._id), season: term.season, academicYear: term.academicYear }, courses: filterEligibleOfferings({ offerings, term, student, history }) };
+}
+
+// Req 75: slot details are exposed only for offerings returned by Req 70 for
+// this student and term. Keep eligibility decisions in the existing service.
+export async function findEligibleOfferingSlots({ studentIdentifier, termId, offeringId }) {
+  if (!mongoose.isValidObjectId(offeringId)) throw new EligibleCourseError(400, 'A valid offeringId is required.');
+
+  const eligibleResult = await findEligibleCourses({ studentIdentifier, termId });
+  const eligibleOffering = eligibleResult.courses.find((course) => course.offeringId === String(offeringId));
+  if (!eligibleOffering) throw new EligibleCourseError(404, 'Course offering is not available for this student and term.');
+
+  const offering = await CourseOffering.findOne({
+    _id: offeringId,
+    term: eligibleResult.term.id,
+    isPublished: true
+  }).populate('course', 'code name').lean();
+
+  if (!offering?.course) throw new EligibleCourseError(404, 'Course offering not found.');
+
+  return {
+    student: eligibleResult.student,
+    term: eligibleResult.term,
+    offering: {
+      offeringId: String(offering._id),
+      course: {
+        courseId: String(offering.course._id),
+        code: offering.course.code,
+        name: offering.course.name
+      },
+      slots: (offering.slots ?? []).map(toSlotAvailability)
+    }
+  };
+}

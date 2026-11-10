@@ -11,6 +11,7 @@ import courseOfferingPublicationRoutes from './routes/courseOfferingPublicationR
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
 import studentDirectoryRoutes from './routes/studentDirectoryRoutes.js';
 import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
+import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
@@ -22,6 +23,8 @@ import scheduleActivityRoutes from './routes/scheduleActivityRoutes.js';
 import { requestContext } from './services/requestContext.js';
 import academicStandingRoutes from './routes/academicStandingRoutes.js';
 import calendarRoutes from './routes/calendarRoutes.js';
+import slotChangeRequestRoutes from './routes/slotChangeRequestRoutes.js';
+import eligibleCourseRoutes from './routes/eligibleCourseRoutes.js';
 
 const app = express();
 
@@ -44,13 +47,16 @@ app.use('/api/course-offerings', courseOfferingViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
 app.use('/api/students', studentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
+app.use('/api/advising-overview', advisingOverviewRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
+app.use('/api/slot-change-requests', slotChangeRequestRoutes);
 app.use('/api', selfServiceRoutes);
 app.use('/api/schedule-activity', scheduleActivityRoutes);
 app.use('/api/academic-standing', academicStandingRoutes);
 app.use('/api/calendar', calendarRoutes);
+app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

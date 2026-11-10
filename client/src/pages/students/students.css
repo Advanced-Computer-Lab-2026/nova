@@ -68,3 +68,7 @@
 .directory-status.is-ready-for-student-review { color: #8b5c12; background: #fff3d9; }
 .directory-status.is-processed,
 .directory-status.is-schedule-assigned { color: #176448; background: #eaf6ef; }
+
+/* Advising overview inside the student details (req 59) */
+.details-overview { margin-top: 18px; }
+.details-overview h4 { margin: 0 0 12px; color: #244640; font: 700 15px 'Manrope', sans-serif; }

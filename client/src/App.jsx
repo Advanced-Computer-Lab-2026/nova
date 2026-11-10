@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { apiRequest as authenticatedRequest, API_BASE_URL } from './api/apiClient.js';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest as authenticatedRequest } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
@@ -22,6 +22,28 @@ import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 import ScheduleActivityHistory from './pages/advising/ScheduleActivityHistory.jsx';
 import CalendarSettings from './pages/advising/CalendarSettings.jsx';
+import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
+import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
+import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
+
+const NAV_ICONS = {
+  dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
+  students: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20"/></>,
+  schedule: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h3M15 13h2"/></>,
+  templates: <><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></>,
+  assignments: <><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></>,
+  preferences: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></>,
+  advising: <><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></>,
+  accounts: <><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 7h3M20.5 5.5v3"/></>,
+  terms: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M14 13h3M8 17h3"/></>,
+  catalogue: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></>,
+  offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
+  'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>
+};
+
+function NavIcon({ name }) {
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{NAV_ICONS[name]}</svg>;
+}
 
 async function request(path, token, options = {}) {
   return authenticatedRequest(path, {
@@ -39,6 +61,8 @@ function App() {
   });
   const [view, setView] = useState('login');
   const [activeSection, setActiveSection] = useState('dashboard');
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
@@ -51,17 +75,19 @@ function App() {
   const [studentId, setStudentId] = useState('');
   const [candidates, setCandidates] = useState(null);
   const [dashboardError, setDashboardError] = useState('');
-  const [status, setStatus] = useState({ ok: false, message: 'Checking backend...' });
+  const [status, setStatus] = useState({ ok: false, state: 'checking', message: 'Checking connection' });
 
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
-    if (sessionRole) items.push({ id: 'schedule', label: 'My Schedule' });
+    if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student Schedule' : 'My Schedule' });
     if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
+    if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
+    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -71,14 +97,47 @@ function App() {
     return items;
   }, [sessionRole]);
 
-  useEffect(() => {
-    authenticatedRequest('/health')
-      .then((healthResponse) => setStatus({
-        ok: true,
-        message: `${healthResponse.status}: ${healthResponse.message}`
-      }))
-      .catch(() => setStatus({ ok: false, message: 'Backend unavailable.' }));
+  const checkConnection = useCallback(async (restored = false) => {
+    try {
+      await authenticatedRequest('/health');
+      setStatus({ ok: true, state: restored ? 'restored' : 'connected', message: restored ? 'Connection restored' : 'Connected' });
+    } catch {
+      setStatus({ ok: false, state: navigator.onLine ? 'unavailable' : 'offline', message: navigator.onLine ? 'API unavailable' : 'Browser offline' });
+    }
   }, []);
+
+  useEffect(() => {
+    const onOffline = () => setStatus({ ok: false, state: 'offline', message: 'Browser offline' });
+    const onOnline = () => { setStatus({ ok: false, state: 'checking', message: 'Checking connection' }); checkConnection(true); };
+    checkConnection();
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [checkConnection]);
+
+  useEffect(() => {
+    if (status.ok) return undefined;
+    const recoveryPoll = setInterval(() => {
+      if (navigator.onLine) checkConnection(true);
+    }, 15000);
+    return () => clearInterval(recoveryPoll);
+  }, [status.ok, checkConnection]);
+
+  useEffect(() => {
+    if (status.state !== 'restored') return undefined;
+    const timer = setTimeout(() => setStatus({ ok: true, state: 'connected', message: 'Connected' }), 4500);
+    return () => clearTimeout(timer);
+  }, [status.state]);
+
+  useEffect(() => {
+    if (!navigationOpen) return undefined;
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setNavigationOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [navigationOpen]);
 
   useEffect(() => {
     const handleUnauthorized = () => {
@@ -175,67 +234,48 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell nova-theme ${session ? 'is-authenticated' : 'is-public'} ${session && sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
+      {session && <aside className={`app-navigation ${navigationOpen ? 'is-open' : ''}`} aria-label="Workspace sidebar">
+        <div className="sidebar-brand">
+          <span className="sidebar-mark" aria-hidden="true"><i /><i /></span>
+          <span><strong>NOVA <span>/</span> GUC</strong><small>Schedule Management</small></span>
+          <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}>×</button>
+        </div>
+        <p className="nav-section-label">Workspace</p>
+        <nav className="nav-items" aria-label="Main navigation">
+          {navigation.map(item => <button key={item.id} type="button" title={sidebarCollapsed ? item.label : undefined} className={`nav-item ${activeSection === item.id ? 'is-active' : ''}`} aria-current={activeSection === item.id ? 'page' : undefined} onClick={() => { setActiveSection(item.id); setNavigationOpen(false); }}>
+            <NavIcon name={item.id} /><span>{item.label}</span>
+          </button>)}
+        </nav>
+        <div className="sidebar-account">
+          <span className="account-avatar" aria-hidden="true">{(session.user.fullName || 'N').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
+          <span className="account-copy"><strong>{session.user.fullName}</strong><small>{session.user.role.replaceAll('_', ' ')}</small></span>
+        </div>
+      </aside>}
+      {session && navigationOpen && <button className="sidebar-scrim" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)} />}
       <header className="topbar">
-        <h1>Nova · University Schedule Management</h1>
+        {session && <button type="button" className={`sidebar-toggle ${navigationOpen ? 'is-open' : ''}`} aria-label={window.matchMedia('(max-width: 920px)').matches ? (navigationOpen ? 'Close navigation' : 'Open navigation') : (sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={window.matchMedia('(max-width: 920px)').matches ? navigationOpen : !sidebarCollapsed} onClick={() => {
+          if (window.matchMedia('(max-width: 920px)').matches) setNavigationOpen(open => !open);
+          else setSidebarCollapsed(collapsed => !collapsed);
+        }}><span /><span /><span /></button>}
+        <div className="topbar-brand"><span className="topbar-slashes" aria-hidden="true">//</span><div><strong>{session ? 'Workspace' : 'NOVA / GUC'}</strong><small>{session ? navigation.find(item => item.id === activeSection)?.label ?? 'Workspace' : 'University Schedule Management'}</small></div></div>
         <div className="topbar-actions">
-          <span className={`status ${status.ok ? 'good' : 'bad'}`} role="status">{status.message}</span>
-          {session && <><span className="user-chip">{session.user.fullName} · {session.user.role.replaceAll('_', ' ')}</span><button className="header-logout" onClick={handleLogout}>Log out</button></>}
+          <span className={`connection-status is-${status.state}`} role="status"><i aria-hidden="true" />{status.message}</span>
+          {session && <button className="header-logout" onClick={handleLogout}>Log out</button>}
         </div>
       </header>
 
-      <main className="container">
-        {session && <nav className="app-navigation" aria-label="Main navigation">{navigation.map(item => <button key={item.id} type="button" className={activeSection === item.id ? 'is-active' : ''} onClick={() => setActiveSection(item.id)}>{item.label}</button>)}</nav>}
+      <main className={`container ${session ? 'has-session' : 'public-content'}`}>
+        {!status.ok && status.state !== 'checking' && <div className={`connection-banner is-${status.state}`} role="alert"><span className="connection-banner-icon" aria-hidden="true">!</span><span><strong>{status.state === 'offline' ? 'You appear to be offline.' : 'NOVA could not reach the server.'}</strong> Your current page stays available, but changes may not save until the connection is restored.</span></div>}
+        {status.state === 'restored' && <div className="connection-restored" role="status">Connection restored. You can continue.</div>}
 
         {session && activeSection === 'dashboard' ? (
-          <section className={session.user.role === 'advisor' ? 'auth-card dashboard-card wide' : 'auth-card dashboard-card'} style={{ margin: '0 auto 1.5rem' }}>
-            <div className="brand-mark" aria-hidden="true">N</div>
-            <p className="eyebrow">Nova · University Schedule Management</p>
-            <h1>Welcome, {profile?.fullName || session.user.fullName}</h1>
-            <p className="subheading">Your account and notifications</p>
-            {dashboardError && <div className="notice error" role="alert">{dashboardError}</div>}
-            <section className="dashboard-section">
-              <h2>My profile</h2>
-              {profile ? <dl className="profile-grid">
-                <dt>Full name</dt><dd>{profile.fullName}</dd>
-                <dt>GUC email</dt><dd>{profile.email}</dd>
-                <dt>Role</dt><dd>{profile.studentType || profile.role.replaceAll('_', ' ')}</dd>
-                {profile.studentType && <>
-                  {profile.studentId && <><dt>Student ID</dt><dd>{profile.studentId}</dd></>}
-                  {profile.major && <><dt>Major</dt><dd>{profile.major}</dd></>}
-                  {profile.currentSemester && <><dt>Current semester</dt><dd>{profile.currentSemester}</dd></>}
-                  {profile.academicStanding && <><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></>}
-                  {profile.assignedAdvisor && <><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></>}
-                  <dt>Schedule status</dt><dd>{profile.scheduleStatus || 'Not Started'}</dd>
-                  {profile.blockingStep && <><dt>Next step</dt><dd>{profile.blockingStep}</dd></>}
-                </>}
-              </dl> : <p className="empty-state">Loading profile…</p>}
-            </section>
-            <section className="dashboard-section">
-              <h2>Notifications <span className="count-pill">{notifications.filter(item => !item.isRead).length} new</span></h2>
-              {notifications.length ? <ul className="notification-list">
-                {notifications.map(item => <li className={item.isRead ? 'notification read' : 'notification'} key={item._id}>
-                  <div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
-                  {!item.isRead && <button className="text-button read-button" onClick={() => markNotificationRead(item._id)}>Mark read</button>}
-                </li>)}
-              </ul> : <p className="empty-state">No notifications yet.</p>}
-            </section>
-            {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
-              <h2>Mandatory course candidates</h2>
-              <p className="section-hint">Enter an advising student&apos;s student ID or account ID to view failed and unattended courses.</p>
-              <form className="lookup-form" onSubmit={loadCandidates}>
-                <input aria-label="Advising student ID or account ID" value={studentId} onChange={event => setStudentId(event.target.value)} placeholder="Student ID or account ID" required />
-                <button className="primary-button" type="submit">View courses</button>
-              </form>
-              {candidates && <div className="candidate-results">
-                <p><strong>{candidates.student.fullName}</strong> · {candidates.student.email}</p>
-                {candidates.candidates.length ? <ul className="candidate-list">{candidates.candidates.map(item => <li key={item.course._id}>
-                  <strong>{item.course.code}</strong> — {item.course.name} <span className="mandatory-tag">Mandatory</span>
-                  <small>{item.attempts.map(attempt => `${attempt.status} · ${attempt.academicYear}${attempt.season ? ` · ${attempt.season}` : ''}`).join('; ')}</small>
-                </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
-              </div>}
-            </section>}
-          </section>
+          <WorkspaceDashboard
+            session={session} profile={profile} notifications={notifications} dashboardError={dashboardError}
+            onMarkRead={markNotificationRead} navigation={navigation}
+            onNavigate={setActiveSection} onOpenSchedule={() => setActiveSection('schedule')}
+            studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={loadCandidates}
+          />
         ) : !session ? (
           <section className="auth-card" style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>
@@ -295,6 +335,8 @@ function App() {
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
         {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
+        {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
+        {['advisor', 'coordinator'].includes(session?.user?.role) && activeSection === 'slot-changes' && <StaffSlotChangeRequests session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
 

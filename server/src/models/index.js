@@ -6,6 +6,7 @@ export { default as CourseOffering } from './CourseOffering.js';
 export { default as Notification } from './Notification.js';
 export { default as ScheduleTemplate } from './ScheduleTemplate.js';
 export { default as SchedulingPreference } from './SchedulingPreference.js';
+export { default as SlotChangeRequest } from './SlotChangeRequest.js';
 export { default as StudentSchedule } from './StudentSchedule.js';
 export { default as User } from './User.js';
 export { default as WalletTransaction } from './WalletTransaction.js';
