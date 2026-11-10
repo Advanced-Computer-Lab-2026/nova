@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import GraduationPlan, { GRADUATION_PLAN_STATUSES } from '../models/GraduationPlan.js';
+import Role from '../data/enums/role.enum.js';
 import {
   GraduationPlanError,
   checkPlan,
@@ -242,10 +243,34 @@ export async function submitGraduationPlan(req, res, next) {
   }
 }
 
-// One plan. In this requirement only its creating Advisor can open it.
+// Statuses that count as submitted (drafts are never included; a rejected plan returns to draft).
+const SUBMITTED_STATUSES = ['submitted', 'accepted'];
+
+// Req 110: submitted graduation plans and their statuses, newest submission first.
+// An Advisor sees the plans they submitted; a Coordinator sees every submitted plan.
+// Private drafts are never listed here.
+export async function listSubmittedGraduationPlans(req, res, next) {
+  try {
+    const query = { status: { $in: SUBMITTED_STATUSES } };
+    if (req.user.role === Role.ADVISOR) query.advisor = req.user._id;
+
+    const plans = await GraduationPlan.find(query).populate(PLAN_POPULATE).sort({ submittedAt: -1 });
+    return res.status(200).json({ count: plans.length, plans: await Promise.all(plans.map(presentPlan)) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
+// One plan. The creating Advisor can open it in any status; a Coordinator can open it only once
+// it has been submitted, because drafts are private to their creator.
 export async function getGraduationPlan(req, res, next) {
   try {
-    const plan = await findOwnPlan(req);
+    if (!mongoose.isValidObjectId(req.params.id)) throw new GraduationPlanError(400, 'Invalid graduation plan ID.');
+    const plan = await GraduationPlan.findById(req.params.id);
+    const canView = plan && (req.user.role === Role.COORDINATOR
+      ? SUBMITTED_STATUSES.includes(plan.status)
+      : plan.advisor.equals(req.user._id));
+    if (!canView) throw new GraduationPlanError(404, 'Graduation plan not found.');
     await plan.populate(PLAN_POPULATE);
     return res.status(200).json({ plan: await presentPlan(plan) });
   } catch (error) {

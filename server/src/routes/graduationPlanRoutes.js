@@ -5,12 +5,15 @@ import {
   createGraduationPlan,
   getGraduationPlan,
   getPlanningData,
+  listSubmittedGraduationPlans,
   listMyGraduationPlans,
   saveDraftGraduationPlan,
   submitGraduationPlan,
   updateGraduationPlan
 } from '../controllers/graduationPlanController.js';
 import requireAdvisor from '../middleware/requireAdvisor.js';
+import requireRole from '../middleware/requireRole.js';
+import Role from '../data/enums/role.enum.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
 
 const router = express.Router();
@@ -26,7 +29,10 @@ router.post('/', requireAdvisor, createGraduationPlan);
 router.post('/drafts', requireAdvisor, saveDraftGraduationPlan);
 router.get('/mine', requireAdvisor, listMyGraduationPlans);
 
-router.get('/:id', requireAdvisor, getGraduationPlan);
+// Req 110: submitted plans (Advisor: own; Coordinator: all) and opening one.
+const advisorOrCoordinator = requireRole(Role.ADVISOR, Role.COORDINATOR);
+router.get('/submitted', advisorOrCoordinator, listSubmittedGraduationPlans);
+router.get('/:id', advisorOrCoordinator, getGraduationPlan);
 
 // Req 104: update an own draft.
 router.patch('/:id', requireAdvisor, updateGraduationPlan);
