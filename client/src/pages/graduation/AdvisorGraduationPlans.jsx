@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { createGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan, updateGraduationPlan } from '../../api/graduationPlans.js';
-import { BusyButton, Skeleton } from '../pageKit.jsx';
+import { createGraduationPlan, deleteGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan, updateGraduationPlan } from '../../api/graduationPlans.js';
+import { BusyButton, ConfirmDialog, Skeleton } from '../pageKit.jsx';
 import GraduationPlanner from './GraduationPlanner.jsx';
 import GraduationPlanView from './GraduationPlanView.jsx';
 import MyGraduationPlans from './MyGraduationPlans.jsx';
@@ -43,10 +43,14 @@ export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose an
 // the next Winter, Spring or Summer terms.
 // Req 106: save an unfinished plan as a private draft; the Advisor's drafts are listed first.
 // Req 104: open an own draft and update it.
+// Req 105: delete an own draft (after confirmation).
 export default function AdvisorGraduationPlans({ session }) {
   const [view, setView] = useState({ name: 'home' });
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   async function openPlanner(student) {
     setNotice('');
@@ -88,6 +92,22 @@ export default function AdvisorGraduationPlans({ session }) {
     } catch (error) {
       setLoadError(error.message);
       setView({ name: 'view', plan });
+    }
+  }
+
+  async function confirmDelete() {
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      await deleteGraduationPlan(session.token, deleting.id);
+      setNotice(`Deleted. The draft plan for ${deleting.student.fullName} was removed.`);
+      setDeleting(null);
+      setView({ name: 'home' });
+    } catch (error) {
+      setDeleteError(error.message);
+      setDeleting(null);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -155,10 +175,28 @@ export default function AdvisorGraduationPlans({ session }) {
           plan={view.plan}
           onBack={backToStart}
           backLabel="← Back to my plans"
+          notice={deleteError && <div className="notice error" role="alert"><strong>Not deleted.</strong> {deleteError}</div>}
           actions={view.plan.status === 'draft' && (
-            <button type="button" className="primary-button" onClick={() => editPlan(view.plan)}>Edit plan</button>
+            <>
+              <button type="button" className="primary-button" onClick={() => editPlan(view.plan)}>Edit plan</button>
+              <span className="kit-actions-spacer" />
+              <button type="button" className="danger-button" onClick={() => { setDeleteError(''); setDeleting(view.plan); }}>Delete draft</button>
+            </>
           )}
         />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this draft?"
+          confirmLabel="Delete draft"
+          busyLabel="Deleting…"
+          busy={deleteBusy}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
+        >
+          The draft graduation plan for {deleting.student.fullName} will be permanently deleted. This cannot be undone.
+        </ConfirmDialog>
       )}
 
       {view.name === 'edit' && (

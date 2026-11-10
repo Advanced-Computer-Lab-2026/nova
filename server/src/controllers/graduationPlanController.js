@@ -196,6 +196,21 @@ export async function updateGraduationPlan(req, res, next) {
   }
 }
 
+// Req 105: the Advisor deletes a graduation plan they created while it is still a draft.
+// A submitted (or accepted) plan cannot be deleted.
+export async function deleteGraduationPlan(req, res, next) {
+  try {
+    const plan = await findOwnPlan(req);
+    if (plan.status !== 'draft') {
+      throw new GraduationPlanError(409, 'A submitted graduation plan cannot be deleted.');
+    }
+    await plan.deleteOne();
+    return res.status(200).json({ status: 'success', message: 'The draft graduation plan was deleted.' });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
 // One plan. In this requirement only its creating Advisor can open it.
 export async function getGraduationPlan(req, res, next) {
   try {
