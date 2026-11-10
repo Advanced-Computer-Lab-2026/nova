@@ -47,18 +47,31 @@ export function calculateProbation(gpa) {
   return gpa >= PROBATION_GPA;
 }
 
-// Standard allowance: 34 hours for semesters 3-4, 30 for 5-6, 28 for 7 and 24 from 8 onward.
-// Semesters 1-2 have no allowance: first-year students follow the fixed curriculum load.
+// The standard allowance per semester band - the ONE place these numbers are defined. The
+// calculation below reads them, and the advising overview sends them to the browser for the
+// "How the allowed hours are calculated" table. toSemester null = "and later".
+// Semesters 1-2 have no band: first-year students follow the fixed curriculum load.
+export const ALLOWANCE_BANDS = Object.freeze([
+  Object.freeze({ fromSemester: 3, toSemester: 4, hours: 34 }),
+  Object.freeze({ fromSemester: 5, toSemester: 6, hours: 30 }),
+  Object.freeze({ fromSemester: 7, toSemester: 7, hours: 28 }),
+  Object.freeze({ fromSemester: 8, toSemester: null, hours: 24 })
+]);
+
+// Probation students get this many percent fewer hours (rounded up).
+export const PROBATION_REDUCTION_PERCENT = Math.round((1 - PROBATION_FACTOR) * 100);
+
 function standardAllowance(semester) {
-  if (!Number.isInteger(semester) || semester < 3) return null;
-  if (semester <= 4) return 34;
-  if (semester <= 6) return 30;
-  if (semester === 7) return 28;
-  return 24;
+  if (!Number.isInteger(semester)) return null;
+  const band = ALLOWANCE_BANDS.find((item) =>
+    semester >= item.fromSemester && (item.toSemester === null || semester <= item.toSemester));
+  return band ? band.hours : null;
 }
 
 export function calculateCreditHourAllowance(semester, onProbation) {
   const standardHours = standardAllowance(semester);
+  // The same table and percentage the calculation uses, for explaining it on screen.
+  const rule = { bands: ALLOWANCE_BANDS, probationReductionPercent: PROBATION_REDUCTION_PERCENT };
 
   if (standardHours === null) {
     return {
@@ -69,7 +82,8 @@ export function calculateCreditHourAllowance(semester, onProbation) {
       canReceiveIncrease: onProbation !== true,
       note: Number.isInteger(semester)
         ? 'Not applicable: first-year students follow the fixed curriculum load'
-        : 'Current semester is not recorded'
+        : 'Current semester is not recorded',
+      ...rule
     };
   }
 
@@ -82,7 +96,8 @@ export function calculateCreditHourAllowance(semester, onProbation) {
     reducedForProbation: onProbation === true,
     // Probation students cannot receive an increase (extra hours).
     canReceiveIncrease: onProbation !== true,
-    note: null
+    note: null,
+    ...rule
   };
 }
 
