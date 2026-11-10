@@ -1,26 +1,110 @@
 import React, { useEffect, useState } from 'react';
-import { getEligibleCourses, getEligibilityTerms } from '../../api/eligibleCourses.js';
+import { getEligibleCourses, getEligibleOfferingSlots, getEligibilityTerms } from '../../api/eligibleCourses.js';
 import './eligibleCourses.css';
-const termName = (t) => `${t.season.charAt(0).toUpperCase()}${t.season.slice(1)} ${t.academicYear}`;
+
+const termName = (term) => `${term.season.charAt(0).toUpperCase()}${term.season.slice(1)} ${term.academicYear}`;
+const slotTypes = ['lecture', 'tutorial', 'lab'];
+
 export default function EligibleCoursesPanel({ token }) {
  const [terms, setTerms] = useState([]), [termId, setTermId] = useState(''), [studentId, setStudentId] = useState('');
- const [result, setResult] = useState(null), [loadingTerms, setLoadingTerms] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState('');
- useEffect(() => { let cancelled = false; getEligibilityTerms(token).then(({ terms: all }) => { if (!cancelled) { setTerms(all); if (all.length) setTermId(String(all[0]._id)); } }).catch((e) => { if (!cancelled) setError(e.message); }).finally(() => { if (!cancelled) setLoadingTerms(false); }); return () => { cancelled = true; }; }, [token]);
- async function submit(event) { event.preventDefault(); setBusy(true); setError(''); setResult(null); try { setResult(await getEligibleCourses(token, studentId.trim(), termId)); } catch (e) { setError(e.message || 'Eligible courses could not be loaded. Check your connection and try again.'); } finally { setBusy(false); } }
+ const [result, setResult] = useState(null), [selectedOfferingId, setSelectedOfferingId] = useState('');
+ const [slotResult, setSlotResult] = useState(null), [loadingTerms, setLoadingTerms] = useState(true), [busy, setBusy] = useState(false);
+ const [loadingSlots, setLoadingSlots] = useState(false), [error, setError] = useState(''), [slotError, setSlotError] = useState('');
+
+ useEffect(() => {
+  let cancelled = false;
+  getEligibilityTerms(token)
+   .then(({ terms: all }) => { if (!cancelled) { setTerms(all); if (all.length) setTermId(String(all[0]._id)); } })
+   .catch((e) => { if (!cancelled) setError(e.message); })
+   .finally(() => { if (!cancelled) setLoadingTerms(false); });
+  return () => { cancelled = true; };
+ }, [token]);
+
+ useEffect(() => {
+  if (!result || !selectedOfferingId || !studentId.trim() || !termId) {
+   setSlotResult(null);
+   setSlotError('');
+   setLoadingSlots(false);
+   return undefined;
+  }
+
+  let cancelled = false;
+  setLoadingSlots(true);
+  setSlotResult(null);
+  setSlotError('');
+  getEligibleOfferingSlots(token, studentId.trim(), termId, selectedOfferingId)
+   .then((details) => { if (!cancelled) setSlotResult(details); })
+   .catch((e) => { if (!cancelled) setSlotError(e.message || 'Course slots could not be loaded. Please try again.'); })
+   .finally(() => { if (!cancelled) setLoadingSlots(false); });
+  return () => { cancelled = true; };
+ }, [token, result, selectedOfferingId, studentId, termId]);
+
+ async function submit(event) {
+  event.preventDefault();
+  setBusy(true);
+  setError('');
+  setResult(null);
+  setSelectedOfferingId('');
+  setSlotResult(null);
+  setSlotError('');
+  try { setResult(await getEligibleCourses(token, studentId.trim(), termId)); }
+  catch (e) { setError(e.message || 'Eligible courses could not be loaded. Please try again.'); }
+  finally { setBusy(false); }
+ }
+
+ function changeStudent(value) {
+  setStudentId(value);
+  setResult(null);
+  setSelectedOfferingId('');
+ }
+
+ function changeTerm(value) {
+  setTermId(value);
+  setResult(null);
+  setSelectedOfferingId('');
+ }
+
+ const selectedCourse = result?.courses.find((course) => course.offeringId === selectedOfferingId);
+
  return <section className="eligible-courses-panel" aria-labelledby="eligible-courses-title">
   <h2 id="eligible-courses-title">Other eligible courses</h2>
-  <p className="section-hint">View courses an advising student may take in a selected term. This read-only check does not create a schedule or assign courses.</p>
+  <p className="section-hint">View an advising student’s eligible courses and the lecture, tutorial and lab groups available in the selected term. This is read-only.</p>
   <form className="eligible-courses-form" onSubmit={submit}>
-   <label>Student ID<input value={studentId} onChange={(e) => { setStudentId(e.target.value); setResult(null); }} placeholder="e.g. 61-1001" required /></label>
-   <label>Academic term<select value={termId} onChange={(e) => { setTermId(e.target.value); setResult(null); }} disabled={loadingTerms || !terms.length} required>{terms.map((t) => <option key={t._id} value={t._id}>{termName(t)}</option>)}</select></label>
+   <label>Student ID<input value={studentId} onChange={(e) => changeStudent(e.target.value)} placeholder="e.g. 61-1001" required /></label>
+   <label>Academic term<select value={termId} onChange={(e) => changeTerm(e.target.value)} disabled={loadingTerms || !terms.length} required>{terms.map((term) => <option key={term._id} value={term._id}>{termName(term)}</option>)}</select></label>
    <button className="primary-button" type="submit" disabled={busy || loadingTerms || !termId}>{busy ? <><span className="inline-spinner" aria-hidden="true" /> Checking…</> : 'View eligible courses'}</button>
   </form>
   {loadingTerms && <p className="empty-state" role="status">Loading academic terms…</p>}
   {!loadingTerms && !terms.length && <p className="empty-state">No academic terms are available.</p>}
   {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
   {busy && <p className="empty-state" role="status">Checking academic history and published offerings…</p>}
-  {result && <div className="eligible-courses-results" aria-live="polite"><p className="eligible-courses-summary">{result.student.fullName} · {result.student.studentId} · {termName(result.term)}</p>
-   {!result.courses.length ? <p className="empty-state">No other eligible courses were found for this student and term.</p> : <ul className="eligible-courses-list">{result.courses.map((c) => <li key={c.offeringId}><div><strong>{c.code}</strong><span>{c.name}</span></div><p>{c.creditHours} credit hours · {c.courseType} · Recommended semester {c.recommendedSemester}</p><p>Prerequisites: {c.prerequisites.length ? c.prerequisites.map((p) => p.code || p.name).join(', ') : 'None'}</p></li>)}</ul>}
+  {result && <div className="eligible-courses-results" aria-live="polite">
+   <p className="eligible-courses-summary">{result.student.fullName} · {result.student.studentId} · {termName(result.term)}</p>
+   {!result.courses.length ? <p className="empty-state">No other eligible courses were found for this student and term.</p> : <>
+    <label className="eligible-course-select">Choose a course
+     <select value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)}>
+      <option value="">Select an eligible course</option>
+      {result.courses.map((course) => <option key={course.offeringId} value={course.offeringId}>{course.code} — {course.name}</option>)}
+     </select>
+    </label>
+    {selectedCourse && <p className="eligible-courses-summary">{selectedCourse.code} · {selectedCourse.name}</p>}
+    {loadingSlots && <p className="empty-state" role="status"><span className="inline-spinner" aria-hidden="true" /> Loading lecture, tutorial and lab slots…</p>}
+    {slotError && <div className="notice error schedule-notice" role="alert">{slotError}</div>}
+    {slotResult && <div className="eligible-slot-results" aria-live="polite">
+     {slotTypes.map((type) => {
+      const slots = slotResult.offering.slots.filter((slot) => slot.type === type);
+      return <section className="eligible-slot-type" key={type} aria-labelledby={`eligible-slots-${type}`}>
+       <h3 id={`eligible-slots-${type}`}>{type.charAt(0).toUpperCase()}{type.slice(1)}</h3>
+       {slots.length ? <ul className="eligible-slot-list">{slots.map((slot) => <li key={slot.slotId}>
+        <strong>Group {slot.groupNumber}</strong>
+        <span>{slot.day} · {slot.startTime}–{slot.endTime}</span>
+        <span>Room {slot.room}</span>
+        <span className={slot.remainingCapacity === 0 ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>{slot.remainingCapacity} seats remaining</span>
+       </li>)}</ul> : <p className="eligible-slot-empty">No {type} groups are listed for this offering.</p>}
+      </section>;
+     })}
+    </div>}
+   </>}
   </div>}
  </section>;
 }
