@@ -233,8 +233,9 @@ function HoursRule({ allowance, probation, titleId }) {
   );
 }
 
-// The ALLOWED HOURS box: the label with an info icon, the hours, and one plain muted line.
-// The icon opens a small popover: Esc or a click outside closes it, and focus returns to the icon.
+// The ALLOWED HOURS box: the label, the hours, and one cobalt line with an info icon (like the
+// other boxes' links). The line opens a small popover: Esc or a click outside closes it, and
+// focus returns to the line.
 function AllowedHoursFact({ value, line, allowance, probation }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
@@ -261,23 +262,23 @@ function AllowedHoursFact({ value, line, allowance, probation }) {
 
   return (
     <div className="overview-fact has-popover">
-      <dt className="overview-label hours-label">
-        Allowed hours
+      <dt className="overview-label">Allowed hours</dt>
+      <dd>
+        <span className="overview-value">{value}</span>
+        {/* Same cobalt link as "15 courses missing →", with the info icon instead of the arrow. */}
         <button
           type="button"
           ref={buttonRef}
-          className="hours-info"
-          aria-label="How the allowed hours are calculated"
+          className="exit-link hours-link"
+          aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={`${ids}-pop`}
           onClick={() => setOpen((current) => !current)}
         >
+          {line}
+          <span className="overview-visually-hidden">, how the allowed hours are calculated</span>
           <InfoIcon />
         </button>
-      </dt>
-      <dd>
-        <span className="overview-value">{value}</span>
-        <span className="overview-line">{line}</span>
         <div
           ref={popoverRef}
           id={`${ids}-pop`}

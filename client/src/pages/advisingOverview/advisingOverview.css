@@ -62,17 +62,12 @@
 .overview-value { overflow: hidden; color: var(--nova-ink, #18212b); font-size: 21px; font-weight: 740; line-height: 1.3; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
 .overview-line { color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.45; }
 
-/* ALLOWED HOURS: the info icon next to the label and its popover ("How the allowed hours are
-   calculated"). The icon is muted like the label, cobalt on hover / focus. It has a 24px hit
-   area but negative margins, so the label row keeps the same height as the other boxes. */
+/* ALLOWED HOURS: the cobalt line ("Reduced from 30 h ⓘ") opens the popover "How the allowed
+   hours are calculated", shown just under the line. */
 .overview-fact.has-popover { position: relative; }
-.hours-label { display: flex; align-items: center; gap: 4px; }
-.hours-info { display: inline-grid; width: 24px; height: 24px; margin: -5px 0; padding: 0; place-items: center; border: 0; border-radius: 50%; color: #606d77; background: transparent; cursor: pointer; }
-.hours-info:hover,
-.hours-info[aria-expanded="true"] { color: var(--nova-cobalt, #3156d8); }
-.hours-info:focus-visible { color: var(--nova-cobalt, #3156d8); outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 1px; }
+.hours-link svg { flex: none; }
 
-.hours-popover { position: absolute; z-index: 30; top: 24px; left: 0; width: 340px; max-width: calc(100cqw - 34px); padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); box-shadow: 0 12px 32px rgba(24, 33, 43, .16); }
+.hours-popover { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: 340px; max-width: calc(100cqw - 34px); padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); box-shadow: 0 12px 32px rgba(24, 33, 43, .16); }
 .hours-popover[hidden] { display: none; }
 .hours-popover:focus { outline: none; }
 .hours-popover:focus-visible { outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 2px; }
