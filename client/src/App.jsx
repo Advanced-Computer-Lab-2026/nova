@@ -486,12 +486,14 @@ function App() {
         {session?.user?.role === 'administrator' && activeSection === 'catalogue' && <CourseCatalogue session={session} />}
 
         {session?.user?.role === 'administrator' && activeSection === 'offerings' && (
-          <section className="panel-grid">
-            <CreateCourseOfferingPage session={session} />
-            <EditCourseOfferingPage session={session} />
-            <CourseOfferingPublication session={session} />
+          <div className="kit-page">
             <CourseOfferingsView session={session} />
-          </section>
+            <CourseOfferingPublication session={session} />
+            <section className="panel-grid">
+              <CreateCourseOfferingPage session={session} />
+              <EditCourseOfferingPage session={session} />
+            </section>
+          </div>
         )}
 
         {session?.user?.role === 'advising_student' && activeSection === 'preferences' && <SchedulingPreferences token={session.token} request={request} />}
