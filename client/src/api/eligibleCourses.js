@@ -8,3 +8,4 @@ async function get(path, token) {
 }
 export const getEligibilityTerms = (token) => get('/terms', token);
 export const getEligibleCourses = (token, studentId, termId) => get(`/students/${encodeURIComponent(studentId)}/courses?termId=${encodeURIComponent(termId)}`, token);
+export const getEligibleOfferingSlots = (token, studentId, termId, offeringId) => get(`/students/${encodeURIComponent(studentId)}/offerings/${encodeURIComponent(offeringId)}/slots?termId=${encodeURIComponent(termId)}`, token);

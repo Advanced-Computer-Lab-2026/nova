@@ -21,6 +21,22 @@ export function filterEligibleOfferings({ offerings, term, student, history }) {
   }).sort((a, b) => a.code.localeCompare(b.code));
 }
 export async function listEligibilityTerms() { return AcademicTerm.find({}).select('academicYear season startDate endDate').sort({ startDate: -1 }).lean(); }
+
+export function toSlotAvailability(slot) {
+  return {
+    slotId: String(slot._id),
+    type: slot.type,
+    groupNumber: slot.groupNumber,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    room: slot.room,
+    maximumCapacity: slot.maximumCapacity,
+    assignedStudentCount: slot.assignedStudentCount ?? 0,
+    remainingCapacity: (slot.maximumCapacity ?? 0) - (slot.assignedStudentCount ?? 0)
+  };
+}
+
 export async function findEligibleCourses({ studentIdentifier, termId }) {
   if (!mongoose.isValidObjectId(termId)) throw new EligibleCourseError(400, 'A valid termId is required.');
   const term = await AcademicTerm.findById(termId).lean();
@@ -33,4 +49,36 @@ export async function findEligibleCourses({ studentIdentifier, termId }) {
   const history = buildAcademicHistory(student, records);
   const offerings = await CourseOffering.find({ term: term._id, isPublished: true }).populate({ path: 'course', select: 'code name creditHours courseType offeringSeasons prerequisites recommendedSemester', populate: { path: 'prerequisites', select: 'code name' } }).lean();
   return { student: { id: String(student._id), studentId: student.student.studentId, fullName: student.fullName }, term: { id: String(term._id), season: term.season, academicYear: term.academicYear }, courses: filterEligibleOfferings({ offerings, term, student, history }) };
+}
+
+// Req 75: slot details are exposed only for offerings returned by Req 70 for
+// this student and term. Keep eligibility decisions in the existing service.
+export async function findEligibleOfferingSlots({ studentIdentifier, termId, offeringId }) {
+  if (!mongoose.isValidObjectId(offeringId)) throw new EligibleCourseError(400, 'A valid offeringId is required.');
+
+  const eligibleResult = await findEligibleCourses({ studentIdentifier, termId });
+  const eligibleOffering = eligibleResult.courses.find((course) => course.offeringId === String(offeringId));
+  if (!eligibleOffering) throw new EligibleCourseError(404, 'Course offering is not available for this student and term.');
+
+  const offering = await CourseOffering.findOne({
+    _id: offeringId,
+    term: eligibleResult.term.id,
+    isPublished: true
+  }).populate('course', 'code name').lean();
+
+  if (!offering?.course) throw new EligibleCourseError(404, 'Course offering not found.');
+
+  return {
+    student: eligibleResult.student,
+    term: eligibleResult.term,
+    offering: {
+      offeringId: String(offering._id),
+      course: {
+        courseId: String(offering.course._id),
+        code: offering.course.code,
+        name: offering.course.name
+      },
+      slots: (offering.slots ?? []).map(toSlotAvailability)
+    }
+  };
 }
