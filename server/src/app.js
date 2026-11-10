@@ -21,18 +21,32 @@ import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
 import selfServiceRoutes from './routes/selfServiceRoutes.js';
 import slotChangeRequestRoutes from './routes/slotChangeRequestRoutes.js';
 import eligibleCourseRoutes from './routes/eligibleCourseRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import calendarRoutes from './routes/calendarRoutes.js';
+import { getPendingWork } from './controllers/pendingWorkController.js';
+import requireAuthenticated from './middleware/requireAuthenticated.js';
+import requireCoordinator from './middleware/requireCoordinator.js';
+import academicStandingRoutes from './routes/academicStandingRoutes.js';
+import { requestContext } from './services/requestContext.js';
+import scheduleActivityRoutes from './routes/scheduleActivityRoutes.js';
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestContext);
 
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/users', userAccountRoutes);
 app.use('/api', scheduleRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/calendar', calendarRoutes);
+app.use('/api/academic-standing', academicStandingRoutes);
+app.use('/api/schedule-activity', scheduleActivityRoutes);
+app.get('/api/coordinator/pending-work', requireAuthenticated, requireCoordinator, getPendingWork);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
@@ -53,9 +67,9 @@ app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({
+  res.status(err.statusCode || 500).json({
     status: 'error',
-    message: 'Internal Server Error'
+    message: err.statusCode ? err.message : 'Internal Server Error'
   });
 });
 

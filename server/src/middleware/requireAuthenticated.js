@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import blacklistedTokens from '../data/blacklistedTokens.js';
+import { setCurrentActor } from '../services/requestContext.js';
 
 export default async function requireAuthenticated(req, res, next) {
   try {
@@ -12,6 +14,11 @@ export default async function requireAuthenticated(req, res, next) {
     }
 
     const token = authorization.substring(7);
+    if (blacklistedTokens.has(token)) {
+  return res.status(401).json({
+    message: 'Invalid or expired authentication token.'
+  });
+}
 
     if (!process.env.JWT_SECRET) {
       return res.status(500).json({
@@ -39,6 +46,7 @@ export default async function requireAuthenticated(req, res, next) {
     }
 
     req.user = user;
+    setCurrentActor(user);
 
     next();
   } catch (error) {
