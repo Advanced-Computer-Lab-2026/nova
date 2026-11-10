@@ -6,12 +6,12 @@ import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import StudentDirectory from './pages/students/StudentDirectory.jsx';
 import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
+import CourseOfferingsPage from './pages/admin/CourseOfferingsPage.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
 import SchedulingPreferences from './SchedulingPreferences.jsx';
 import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
 import AcademicTerms from './pages/admin/AcademicTerms.jsx';
-import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
 import CourseCatalogue from './pages/admin/CourseCatalogue.jsx';
@@ -487,7 +487,7 @@ function App() {
 
         {session?.user?.role === 'administrator' && activeSection === 'offerings' && (
           <div className="kit-page">
-            <CourseOfferingsView session={session} />
+            <CourseOfferingsPage session={session} />
             <CourseOfferingPublication session={session} />
             <section className="panel-grid">
               <CreateCourseOfferingPage session={session} />
