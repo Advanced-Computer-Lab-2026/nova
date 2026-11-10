@@ -69,6 +69,12 @@ slotChangeRequestSchema.index(
   { unique: true, partialFilterExpression: { status: SlotChangeStatus.PENDING } }
 );
 slotChangeRequestSchema.index({ student: 1, createdAt: -1 });
+
+// Req 48: a schedule stays Ready for Student Review until all pending requests are resolved.
+// Processing a schedule (req 81) can use this to check that nothing is still pending.
+slotChangeRequestSchema.statics.hasPendingForSchedule = function hasPendingForSchedule(scheduleId) {
+  return this.exists({ schedule: scheduleId, status: SlotChangeStatus.PENDING });
+};
 slotChangeRequestSchema.index({ status: 1, createdAt: -1 });
 
 export default model('SlotChangeRequest', slotChangeRequestSchema);

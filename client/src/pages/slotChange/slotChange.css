@@ -188,6 +188,45 @@
   text-transform: uppercase;
 }
 
+/* Compare and decide (reqs 47, 48). */
+.slot-change-decision { margin-top: 16px; }
+.slot-change-compare { min-width: 0; margin: 0; padding: 0; border: 0; }
+.slot-change-compare:disabled { opacity: .75; }
+.slot-change-compare-table td { vertical-align: middle; }
+.slot-change-compare-table td:nth-child(2) { white-space: nowrap; }
+.slot-change-compare-table label { cursor: pointer; }
+.slot-change-compare-table input[type='radio'] { width: 18px; height: 18px; accent-color: var(--nova-cobalt); cursor: pointer; }
+.slot-change-compare-table input[type='radio']:disabled { cursor: not-allowed; }
+.nova-theme .slot-change-compare-table tr.is-current td { background: var(--nova-paper); }
+.nova-theme .slot-change-compare-table tr.is-selected td { background: #f4f6fc; }
+.slot-change-compare-table tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--nova-cobalt); }
+.nova-theme .slot-change-compare-table tr.is-unavailable td { color: #8a9096; }
+.slot-change-tag {
+  display: inline-flex;
+  padding: 3px 8px;
+  border: 1px solid var(--nova-border);
+  border-radius: 99px;
+  color: var(--nova-ink);
+  background: var(--nova-surface);
+  font-size: 11px;
+  font-weight: 700;
+}
+.slot-change-good { color: #405a39; font-weight: 650; }
+.slot-change-good::before { content: '✓ '; }
+.slot-change-bad { color: var(--nova-danger); font-weight: 650; }
+.slot-change-decision-actions { margin-top: 14px; }
+.slot-change-confirm-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--nova-border);
+  border-left: 3px solid var(--nova-cobalt);
+  border-radius: 6px;
+  color: var(--nova-ink);
+  background: #f4f6fc;
+}
+.slot-change-confirm-box.is-reject { border-left-color: var(--nova-danger); background: #fff2ee; }
+.slot-change-confirm-box p { margin: 0 0 12px; line-height: 1.5; }
+
 @media (max-width: 640px) {
   .nova-theme .slot-change-submit { width: 100%; }
   .slot-change-button-row > button { flex: 1 1 auto; }
@@ -216,4 +255,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slot-change-skeleton span { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .slot-change-compare-table tr.is-selected td:first-child { box-shadow: none; }
+  .slot-change-compare-table tr.is-selected { box-shadow: inset 3px 0 0 var(--nova-cobalt); }
 }
