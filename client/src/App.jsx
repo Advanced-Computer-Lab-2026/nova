@@ -21,6 +21,7 @@ import StudentWallet from './pages/advising/StudentWallet.jsx';
 import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
+import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 
 const NAV_ICONS = {
   dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -33,7 +34,8 @@ const NAV_ICONS = {
   accounts: <><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 7h3M20.5 5.5v3"/></>,
   terms: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M14 13h3M8 17h3"/></>,
   catalogue: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></>,
-  offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>
+  offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
+  'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>
 };
 
 function NavIcon({ name }) {
@@ -80,6 +82,7 @@ function App() {
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
+    if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -325,6 +328,7 @@ function App() {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+        {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
 

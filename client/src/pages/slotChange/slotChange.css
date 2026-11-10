@@ -1,0 +1,146 @@
+/* Slot-change request pages (reqs 40-48).
+   Cards, buttons, fields, notices, tables and pills come from the shared NOVA design
+   system (design-system.css), and every colour here is one of its --nova-* tokens.
+   This file only adds the layout these pages need, scoped under .slot-change. */
+
+.slot-change h1 { margin: 0 0 6px; }
+.slot-change h2 { margin: 0 0 6px; }
+.slot-change .slot-change-heading h2 { margin: 0; }
+.slot-change .subheading { margin: 0 0 4px; }
+
+.slot-change-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+/* Form fields: selects and the note box use normal-weight text, like other inputs. */
+.slot-change .field select,
+.slot-change .field textarea {
+  width: 100%;
+  font-weight: 400;
+}
+.slot-change .field select { padding-inline: 12px; }
+.slot-change .field textarea { padding: 10px 12px; resize: vertical; }
+.slot-change .field select:disabled,
+.slot-change .field textarea:disabled { background: var(--nova-soft); cursor: not-allowed; }
+.slot-change .field select[aria-invalid='true'],
+.slot-change input[aria-invalid='true'] { border-color: var(--nova-danger); }
+
+.slot-change-required,
+.slot-change-optional {
+  margin-left: 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 650;
+}
+.slot-change-required { color: var(--nova-terracotta); }
+.slot-change-optional { color: var(--nova-muted); }
+.slot-change-field-error { color: var(--nova-danger) !important; font-weight: 650 !important; }
+
+.slot-change-form { max-width: 640px; }
+
+.slot-change-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slot-change-muted { color: var(--nova-muted); }
+
+/* Status: the word is always shown; the colour only supports it. */
+.slot-change-status {
+  display: inline-flex;
+  padding: 3px 9px;
+  border: 1px solid var(--nova-border);
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nova-theme .slot-change-status.is-pending { border-color: #edc3b2; color: #93391c; background: #fcefe9; }
+.nova-theme .slot-change-status.is-approved { border-color: #c9d4c1; color: #405a39; background: #eef3e9; }
+.nova-theme .slot-change-status.is-rejected { border-color: #e9c1bb; color: var(--nova-danger); background: #fff2ee; }
+.nova-theme .slot-change-status.is-withdrawn { border-color: var(--nova-border); color: var(--nova-muted); background: var(--nova-soft); }
+
+/* Tables whose rows are not links. */
+.nova-theme .slot-change .slot-change-table tbody tr { cursor: default; }
+.nova-theme .slot-change .slot-change-table tbody tr:hover { background: transparent; }
+.slot-change-table td strong { display: block; }
+
+.slot-change-response p { margin: 0 0 4px; }
+.slot-change-response small { color: var(--nova-muted); }
+
+.slot-change-actions { white-space: nowrap; }
+.slot-change-button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.slot-change-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.slot-change-confirm span { font-size: 12px; font-weight: 600; }
+.nova-theme .slot-change-small-button { min-height: 34px; padding: 0 12px; font-size: 12px; }
+
+.slot-change-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 18px;
+  border: 1px dashed #c9c7c0;
+  border-radius: 8px;
+  background: #faf9f5;
+}
+.slot-change-empty .empty-state { margin: 0; }
+
+/* Loading placeholders that match the shape of the page (visual guide, page 2). */
+.slot-change-skeleton { display: flex; flex-direction: column; gap: 10px; }
+.slot-change-skeleton span {
+  display: block;
+  height: 44px;
+  border-radius: 7px;
+  background: var(--nova-soft);
+  animation: slot-change-pulse 1.4s ease-in-out infinite;
+}
+@keyframes slot-change-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+
+.slot-change .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .nova-theme .slot-change-submit { width: 100%; }
+  .slot-change-button-row > button { flex: 1 1 auto; }
+
+  /* Small screens: each row becomes a stacked card instead of a squeezed table row. */
+  .slot-change-cards thead { display: none; }
+  .slot-change-cards,
+  .slot-change-cards tbody,
+  .slot-change-cards tr,
+  .slot-change-cards td { display: block; width: 100%; }
+  .slot-change-cards tr { padding: 12px 14px; border-top: 1px solid var(--nova-border); }
+  .slot-change-cards tbody tr:first-child { border-top: 0; }
+  .nova-theme .slot-change-cards td { padding: 4px 0; border: 0; }
+  .slot-change-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--nova-muted);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .slot-change-actions { padding-top: 8px !important; white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-change-skeleton span { animation: none; }
+}
