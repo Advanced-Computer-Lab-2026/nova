@@ -52,7 +52,7 @@ export async function listAssignableStudents(req, res, next) {
 
 // delta = +1 takes a seat, -1 gives one back. Runs inside the caller's transaction,
 // so if any slot is full the whole assignment (including earlier seats) is rolled back.
-async function adjustSeats(entries, delta, session) {
+export async function adjustSeats(entries, delta, session) {
   for (const { offering, slots } of entries) {
     for (const slotId of slots) {
       const filter =

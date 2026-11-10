@@ -19,7 +19,9 @@ const studentScheduleSchema = new Schema(
     groupNumber: { type: String, trim: true },
     status: { type: String, enum: ['draft', 'ready_for_student_review', 'processed'], default: 'draft' },
     courses: [scheduledCourseSchema],
-    processedAt: Date
+    processedAt: Date,
+    // Starts at 1 and goes up each time a processed schedule is reopened (req 82, 123).
+    version: { type: Number, default: 1, min: 1 }
   },
   { timestamps: true }
 );

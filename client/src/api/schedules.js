@@ -23,6 +23,13 @@ export const removeStudentScheduleCourse = (token, studentId, scheduleId, course
     { method: 'DELETE', token }
   );
 
+// Req 81: finalize an advising student's valid, review-ready schedule.
+export const processStudentSchedule = (token, studentId, scheduleId) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/process`,
+    { method: 'POST', token }
+  );
+
 // Req 32: the logged-in student's registered courses and credit hours.
 export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
 

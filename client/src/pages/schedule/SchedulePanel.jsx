@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, removeStudentScheduleCourse, removeStudentScheduleSlot } from '../../api/schedules.js';
+import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, processStudentSchedule, removeStudentScheduleCourse, removeStudentScheduleSlot } from '../../api/schedules.js';
 import { getAcademicHistory } from '../../api/academicHistory.js';
 import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
@@ -106,6 +106,9 @@ function StudentScheduleLookup({ token, role }) {
   const [mandatoryCourseError, setMandatoryCourseError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
+  const [confirmProcess, setConfirmProcess] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [processIssues, setProcessIssues] = useState([]);
 
   useEffect(() => {
     if (!schedule || schedule.student.role !== 'advising_student') {
@@ -140,6 +143,7 @@ function StudentScheduleLookup({ token, role }) {
     setMandatoryCourseIds(null);
     setMandatoryCourseError('');
     setCourseRemoval(null);
+    setProcessIssues([]);
     setSchedule(null);
     try {
       const result = await getStudentSchedule(token, studentId.trim());
@@ -189,6 +193,31 @@ function StudentScheduleLookup({ token, role }) {
     }
   }
 
+  // Req 81: finalize a review-ready advising schedule. If it is blocked, list every reason.
+  async function confirmProcessing() {
+    if (processing || !schedule) return;
+    setProcessing(true);
+    setActionError('');
+    setActionMessage('');
+    setProcessIssues([]);
+    try {
+      const result = await processStudentSchedule(token, schedule.student.studentId, schedule.id);
+      setSchedule(result.schedule);
+      setActionMessage(result.message || 'Schedule processed.');
+      setConfirmProcess(false);
+    } catch (processError) {
+      setActionError(processError.message || 'The schedule could not be processed. Check your connection and try again.');
+      setProcessIssues(processError.response?.issues ?? []);
+      setConfirmProcess(false);
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  const canProcess = ['advisor', 'coordinator'].includes(role)
+    && schedule?.student.role === 'advising_student'
+    && schedule.status === 'ready_for_student_review';
+
   return (
     <>
       <h2>Student weekly schedule</h2>
@@ -212,7 +241,18 @@ function StudentScheduleLookup({ token, role }) {
       </form>
       {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
       {actionMessage && <div className="notice success schedule-notice" role="status">{actionMessage}</div>}
-      {actionError && <div className="notice error schedule-notice" role="alert">{actionError}</div>}
+      {actionError && <div className="notice error schedule-notice" role="alert">
+        {actionError}
+        {processIssues.length > 0 && <ul className="process-issues">{processIssues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+      </div>}
+      {canProcess && (
+        <div className="schedule-actions process-actions">
+          <button type="button" className="action-button is-primary" onClick={() => { setConfirmProcess(true); setActionError(''); setActionMessage(''); setProcessIssues([]); }}>
+            Process schedule
+          </button>
+          <span className="section-hint">Finalizes the schedule. The student can then view and download it.</span>
+        </div>
+      )}
       {mandatoryCourseError && schedule?.status === 'draft' && <div className="notice error schedule-notice" role="alert">
         Course removal is unavailable because NOVA could not verify which courses are mandatory. {mandatoryCourseError}
       </div>}
@@ -245,6 +285,24 @@ function StudentScheduleLookup({ token, role }) {
               <button type="button" className="remove-slot-button" disabled={removing} onClick={confirmRemoval}>
                 {removing && <span className="inline-spinner" aria-hidden="true" />}
                 {removing ? 'Removing…' : 'Remove slot'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {confirmProcess && schedule && (
+        <div className="slot-confirm-backdrop" role="presentation">
+          <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="process-title" aria-describedby="process-description">
+            <h3 id="process-title">Process this schedule?</h3>
+            <p id="process-description">
+              {schedule.student.fullName}&apos;s schedule will be finalized and a seat will be reserved in every assigned slot.
+              The student will be able to view and download it, and can no longer request slot changes.
+            </p>
+            <div className="schedule-actions">
+              <button type="button" className="action-button" disabled={processing} onClick={() => setConfirmProcess(false)}>Cancel</button>
+              <button type="button" className="action-button is-primary" disabled={processing} onClick={confirmProcessing}>
+                {processing && <span className="inline-spinner" aria-hidden="true" />}
+                {processing ? 'Processing…' : 'Process schedule'}
               </button>
             </div>
           </section>

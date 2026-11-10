@@ -4,6 +4,7 @@ export { default as AdvisorAssignment } from './AdvisorAssignment.js';
 export { default as Course } from './Course.js';
 export { default as CourseOffering } from './CourseOffering.js';
 export { default as Notification } from './Notification.js';
+export { default as ScheduleActivity } from './ScheduleActivity.js';
 export { default as ScheduleTemplate } from './ScheduleTemplate.js';
 export { default as SchedulingPreference } from './SchedulingPreference.js';
 export { default as StudentSchedule } from './StudentSchedule.js';

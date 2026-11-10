@@ -12,6 +12,7 @@ import requireAdvisorOrCoordinator from '../middleware/requireAdvisorOrCoordinat
 import requireRole from '../middleware/requireRole.js';
 import { removeStudentScheduleSlot } from '../controllers/scheduleSlotController.js';
 import { removeStudentScheduleCourse } from '../controllers/scheduleCourseController.js';
+import { processStudentSchedule } from '../controllers/scheduleProcessingController.js';
 
 const router = express.Router();
 
@@ -35,5 +36,10 @@ router.delete(
   requireAdvisorOrCoordinator,
   removeStudentScheduleSlot
 ); // req 78
+router.post(
+  '/students/:studentId/:scheduleId/process',
+  requireAdvisorOrCoordinator,
+  processStudentSchedule
+); // req 81
 
 export default router;

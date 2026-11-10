@@ -152,3 +152,8 @@
   .week-off { position: static; place-items: center start; padding: 10px 12px; border-radius: 6px; background: repeating-linear-gradient(135deg, #f8faf9 0 9px, #eff4f1 9px 18px); }
 }
 @media (prefers-reduced-motion: reduce) { .inline-spinner { animation-duration: 1.8s; } }
+
+/* Req 81: process action and the reasons a schedule cannot be processed yet. */
+.process-actions { align-items: center; margin: 12px 0; }
+.process-issues { margin: 8px 0 0; padding-left: 18px; }
+.process-issues li { margin: 2px 0; }
