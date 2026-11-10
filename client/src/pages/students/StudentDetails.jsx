@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getStudent } from '../../api/students.js';
 import AcademicRecordPanel from '../academic/AcademicRecordPanel.jsx';
+import AdvisingOverview from '../advisingOverview/AdvisingOverview.jsx';
 import { EMPTY, formatDate, statusClass } from './studentFormat.js';
 
 function Detail({ label, children }) {
@@ -16,6 +17,8 @@ function Detail({ label, children }) {
 // "Back to student list" returns to the list with its search and filters unchanged.
 // Req 54: when canViewAcademicHistory is true (coordinators), an advising student's
 // details also offer "View academic history".
+// Req 59: an advising student's details also show the advising overview (coordinators and
+// administrators both reach this view).
 function StudentDetails({ token, studentId, onBack, canViewAcademicHistory = false }) {
   const [student, setStudent] = useState(null);
   const [error, setError] = useState('');
@@ -107,6 +110,13 @@ function StudentDetails({ token, studentId, onBack, canViewAcademicHistory = fal
               </dl>
             </section>
           </div>
+
+          {student.studentType === 'Advising Student' && (
+            <section className="details-overview">
+              <h4>Advising overview</h4>
+              <AdvisingOverview token={token} studentId={student.id} />
+            </section>
+          )}
         </>
       )}
     </div>

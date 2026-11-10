@@ -11,6 +11,7 @@ import courseOfferingPublicationRoutes from './routes/courseOfferingPublicationR
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
 import studentDirectoryRoutes from './routes/studentDirectoryRoutes.js';
 import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
+import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
@@ -40,6 +41,7 @@ app.use('/api/course-offerings', courseOfferingViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
 app.use('/api/students', studentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
+app.use('/api/advising-overview', advisingOverviewRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);

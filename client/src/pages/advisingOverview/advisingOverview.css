@@ -1,0 +1,34 @@
+/* Advising overview (req 59). Uses the same colours and fonts as App.css. */
+.advising-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.overview-notice { margin: 0 0 16px; }
+.overview-card { padding: 14px 16px; border: 1px solid #e6eeea; border-radius: 10px; background: #fff; }
+.overview-card-wide { grid-column: 1 / -1; }
+.overview-card h5 { margin: 0 0 8px; color: #6a7d77; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.overview-card p { margin: 0; }
+.overview-value { color: #173532; font: 700 18px/1.3 'Manrope', sans-serif; }
+.overview-value span { color: #677b76; font: 500 13px 'DM Sans', sans-serif; }
+.overview-value.is-muted { color: #7b8c86; font: 600 14px 'DM Sans', sans-serif; }
+.overview-detail { margin-top: 6px !important; color: #677b76; font-size: 12.5px; line-height: 1.45; }
+
+.overview-reasons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.overview-reasons li { color: #29443e; font-size: 13px; }
+.overview-reasons strong { margin-right: 6px; }
+.overview-reasons small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; }
+
+.overview-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: 1px; }
+.overview-tag.is-calculated { color: #147968; background: #eaf6ef; }
+.overview-tag.is-recorded { color: #4864b8; background: #e7ecfa; }
+.overview-tag.is-failed { color: #9d3838; background: #fff0ef; }
+.overview-tag.is-unattended { color: #8b5c12; background: #fff3d9; }
+.overview-tag.is-in-progress { color: #4864b8; background: #e7ecfa; }
+.overview-tag.is-not-taken { color: #55686a; background: #eef1f1; }
+
+.overview-verdict { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+.overview-verdict.is-eligible { color: #176448; background: #eaf6ef; }
+.overview-verdict.is-not-eligible { color: #9d3838; background: #fff0ef; }
+.overview-verdict.is-unknown { color: #55686a; background: #eef1f1; }
+
+.overview-missing { margin-top: 10px; font-size: 13px; }
+.overview-missing summary { color: #147968; font-weight: 700; cursor: pointer; }
+.overview-missing ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.overview-missing li { color: #29443e; }
