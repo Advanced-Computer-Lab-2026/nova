@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import GraduationPlan, { GRADUATION_PLAN_STATUSES } from '../models/GraduationPlan.js';
 import Role from '../data/enums/role.enum.js';
+import User from '../models/User.js';
 import {
   GraduationPlanError,
   checkPlan,
@@ -249,13 +250,70 @@ const SUBMITTED_STATUSES = ['submitted', 'accepted'];
 // Req 110: submitted graduation plans and their statuses, newest submission first.
 // An Advisor sees the plans they submitted; a Coordinator sees every submitted plan.
 // Private drafts are never listed here.
+// Req 111: a Coordinator filters by ?status=submitted|accepted, ?advisorId=<user id> and the
+// submission date range ?submittedFrom=YYYY-MM-DD&submittedTo=YYYY-MM-DD (both days included).
+// Filters may be combined. Drafts are excluded because they are private to their Advisor.
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const queryText = (req, name) => (typeof req.query[name] === 'string' ? req.query[name].trim() : '');
+
+function parseDay(value, name) {
+  if (!DATE_PATTERN.test(value) || Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime())) {
+    throw new GraduationPlanError(400, `${name} must be a date in YYYY-MM-DD format.`);
+  }
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
 export async function listSubmittedGraduationPlans(req, res, next) {
   try {
     const query = { status: { $in: SUBMITTED_STATUSES } };
     if (req.user.role === Role.ADVISOR) query.advisor = req.user._id;
 
+    const status = queryText(req, 'status');
+    if (status) {
+      if (!SUBMITTED_STATUSES.includes(status)) {
+        throw new GraduationPlanError(400, `status must be one of: ${SUBMITTED_STATUSES.join(', ')}.`);
+      }
+      query.status = status;
+    }
+
+    const advisorId = queryText(req, 'advisorId');
+    if (advisorId && req.user.role === Role.COORDINATOR) {
+      if (!mongoose.isValidObjectId(advisorId)) throw new GraduationPlanError(400, 'Invalid Advisor filter.');
+      query.advisor = advisorId;
+    }
+
+    const from = queryText(req, 'submittedFrom');
+    const to = queryText(req, 'submittedTo');
+    if (from || to) {
+      query.submittedAt = {};
+      if (from) query.submittedAt.$gte = parseDay(from, 'submittedFrom');
+      if (to) {
+        const end = parseDay(to, 'submittedTo');
+        end.setUTCDate(end.getUTCDate() + 1);
+        query.submittedAt.$lt = end;
+      }
+      if (from && to && query.submittedAt.$gte >= query.submittedAt.$lt) {
+        throw new GraduationPlanError(400, 'The "from" date must be on or before the "to" date.');
+      }
+    }
+
     const plans = await GraduationPlan.find(query).populate(PLAN_POPULATE).sort({ submittedAt: -1 });
     return res.status(200).json({ count: plans.length, plans: await Promise.all(plans.map(presentPlan)) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
+// Req 111: choices for the Coordinator's filter dropdowns: the statuses and every Advisor who
+// has submitted a plan.
+export async function getSubmittedPlanFilterOptions(req, res, next) {
+  try {
+    const advisorIds = await GraduationPlan.distinct('advisor', { status: { $in: SUBMITTED_STATUSES } });
+    const advisors = await User.find({ _id: { $in: advisorIds } }).select('fullName email').sort({ fullName: 1 }).lean();
+    return res.status(200).json({
+      statuses: SUBMITTED_STATUSES,
+      advisors: advisors.map((advisor) => ({ id: String(advisor._id), fullName: advisor.fullName, email: advisor.email }))
+    });
   } catch (error) {
     return sendError(error, res, next);
   }

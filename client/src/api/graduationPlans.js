@@ -42,3 +42,7 @@ export const listSubmittedGraduationPlans = (token, params = {}) => {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
   return apiRequest(`/graduation-plans/submitted${query ? `?${query}` : ''}`, { token });
 };
+
+// Req 111: statuses and Advisors for the Coordinator's filters.
+export const getSubmittedPlanFilterOptions = (token) =>
+  apiRequest('/graduation-plans/submitted/filter-options', { token });

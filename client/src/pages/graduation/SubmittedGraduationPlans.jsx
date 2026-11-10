@@ -68,7 +68,7 @@ export default function SubmittedGraduationPlans({ session, showAdvisor, params 
                     <td><strong>{plan.student.fullName}</strong><small>{plan.student.major ?? ''}</small></td>
                     <td className="is-nowrap">{plan.student.studentId ?? '—'}</td>
                     {showAdvisor && <td>{plan.advisor.fullName}<small>{plan.advisor.email}</small></td>}
-                    <td>{plural(courses, 'course')} in {plural(plan.terms.length, 'term')}</td>
+                    <td className="is-nowrap">{plural(courses, 'course')} · {plural(plan.terms.length, 'term')}</td>
                     <td><Pill tone={status.tone}>{status.label}</Pill></td>
                     <td className="is-nowrap">{formatDateTime(plan.submittedAt)}</td>
                     <td><div className="kit-row-actions"><button type="button" className="secondary-button" onClick={(event) => { event.stopPropagation(); onOpen(plan); }}>Open</button></div></td>
