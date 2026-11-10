@@ -13,3 +13,27 @@ export const getMySlotChangeRequests = (token) => apiRequest('/slot-change-reque
 // Req 42: withdraw a pending request.
 export const withdrawSlotChangeRequest = (token, id) =>
   apiRequest(`/slot-change-requests/${encodeURIComponent(id)}/withdraw`, { method: 'PATCH', body: {}, token });
+
+// Builds "?search=sar&status=pending" from an object, leaving out empty values.
+function toQueryString(params) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([name, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      query.set(name, String(value).trim());
+    }
+  });
+  const text = query.toString();
+  return text ? `?${text}` : '';
+}
+
+// Reqs 43, 44, 45: requests visible to the Advisor or Coordinator, with search and filters.
+// params = { search, status, advisor, course, submittedFrom, submittedTo }.
+export const getSlotChangeRequests = (token, params = {}, signal) =>
+  apiRequest(`/slot-change-requests${toQueryString(params)}`, { token, signal });
+
+// Req 45: the choices for each filter dropdown.
+export const getSlotChangeFilterOptions = (token) => apiRequest('/slot-change-requests/filter-options', { token });
+
+// Req 46: one request's details.
+export const getSlotChangeRequest = (token, id) =>
+  apiRequest(`/slot-change-requests/${encodeURIComponent(id)}`, { token });

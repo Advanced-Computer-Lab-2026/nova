@@ -115,6 +115,79 @@
   white-space: nowrap;
 }
 
+/* Staff list: search, filters, results and details (reqs 43-46). */
+.slot-change-search { width: 100%; margin: 0 0 12px; padding-inline: 14px; font-size: 14px; }
+.slot-change-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid var(--nova-border);
+  border-radius: 8px;
+  background: var(--nova-soft);
+}
+.slot-change-filter { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: #39434d; font-size: 12px; font-weight: 650; }
+.slot-change-filter select,
+.slot-change-filter input { width: 100%; padding-inline: 10px; font-weight: 400; }
+.slot-change-filter-actions { display: flex; align-items: flex-end; }
+.slot-change-filter-actions .secondary-button { width: 100%; }
+.slot-change-filter-error { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.slot-change-refreshing { margin: 0 0 8px; font-size: 12px; }
+.slot-change .count-pill { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+
+.slot-change-link {
+  padding: 0;
+  border: 0;
+  color: var(--nova-cobalt);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+.slot-change-link:hover { text-decoration: underline; }
+.slot-change-nowrap { white-space: nowrap; }
+
+.nova-theme .slot-change-back { margin: 0 0 18px; }
+.slot-change-details-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.slot-change-details-heading h3 { margin: 0; font-size: 19px; }
+.slot-change-subtitle { margin: 4px 0 18px; color: var(--nova-muted); font-size: 13px; }
+.slot-change-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.slot-change-panel {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--nova-border);
+  border-radius: 8px;
+  background: var(--nova-surface);
+}
+.slot-change-panel h4 { margin: 0 0 12px; font-size: 14px; }
+.slot-change-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; font-size: 13px; }
+.slot-change-dl dt { color: var(--nova-muted); }
+.slot-change-dl dd { margin: 0; color: var(--nova-ink); font-weight: 600; overflow-wrap: anywhere; }
+
+/* The student's preference note, quoted. */
+.slot-change-quote {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--nova-terracotta);
+  border-radius: 0 6px 6px 0;
+  color: var(--nova-ink);
+  background: var(--nova-paper);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.slot-change-dl .slot-change-quote { margin: 0; }
+.slot-change-quote-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--nova-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
 @media (max-width: 640px) {
   .nova-theme .slot-change-submit { width: 100%; }
   .slot-change-button-row > button { flex: 1 1 auto; }

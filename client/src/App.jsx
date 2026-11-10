@@ -22,6 +22,7 @@ import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
+import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 
 const NAV_ICONS = {
   dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -83,6 +84,7 @@ function App() {
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
+    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -329,6 +331,7 @@ function App() {
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
         {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
+        {['advisor', 'coordinator'].includes(session?.user?.role) && activeSection === 'slot-changes' && <StaffSlotChangeRequests session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
 
