@@ -1,5 +1,5 @@
 import express from 'express';
-import { getEligibleCourses, getEligibilityTerms } from '../controllers/eligibleCourseController.js';
+import { getEligibleCourses, getEligibleOfferingSlots, getEligibilityTerms } from '../controllers/eligibleCourseController.js';
 import Role from '../data/enums/role.enum.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
 import requireRole from '../middleware/requireRole.js';
@@ -7,4 +7,5 @@ const router = express.Router();
 router.use(requireAuthenticated, requireRole(Role.ADVISOR, Role.COORDINATOR));
 router.get('/terms', getEligibilityTerms);
 router.get('/students/:studentId/courses', getEligibleCourses);
+router.get('/students/:studentId/offerings/:offeringId/slots', getEligibleOfferingSlots);
 export default router;

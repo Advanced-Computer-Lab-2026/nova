@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterEligibleOfferings } from '../src/services/eligibleCourseService.js';
+import { filterEligibleOfferings, toSlotAvailability } from '../src/services/eligibleCourseService.js';
 const term = { _id: 'term-1', season: 'winter' };
 const student = { student: { major: 'CS', currentSemester: 5 } };
 const history = { completed: [{ courseId: 'done' }, { courseId: 'pre' }], remaining: [{ courseId: 'failed', status: 'failed' }, { courseId: 'away', status: 'unattended' }] };
@@ -11,6 +11,17 @@ describe('Req70 eligible course filtering', () => {
  it('filters by selected season, published state and term', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'spring', season: 'spring' }), offering({ id: 'hidden', published: false }), offering({ id: 'wrong', termId: 'term-2' }), offering({ id: 'winter' })], term, student, history }); assert.deepEqual(result.map((c) => c.code), ['WINTER']); });
  it('uses exact eligible major and semester progression', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'right' }), offering({ id: 'next', semester: 6 }), offering({ id: 'other', major: 'DMET' })], term, student, history }); assert.deepEqual(result.map((c) => c.code), ['RIGHT']); });
  it('returns empty results when no offerings qualify', () => { assert.deepEqual(filterEligibleOfferings({ offerings: [], term, student, history }), []); });
+});
+
+describe('Req75 offering slot availability', () => {
+ it('returns the complete slot details and shows a full slot with zero remaining capacity', () => {
+  const slot = toSlotAvailability({
+   _id: 'slot-1', type: 'lecture', groupNumber: '01', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'C7.101', maximumCapacity: 30, assignedStudentCount: 30
+  });
+  assert.deepEqual(slot, {
+   slotId: 'slot-1', type: 'lecture', groupNumber: '01', day: 'Sunday', startTime: '10:00', endTime: '11:30', room: 'C7.101', maximumCapacity: 30, assignedStudentCount: 30, remainingCapacity: 0
+  });
+ });
 });
 
 import requireRole from '../src/middleware/requireRole.js';
