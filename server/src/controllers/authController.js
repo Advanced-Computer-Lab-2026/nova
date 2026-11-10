@@ -2,6 +2,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Role from '../data/enums/role.enum.js';
+import RevokedToken from '../models/RevokedToken.js';
+import { hashAuthToken } from '../services/tokenRevocation.js';
 
 const studentRoles = [
   Role.NORMAL_STUDENT,
@@ -106,5 +108,22 @@ export async function login(req, res) {
     return res.status(500).json({
       message: 'Internal Server Error'
     });
+  }
+}
+
+export async function logout(req, res, next) {
+  try {
+    const token = String(req.headers.authorization || '').slice(7);
+    const expiresAt = req.authTokenExpiresAt;
+    if (token && expiresAt && expiresAt > new Date()) {
+      await RevokedToken.updateOne(
+        { tokenHash: hashAuthToken(token) },
+        { $setOnInsert: { tokenHash: hashAuthToken(token), expiresAt } },
+        { upsert: true }
+      );
+    }
+    return res.status(200).json({ message: 'You have been logged out.' });
+  } catch (error) {
+    return next(error);
   }
 }

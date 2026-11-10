@@ -9,3 +9,8 @@ export { default as SchedulingPreference } from './SchedulingPreference.js';
 export { default as StudentSchedule } from './StudentSchedule.js';
 export { default as User } from './User.js';
 export { default as WalletTransaction } from './WalletTransaction.js';
+export { default as AcademicStandingRecord } from './AcademicStandingRecord.js';
+export { default as MandatoryCourseRemoval } from './MandatoryCourseRemoval.js';
+export { default as ScheduleActivity } from './ScheduleActivity.js';
+export { default as CalendarOAuthState } from './CalendarOAuthState.js';
+export { default as RevokedToken } from './RevokedToken.js';

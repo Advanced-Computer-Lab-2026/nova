@@ -8,6 +8,7 @@ const notificationSchema = new Schema(
     title: { type: String, required: true, trim: true },
     message: { type: String, required: true, trim: true },
     type: { type: String, required: true, trim: true },
+    dedupeKey: { type: String, trim: true, sparse: true, unique: true },
     isRead: { type: Boolean, default: false },
     readAt: Date,
     relatedEntity: {

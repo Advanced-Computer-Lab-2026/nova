@@ -20,6 +20,8 @@ import UserAccounts from './pages/admin/UserAccounts.jsx';
 import StudentWallet from './pages/advising/StudentWallet.jsx';
 import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
+import ScheduleActivityHistory from './pages/advising/ScheduleActivityHistory.jsx';
+import CalendarSettings from './pages/advising/CalendarSettings.jsx';
 
 async function request(path, token, options = {}) {
   return authenticatedRequest(path, {
@@ -54,8 +56,9 @@ function App() {
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
-    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
     if (sessionRole) items.push({ id: 'schedule', label: 'My Schedule' });
+    if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
@@ -219,9 +222,9 @@ function App() {
             </section>
             {['advisor', 'coordinator'].includes(session.user.role) && <section className="dashboard-section">
               <h2>Mandatory course candidates</h2>
-              <p className="section-hint">Enter an advising student&apos;s account ID to view failed and unattended courses.</p>
+              <p className="section-hint">Enter an advising student&apos;s student ID or account ID to view failed and unattended courses.</p>
               <form className="lookup-form" onSubmit={loadCandidates}>
-                <input aria-label="Advising student account ID" value={studentId} onChange={event => setStudentId(event.target.value)} placeholder="Student account ID" required />
+                <input aria-label="Advising student ID or account ID" value={studentId} onChange={event => setStudentId(event.target.value)} placeholder="Student ID or account ID" required />
                 <button className="primary-button" type="submit">View courses</button>
               </form>
               {candidates && <div className="candidate-results">
@@ -290,6 +293,8 @@ function App() {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
+        {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
 

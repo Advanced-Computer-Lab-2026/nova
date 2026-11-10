@@ -18,12 +18,17 @@ import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
 import selfServiceRoutes from './routes/selfServiceRoutes.js';
+import scheduleActivityRoutes from './routes/scheduleActivityRoutes.js';
+import { requestContext } from './services/requestContext.js';
+import academicStandingRoutes from './routes/academicStandingRoutes.js';
+import calendarRoutes from './routes/calendarRoutes.js';
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestContext);
 
 // Routes
 app.use('/api', healthRoutes);
@@ -43,6 +48,9 @@ app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api', selfServiceRoutes);
+app.use('/api/schedule-activity', scheduleActivityRoutes);
+app.use('/api/academic-standing', academicStandingRoutes);
+app.use('/api/calendar', calendarRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
