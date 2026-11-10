@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getSlotChangeRequest } from '../../api/slotChangeRequests.js';
+import SlotChangeDecision from './SlotChangeDecision.jsx';
 import { capitalize, EMPTY, formatDate, slotLabel, statusPillClass } from './slotChangeFormat.js';
 
 function DetailsSkeleton() {
@@ -16,6 +17,7 @@ function DetailsSkeleton() {
 function SlotChangeRequestDetails({ token, requestId, onBack }) {
   const [request, setRequest] = useState(null);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   const load = useCallback(() => {
     setError('');
@@ -26,8 +28,15 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
 
   useEffect(() => {
     setRequest(null);
+    setMessage('');
     load();
   }, [load]);
+
+  // Req 48: after a decision, show the saved result (only after the server confirmed it).
+  function handleDecided(result) {
+    setRequest(result.request);
+    setMessage(result.message);
+  }
 
   return (
     <div>
@@ -42,6 +51,8 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
           <button type="button" className="text-button" onClick={load}>Retry</button>
         </div>
       )}
+
+      {message && <div className="notice success" role="status">{message}</div>}
 
       {request && (
         <>
@@ -91,6 +102,10 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
               </section>
             )}
           </div>
+
+          {request.status === 'pending' && (
+            <SlotChangeDecision token={token} request={request} onDecided={handleDecided} />
+          )}
         </>
       )}
     </div>

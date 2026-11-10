@@ -37,3 +37,11 @@ export const getSlotChangeFilterOptions = (token) => apiRequest('/slot-change-re
 // Req 46: one request's details.
 export const getSlotChangeRequest = (token, id) =>
   apiRequest(`/slot-change-requests/${encodeURIComponent(id)}`, { token });
+
+// Req 47: the current slot and the other groups of the same type, with seats left and clashes.
+export const getSlotChangeAlternatives = (token, id) =>
+  apiRequest(`/slot-change-requests/${encodeURIComponent(id)}/alternatives`, { token });
+
+// Req 48: body = { decision: 'approve', replacementSlotId, responseNote } or { decision: 'reject', responseNote }.
+export const decideSlotChangeRequest = (token, id, body) =>
+  apiRequest(`/slot-change-requests/${encodeURIComponent(id)}/decision`, { method: 'POST', body, token });
