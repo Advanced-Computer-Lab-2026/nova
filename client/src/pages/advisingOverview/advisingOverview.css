@@ -1,34 +1,132 @@
-/* Advising overview (req 59). Uses the same colours and fonts as App.css. */
-.advising-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 0 0 20px; }
-.overview-notice { margin: 0 0 16px; }
-.overview-card { padding: 14px 16px; border: 1px solid #e6eeea; border-radius: 10px; background: #fff; }
-.overview-card-wide { grid-column: 1 / -1; }
-.overview-card h5 { margin: 0 0 8px; color: #6a7d77; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-.overview-card p { margin: 0; }
-.overview-value { color: #173532; font: 700 18px/1.3 'Manrope', sans-serif; }
-.overview-value span { color: #677b76; font: 500 13px 'DM Sans', sans-serif; }
-.overview-value.is-muted { color: #7b8c86; font: 600 14px 'DM Sans', sans-serif; }
-.overview-detail { margin-top: 6px !important; color: #677b76; font-size: 12.5px; line-height: 1.45; }
+/* Advising overview (req 59): reasons, a schedule-status stepper, then two facts, inside one
+   summary box with a thin terracotta accent; "Show details" collapsed below.
+   Font comes from the NOVA shell (Inter on :root). Sizes and weights are steps of the existing
+   NOVA type scale: labels 10px / 700 uppercase (#606d77, the table-header style),
+   values 21px / 740 (h2 step), reasons 16px / 650, lines 14px muted. 8px spacing rhythm.
+   Colours: cobalt = active state (current and completed steps), border token = future steps. */
 
-.overview-reasons { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.overview-reasons li { color: #29443e; font-size: 13px; }
-.overview-reasons strong { margin-right: 6px; }
-.overview-reasons small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; }
+.overview { margin: 0 0 24px; container-type: inline-size; }
 
-.overview-tag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: 1px; }
-.overview-tag.is-calculated { color: #147968; background: #eaf6ef; }
-.overview-tag.is-recorded { color: #4864b8; background: #e7ecfa; }
-.overview-tag.is-failed { color: #9d3838; background: #fff0ef; }
-.overview-tag.is-unattended { color: #8b5c12; background: #fff3d9; }
-.overview-tag.is-in-progress { color: #4864b8; background: #e7ecfa; }
-.overview-tag.is-not-taken { color: #55686a; background: #eef1f1; }
+.overview-box {
+  display: grid;
+  gap: 24px;
+  padding: 16px;
+  border: 1px solid var(--nova-border, #dedbd3);
+  border-top: 2px solid var(--nova-terracotta, #d65b36);
+  border-radius: 8px;
+  background: var(--nova-soft, #f1efe8);
+}
 
-.overview-verdict { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; }
-.overview-verdict.is-eligible { color: #176448; background: #eaf6ef; }
-.overview-verdict.is-not-eligible { color: #9d3838; background: #fff0ef; }
-.overview-verdict.is-unknown { color: #55686a; background: #eef1f1; }
+.overview-label { margin: 0 0 8px; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1.4; text-transform: uppercase; }
+.overview-section { min-width: 0; }
 
-.overview-missing { margin-top: 10px; font-size: 13px; }
-.overview-missing summary { color: #147968; font-weight: 700; cursor: pointer; }
-.overview-missing ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
-.overview-missing li { color: #29443e; }
+/* Advising reasons: one line of plain text, equal size and weight, wraps naturally. */
+.overview-reasons { margin: 0; color: var(--nova-ink, #18212b); font-size: 16px; font-weight: 650; line-height: 1.45; }
+
+/* The overview's one separator: a thin vertical bar in the border colour, drawn in CSS
+   between items (decorative, so screen readers never read it). Used for the advising
+   reasons, the course codes and the line under the current step. */
+.overview-divided { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
+.overview-divided > li, .overview-divided > span { display: inline-flex; align-items: center; }
+.overview-divided > li + li::before,
+.overview-divided > span + span::before { width: 1px; height: 1em; margin: 0 12px; content: ''; background: var(--nova-border, #dedbd3); }
+
+/* ---- Stepper (horizontal) ---- */
+.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.step { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 8px; padding: 0 8px; text-align: center; }
+
+/* The connector from this step's dot to the next one; filled when this step is completed. */
+.step:not(:last-child)::after { position: absolute; z-index: 0; top: 13px; left: calc(50% + 16px); width: calc(100% - 32px); height: 2px; content: ''; background: var(--nova-border, #dedbd3); }
+.step.is-done:not(:last-child)::after { background: var(--nova-cobalt, #3156d8); }
+
+/* Dots sit in a 28px row so every label starts at the same height. */
+.step-dot { position: relative; z-index: 1; display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; }
+.step-dot::before { display: block; border-radius: 50%; content: ''; }
+.step.is-todo .step-dot::before { width: 14px; height: 14px; border: 2px solid var(--nova-border, #dedbd3); background: var(--nova-surface, #fffefa); }
+.step.is-done .step-dot::before { width: 20px; height: 20px; background: var(--nova-cobalt, #3156d8); }
+.step.is-current .step-dot::before { width: 24px; height: 24px; background: var(--nova-cobalt, #3156d8); box-shadow: 0 0 0 4px color-mix(in srgb, var(--nova-cobalt, #3156d8) 18%, transparent); }
+.step-check { position: absolute; width: 14px; height: 14px; color: #fff; }
+
+.step-text { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.step-label { color: var(--nova-ink, #18212b); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.step.is-todo .step-label { color: var(--nova-muted, #65717d); font-weight: 500; }
+.step.is-current .step-label { font-weight: 750; }
+.step-line { justify-content: center; color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.4; }
+
+/* ---- Two facts: identical columns, divider above ---- */
+.overview-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding-top: 16px; border-top: 1px solid var(--nova-border, #dedbd3); }
+.overview-fact { display: flex; min-width: 0; flex-direction: column; padding: 0 16px 0 0; }
+.overview-fact + .overview-fact { padding: 0 0 0 16px; border-left: 1px solid var(--nova-border, #dedbd3); }
+.overview-fact dd { display: flex; min-width: 0; flex-direction: column; gap: 4px; margin: 0; }
+.overview-value { overflow: hidden; color: var(--nova-ink, #18212b); font-size: 21px; font-weight: 740; line-height: 1.3; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
+.overview-line { color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.45; }
+
+/* ---- Show details (unchanged) ---- */
+.overview-details { margin-top: 8px; }
+.overview-details > summary,
+.overview-missing > summary { width: fit-content; color: var(--nova-cobalt, #3156d8); font-size: 14px; font-weight: 650; cursor: pointer; }
+.overview-details-body { display: grid; gap: 16px; margin-top: 8px; padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; background: var(--nova-surface, #fffefa); }
+.overview-details-body h5 { margin: 0 0 4px; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.overview-details-body p { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; }
+.overview-missing { margin-top: 8px; }
+
+/* Missing courses grouped by status. Every group uses the same two columns (label | codes)
+   and the codes sit in equal-width cells (wide enough for the longest code, e.g. CHEMp102),
+   so they line up in the same columns across all groups and wrapped rows start under the
+   first code. No separators here: the grid spacing separates the codes. */
+.missing-groups { display: grid; gap: 16px; margin-top: 16px; }
+.missing-group { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: start; gap: 8px 16px; }
+
+/* Same size, weight and colour as the other uppercase labels; its line height equals one code
+   row so it lines up with the first row of codes. */
+.missing-label { margin: 0; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 21px; text-transform: uppercase; }
+
+/* One code per line in a single column, so every code starts at the same position; tabular
+   numbers (as in NOVA tables) make the digits line up down the column. */
+.missing-codes { display: grid; grid-template-columns: max-content; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--nova-ink, #18212b); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 21px; }
+.missing-codes li { min-width: 0; }
+
+
+/* A course code: plain regular text; shows a tooltip with the full name on hover, keyboard
+   focus and tap (cursor: help on hover). */
+.course-code { position: relative; padding: 0; border: 0; color: var(--nova-ink, #18212b); background: transparent; font: inherit; font-weight: 400; text-align: left; cursor: help; }
+
+/* Codes in a monospace font so they stand out as course codes (a deliberate exception: the
+   team guide otherwise uses Inter only). 13px, because monospace looks larger than Inter at
+   the same size. The tooltip below keeps the NOVA font. */
+.course-code { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; font-size: 13px; }
+.course-code .course-tip { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.course-tip { position: absolute; z-index: 5; bottom: calc(100% + 8px); left: 50%; width: max-content; max-width: 240px; padding: 4px 8px; border-radius: 6px; color: var(--nova-surface, #fffefa); background: var(--nova-ink, #18212b); font-size: 12px; font-weight: 600; line-height: 1.4; text-align: center; white-space: normal; opacity: 0; pointer-events: none; transform: translateX(-50%); visibility: hidden; }
+.course-code:hover .course-tip,
+.course-code:focus-visible .course-tip,
+.course-code.is-open .course-tip { opacity: 1; visibility: visible; }
+.course-code.is-dismissed .course-tip { opacity: 0; visibility: hidden; }
+
+/* Error with a next step. */
+.overview-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+/* Loading placeholders (no animation). */
+.overview-skeleton { display: block; border-radius: 4px; background: var(--nova-border, #dedbd3); }
+.overview-skeleton.is-label { width: 96px; height: 10px; margin-bottom: 8px; }
+.overview-skeleton.is-line { width: 55%; height: 16px; }
+.overview-skeleton.is-stepper { width: 100%; height: 48px; }
+.overview-skeleton.is-value { width: 40%; height: 24px; }
+.overview-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Narrow panels and phones (the overview adapts to its own width): vertical stepper with
+   the dots on the left, and the two facts stacked. */
+@container (max-width: 560px) {
+  .stepper { grid-template-columns: 1fr; }
+  .step { flex-direction: row; align-items: flex-start; gap: 12px; padding: 0 0 16px; text-align: left; }
+  .step:last-child { padding-bottom: 0; }
+  .step:not(:last-child)::after { top: 30px; bottom: 2px; left: 13px; width: 2px; height: auto; }
+  .step-text { padding-top: 4px; }
+  .step-line { justify-content: flex-start; }
+  .missing-group { grid-template-columns: 1fr; }
+
+  .overview-facts { grid-template-columns: 1fr; row-gap: 16px; }
+  .overview-fact, .overview-fact + .overview-fact { padding: 0; border-left: 0; }
+  .overview-fact + .overview-fact { padding-top: 16px; border-top: 1px solid var(--nova-border, #dedbd3); }
+  .course-tip { left: 0; transform: none; text-align: left; }
+  .overview-error .secondary-button { width: 100%; }
+}

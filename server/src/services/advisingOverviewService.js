@@ -86,6 +86,20 @@ export function calculateCreditHourAllowance(semester, onProbation) {
   };
 }
 
+// Reusable by other features (e.g. extra hours, schedule building). Both take a student user
+// document (lean or not) that has the `student` profile, and only read it.
+
+// true when the student's GPA is 3.70 or above, false when below, null when no GPA is recorded.
+export function isOnProbation(student) {
+  return calculateProbation(student?.student?.gpa);
+}
+
+// The student's credit-hour allowance for their current semester (see
+// calculateCreditHourAllowance for the returned fields).
+export function calculateAllowance(student) {
+  return calculateCreditHourAllowance(student?.student?.currentSemester, isOnProbation(student));
+}
+
 // Regular seasons in which the student failed more than two different courses.
 function seasonsWithManyFailures(records) {
   const seasons = [];
@@ -222,7 +236,7 @@ export async function buildAdvisingOverview(student) {
     buildStudentRows([student])
   ]);
   const history = buildAcademicHistory(student, records);
-  const onProbation = calculateProbation(profile.gpa);
+  const onProbation = isOnProbation(student);
 
   return {
     student: {
@@ -235,7 +249,7 @@ export async function buildAdvisingOverview(student) {
     },
     hasAcademicRecords: records.length > 0,
     probation: { onProbation, gpa: profile.gpa ?? null, threshold: PROBATION_GPA },
-    creditHourAllowance: calculateCreditHourAllowance(profile.currentSemester, onProbation),
+    creditHourAllowance: calculateAllowance(student),
     advisingReasons: determineAdvisingReasons({
       gpa: profile.gpa,
       onProbation,
