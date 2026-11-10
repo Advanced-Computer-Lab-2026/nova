@@ -2,10 +2,14 @@ import express from 'express';
 import {
   createSlotChangeRequest,
   getMyRequestOptions,
+  getSlotChangeFilterOptions,
+  getSlotChangeRequest,
   listMySlotChangeRequests,
+  listSlotChangeRequests,
   withdrawMySlotChangeRequest
 } from '../controllers/slotChangeRequestController.js';
 import requireAdvisingStudent from '../middleware/requireAdvisingStudent.js';
+import requireAdvisorOrCoordinator from '../middleware/requireAdvisorOrCoordinator.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
 
 const router = express.Router();
@@ -17,5 +21,10 @@ router.get('/me/options', requireAdvisingStudent, getMyRequestOptions); // req 4
 router.get('/me', requireAdvisingStudent, listMySlotChangeRequests); // req 41
 router.post('/', requireAdvisingStudent, createSlotChangeRequest); // req 40
 router.patch('/:id/withdraw', requireAdvisingStudent, withdrawMySlotChangeRequest); // req 42
+
+// Advisors and Coordinators.
+router.get('/filter-options', requireAdvisorOrCoordinator, getSlotChangeFilterOptions); // req 45
+router.get('/', requireAdvisorOrCoordinator, listSlotChangeRequests); // reqs 43, 44, 45
+router.get('/:id', requireAdvisorOrCoordinator, getSlotChangeRequest); // req 46
 
 export default router;

@@ -1,10 +1,14 @@
 import mongoose from 'mongoose';
+import Role from '../data/enums/role.enum.js';
 import AcademicTerm from '../models/AcademicTerm.js';
+import Course from '../models/Course.js';
 import SlotChangeRequest, {
   MAX_SLOT_CHANGE_NOTE_LENGTH,
   SlotChangeStatus,
-  SlotChangeStatusLabel
+  SlotChangeStatusLabel,
+  slotChangeStatusValues
 } from '../models/SlotChangeRequest.js';
+import User from '../models/User.js';
 import {
   buildScheduleView,
   findCurrentSchedule,
@@ -283,6 +287,224 @@ export async function withdrawMySlotChangeRequest(req, res, next) {
     return res.status(409).json({
       message: `Only a Pending request can be withdrawn. This request is already ${SlotChangeStatusLabel[request.status]}.`
     });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+/* ==========================================================================
+ * Advisors and Coordinators (reqs 43-46)
+ * ========================================================================== */
+
+const STUDENT_FIELDS = 'fullName email student.studentId student.major student.assignedAdvisor';
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Req 43: an Advisor sees requests from the advising students currently assigned to them;
+// a Coordinator sees every advising-student request. Returns a query condition, or null
+// when the user can see no student at all.
+async function visibleStudentIds(user) {
+  if (user.role === Role.COORDINATOR) {
+    return null; // no restriction
+  }
+  const students = await User.find({
+    role: Role.ADVISING_STUDENT,
+    'student.assignedAdvisor': user._id
+  }).select('_id');
+  return students.map((student) => student._id);
+}
+
+// Loads one request the current Advisor or Coordinator is allowed to see, or throws 404.
+// A request outside the Advisor's students gets the same answer as a missing one, so
+// nothing about other students is revealed.
+async function findVisibleRequest(user, id) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw httpError(400, 'Invalid request ID.');
+  }
+  const request = await SlotChangeRequest.findById(id)
+    .populate({ path: 'student', select: STUDENT_FIELDS, populate: { path: 'student.assignedAdvisor', select: 'fullName email' } })
+    .populate('course', 'code name')
+    .populate('term', 'academicYear season advisingDeadline')
+    .populate('response.respondedBy', 'fullName role');
+
+  if (!request) {
+    throw httpError(404, 'Request not found.');
+  }
+
+  if (user.role === Role.ADVISOR) {
+    const advisorId = request.student?.student?.assignedAdvisor?._id;
+    if (!advisorId || !advisorId.equals(user._id)) {
+      throw httpError(404, 'Request not found.');
+    }
+  }
+
+  return request;
+}
+
+function studentSummary(student) {
+  if (!student) return null;
+  const advisor = student.student?.assignedAdvisor;
+  return {
+    id: student._id,
+    studentId: student.student?.studentId ?? null,
+    fullName: student.fullName,
+    email: student.email,
+    major: student.student?.major ?? null,
+    advisor: advisor?._id ? { id: advisor._id, fullName: advisor.fullName, email: advisor.email } : null
+  };
+}
+
+// One row of the staff list (req 43).
+function staffRowView(request) {
+  return {
+    id: request._id,
+    student: studentSummary(request.student),
+    course: request.course
+      ? { id: request.course._id, code: request.course.code, name: request.course.name }
+      : null,
+    componentType: request.componentType,
+    currentSlot: slotView(request.currentSlot),
+    hasPreferenceNote: Boolean(request.preferenceNote),
+    status: request.status,
+    statusLabel: SlotChangeStatusLabel[request.status],
+    submittedAt: request.createdAt
+  };
+}
+
+// The full request (req 46).
+function staffDetailView(request) {
+  return {
+    ...staffRowView(request),
+    preferenceNote: request.preferenceNote || '',
+    term: request.term
+      ? { id: request.term._id, academicYear: request.term.academicYear, season: request.term.season, advisingDeadline: request.term.advisingDeadline }
+      : null,
+    withdrawnAt: request.withdrawnAt ?? null,
+    updatedAt: request.updatedAt,
+    response: myRequestView(request).response
+  };
+}
+
+// Parses "YYYY-MM-DD" as the start (or end) of that day. Returns undefined for no value.
+function parseDay(value, endOfDay) {
+  if (value === undefined || value === '') return undefined;
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return null;
+  const date = new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Reqs 43, 44, 45: the list of requests the user may see, narrowed by an optional search
+// (student ID, student name or course code) and filters (status, Advisor, course and
+// submission date). Search and filters all apply together.
+export async function listSlotChangeRequests(req, res, next) {
+  try {
+    const { search = '', status = '', advisor = '', course = '', submittedFrom = '', submittedTo = '' } = req.query;
+    const conditions = [];
+
+    const visible = await visibleStudentIds(req.user);
+    if (visible) {
+      conditions.push({ student: { $in: visible } });
+    }
+
+    if (status) {
+      if (!slotChangeStatusValues.includes(status)) {
+        return res.status(400).json({ message: `Status must be one of: ${slotChangeStatusValues.join(', ')}.` });
+      }
+      conditions.push({ status });
+    }
+
+    if (advisor) {
+      if (!mongoose.isValidObjectId(advisor)) {
+        return res.status(400).json({ message: 'Invalid Advisor.' });
+      }
+      const advisorStudents = await User.find({
+        role: Role.ADVISING_STUDENT,
+        'student.assignedAdvisor': advisor
+      }).select('_id');
+      conditions.push({ student: { $in: advisorStudents.map((student) => student._id) } });
+    }
+
+    if (course) {
+      if (!mongoose.isValidObjectId(course)) {
+        return res.status(400).json({ message: 'Invalid course.' });
+      }
+      conditions.push({ course });
+    }
+
+    const from = parseDay(submittedFrom, false);
+    const to = parseDay(submittedTo, true);
+    if (from === null || to === null) {
+      return res.status(400).json({ message: 'Submission dates must use the YYYY-MM-DD format.' });
+    }
+    if (from && to && from > to) {
+      return res.status(400).json({ message: 'The "from" date must be on or before the "to" date.' });
+    }
+    if (from || to) {
+      conditions.push({ createdAt: { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } });
+    }
+
+    const text = String(search).trim();
+    if (text) {
+      const pattern = new RegExp(escapeRegex(text), 'i');
+      const [students, courses] = await Promise.all([
+        User.find({
+          role: Role.ADVISING_STUDENT,
+          $or: [{ 'student.studentId': pattern }, { fullName: pattern }]
+        }).select('_id'),
+        Course.find({ code: pattern }).select('_id')
+      ]);
+      conditions.push({
+        $or: [
+          { student: { $in: students.map((student) => student._id) } },
+          { course: { $in: courses.map((item) => item._id) } }
+        ]
+      });
+    }
+
+    const requests = await SlotChangeRequest.find(conditions.length ? { $and: conditions } : {})
+      .sort({ createdAt: -1 })
+      .populate({ path: 'student', select: STUDENT_FIELDS, populate: { path: 'student.assignedAdvisor', select: 'fullName email' } })
+      .populate('course', 'code name');
+
+    return res.status(200).json({ requests: requests.map(staffRowView) });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// Req 45: the choices for the filter dropdowns. An Advisor only sees their own students'
+// requests, so their Advisor choice is themselves.
+export async function getSlotChangeFilterOptions(req, res, next) {
+  try {
+    const visible = await visibleStudentIds(req.user);
+    const scope = visible ? { student: { $in: visible } } : {};
+
+    const [advisors, courseIds] = await Promise.all([
+      req.user.role === Role.COORDINATOR
+        ? User.find({ role: Role.ADVISOR, isInAdvisingSystem: true }).select('fullName email').sort({ fullName: 1 })
+        : Promise.resolve([req.user]),
+      SlotChangeRequest.distinct('course', scope)
+    ]);
+    const courses = await Course.find({ _id: { $in: courseIds } }).select('code name').sort({ code: 1 });
+
+    return res.status(200).json({
+      statuses: slotChangeStatusValues.map((value) => ({ value, label: SlotChangeStatusLabel[value] })),
+      advisors: advisors.map((advisor) => ({ id: advisor._id, fullName: advisor.fullName, email: advisor.email })),
+      courses: courses.map((course) => ({ id: course._id, code: course.code, name: course.name }))
+    });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// Req 46: open one request from the results to see its details.
+export async function getSlotChangeRequest(req, res, next) {
+  try {
+    const request = await findVisibleRequest(req.user, req.params.id);
+    return res.status(200).json({ request: staffDetailView(request) });
   } catch (error) {
     return handleError(error, res, next);
   }
