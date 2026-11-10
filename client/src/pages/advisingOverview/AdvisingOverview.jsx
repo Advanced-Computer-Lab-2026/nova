@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { getAdvisingOverview } from '../../api/advisingOverview.js';
+import ExitExamSection from './ExitExamSection.jsx';
+import OverviewDialog from './OverviewDialog.jsx';
 import './advisingOverview.css';
 
 // The main advising path shown by the stepper.
@@ -25,7 +27,7 @@ const ADVISING_STATUS_STEP = {
 // otherwise know about.
 const NO_ADVISOR_STEP = 'No Advisor assigned';
 
-// Groups of the "Courses from semesters 1-6 not complete" list, in this order.
+// Groups of the "Missing courses" list (semester 1-6 courses not complete), in this order.
 const MISSING_GROUPS = [
   { status: 'failed', label: 'Failed' },
   { status: 'unattended', label: 'Not attended' },
@@ -65,7 +67,7 @@ function reasonText(reason) {
     case 'probation':
       return 'Probation';
     case 'unattended_courses':
-      // The courses are listed under NOT ATTENDED in "Show details".
+      // The courses are listed under NOT ATTENDED in the "Missing courses" dialog.
       return 'Unattended courses';
     case 'failed_courses_in_season': {
       // e.g. "3 failed courses in Winter 2025/2026"
@@ -143,7 +145,7 @@ function allowanceSummary(allowance, probation) {
       : { value: 'Not applicable', line: 'First-year fixed curriculum load' };
   }
   const value = `${allowance.allowedHours} h`;
-  if (allowance.reducedForProbation) return { value, line: `Reduced from ${allowance.standardHours} h (probation)` };
+  if (allowance.reducedForProbation) return { value, line: `Reduced from ${allowance.standardHours} h` };
   if (probation.onProbation === null) return { value, line: 'GPA not recorded' };
   return { value, line: `Standard for semester ${allowance.semester}` };
 }
@@ -154,29 +156,170 @@ function bachelorSummary({ eligible, missingCourses, missingEnglishCourses }) {
     return {
       value: 'Eligible',
       line: missingCourses.length
-        ? `${plural(missingCourses.length, 'failed course')} from semesters 1-6 (allowed)`
+        ? `${plural(missingCourses.length, 'failed course')} (allowed)`
         : 'All required courses complete'
     };
   }
   if (missingEnglishCourses.length) {
     return { value: 'Not eligible', line: `English courses missing: ${missingEnglishCourses.join(', ')}` };
   }
-  return { value: 'Not eligible', line: `${plural(missingCourses.length, 'course')} from semesters 1-6 missing` };
+  return { value: 'Not eligible', line: `${plural(missingCourses.length, 'course')} missing` };
 }
 
-function Fact({ label, value, line }) {
+// ---- "How the allowed hours are calculated" (info icon + popover) ----
+
+// "3–4", "7", "8 and later" from a band sent by the server.
+const bandLabel = ({ fromSemester, toSemester }) => {
+  if (toSemester === null) return `${fromSemester} and later`;
+  return fromSemester === toSemester ? String(fromSemester) : `${fromSemester}–${toSemester}`;
+};
+
+const isInBand = (semester, { fromSemester, toSemester }) =>
+  Number.isInteger(semester) && semester >= fromSemester && (toSemester === null || semester <= toSemester);
+
+function InfoIcon() {
   return (
-    <div className="overview-fact">
-      <dt className="overview-label">{label}</dt>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="7.5" r=".6" fill="currentColor" />
+    </svg>
+  );
+}
+
+// The popover content. The table and the percentage come from the server (the same list the
+// calculation uses), so the numbers are never written twice.
+function HoursRule({ allowance, probation, titleId }) {
+  const { bands = [], probationReductionPercent: percent, semester } = allowance;
+  const firstYear = Number.isInteger(semester) && allowance.allowedHours === null;
+  const keptPercent = 100 - percent;
+  // e.g. 30 × 75 / 100 = 22.5 (integer maths first, so no floating-point noise).
+  const exact = allowance.reducedForProbation ? (allowance.standardHours * keptPercent) / 100 : null;
+
+  return (
+    <>
+      <h3 className="hours-pop-title" id={titleId}>How the allowed hours are calculated</h3>
+      <table className="hours-table">
+        <thead>
+          <tr><th scope="col">Semester</th><th scope="col">Standard hours</th></tr>
+        </thead>
+        <tbody>
+          {bands.map((band) => {
+            const current = isInBand(semester, band);
+            return (
+              <tr key={band.fromSemester} className={current ? 'is-current' : undefined}>
+                <td>{bandLabel(band)}</td>
+                <td>
+                  {band.hours}
+                  {/* Marked in words and bold, not by colour alone. */}
+                  {current && <span className="hours-marker"> ← this student (semester {semester})</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {allowance.reducedForProbation && (
+        <p className="hours-pop-text">
+          On probation (GPA {probation.threshold.toFixed(2)} or above): {percent}% fewer, rounded up.{' '}
+          {allowance.standardHours} h × {keptPercent}% = {exact}
+          {Number.isInteger(exact) ? '' : ` → ${allowance.allowedHours}`} h. Cannot be increased.
+        </p>
+      )}
+      {firstYear && <p className="hours-pop-text">First-year students follow the fixed curriculum load.</p>}
+      {semester === null && <p className="hours-pop-text">The current semester is not recorded.</p>}
+    </>
+  );
+}
+
+// The ALLOWED HOURS box: the label with an info icon, the hours, and one plain muted line.
+// The icon opens a small popover: Esc or a click outside closes it, and focus returns to the icon.
+function AllowedHoursFact({ value, line, allowance, probation }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef(null);
+  const popoverRef = useRef(null);
+  const ids = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    // Focus moves into the popover so screen readers read it.
+    popoverRef.current?.focus();
+    const close = () => { setOpen(false); buttonRef.current?.focus(); };
+    const onKeyDown = (event) => { if (event.key === 'Escape') close(); };
+    const onPointerDown = (event) => {
+      const inside = popoverRef.current?.contains(event.target) || buttonRef.current?.contains(event.target);
+      if (!inside) close();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
+
+  return (
+    <div className="overview-fact has-popover">
+      <dt className="overview-label hours-label">
+        Allowed hours
+        <button
+          type="button"
+          ref={buttonRef}
+          className="hours-info"
+          aria-label="How the allowed hours are calculated"
+          aria-expanded={open}
+          aria-controls={`${ids}-pop`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <InfoIcon />
+        </button>
+      </dt>
       <dd>
-        <span className="overview-value" title={value}>{value}</span>
-        <span className="overview-line" title={line}>{line}</span>
+        <span className="overview-value">{value}</span>
+        <span className="overview-line">{line}</span>
+        <div
+          ref={popoverRef}
+          id={`${ids}-pop`}
+          className="hours-popover"
+          role="dialog"
+          aria-labelledby={`${ids}-title`}
+          tabIndex={-1}
+          hidden={!open}
+          // Tabbing out of the popover closes it (focus is already somewhere else).
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== buttonRef.current) setOpen(false);
+          }}
+        >
+          {open && <HoursRule allowance={allowance} probation={probation} titleId={`${ids}-title`} />}
+        </div>
       </dd>
     </div>
   );
 }
 
-// ---- Show details (unchanged) ----
+// One fact of the box. When onLineClick is given, the line is a cobalt link that opens more
+// (e.g. the missing courses).
+function Fact({ label, value, line, onLineClick, lineRef }) {
+  return (
+    <div className="overview-fact">
+      <dt className="overview-label">{label}</dt>
+      <dd>
+        <span className="overview-value">{value}</span>
+        {onLineClick
+          ? (
+            // Same cobalt link as "View request →" (same class, size and focus ring).
+            <button type="button" className="exit-link" ref={lineRef} onClick={onLineClick}>
+              {line} <span aria-hidden="true">→</span>
+            </button>
+          )
+          : <span className="overview-line">{line}</span>}
+      </dd>
+    </div>
+  );
+}
+
+// ---- Explanations shown in the dialogs ----
 
 // A course code whose full name appears in a small tooltip on hover, keyboard focus and tap.
 // Screen readers get the code and the name from the accessible label.
@@ -212,10 +355,31 @@ function CourseCode({ code, name }) {
   );
 }
 
-// The codes of one group, one per line in a single column.
+// The codes of one group side by side, with a short dash drawn (in CSS) between two codes on
+// the same line. The first code of every line is marked so no dash is drawn before it, even
+// after the line wraps or the dialog is resized.
 function CodeGrid({ courses, labelledBy }) {
+  const listRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const markLineStarts = () => {
+      let previousTop = null;
+      Array.from(list.children).forEach((item) => {
+        item.classList.toggle('is-line-start', item.offsetTop !== previousTop);
+        previousTop = item.offsetTop;
+      });
+    };
+    markLineStarts();
+    // Again whenever the list changes size (the dialog opening, the window being resized).
+    const observer = new ResizeObserver(markLineStarts);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [courses]);
+
   return (
-    <ul className="missing-codes" aria-labelledby={labelledBy}>
+    <ul className="missing-codes" aria-labelledby={labelledBy} ref={listRef}>
       {courses.map((course) => (
         <li key={course.code}><CourseCode code={course.code} name={course.name} /></li>
       ))}
@@ -223,8 +387,8 @@ function CodeGrid({ courses, labelledBy }) {
   );
 }
 
-// "Courses from semesters 1-6 not complete": one row per status group, codes only, in a grid
-// of equal-width cells so the codes line up in the same columns across all groups.
+// "Missing courses" (semester 1-6 courses not complete): one row per status group, the group
+// label then its codes side by side.
 function MissingCourseGroups({ courses }) {
   return (
     <div className="missing-groups">
@@ -244,44 +408,8 @@ function MissingCourseGroups({ courses }) {
   );
 }
 
-function Details({ overview }) {
-  const { creditHourAllowance: allowance, probation, bachelorProject } = overview;
-
-  let hours;
-  if (allowance.allowedHours === null) {
-    hours = allowance.semester === null
-      ? 'The current semester is not recorded, so no allowance can be calculated.'
-      : `Semester ${allowance.semester}: no allowance applies. First-year students follow the fixed curriculum load.`;
-  } else if (allowance.reducedForProbation) {
-    const exact = allowance.standardHours * 0.75;
-    const rounding = Number.isInteger(exact) ? '' : `, rounded up to ${allowance.allowedHours} h`;
-    hours = `Standard allowance for semester ${allowance.semester}: ${allowance.standardHours} h. GPA ${probation.gpa} is ${probation.threshold.toFixed(2)} or above, so the student is on probation and gets 25% fewer hours: ${allowance.standardHours} h × 75% = ${exact} h${rounding}. Students on probation cannot receive extra hours, so this cannot be increased.`;
-  } else {
-    hours = `Standard allowance for semester ${allowance.semester}: ${allowance.standardHours} h. ${probation.onProbation === null ? 'No GPA is recorded, so probation was not checked.' : `GPA ${probation.gpa} is below ${probation.threshold.toFixed(2)}, so there is no probation reduction.`} Extra hours are possible if approved.`;
-  }
-
-  return (
-    <details className="overview-details">
-      <summary>Show details</summary>
-      <div className="overview-details-body">
-        <section>
-          <h5>How the allowed hours are calculated</h5>
-          <p>{hours}</p>
-        </section>
-        <section>
-          <h5>Bachelor-project rule</h5>
-          <p>All courses from semesters 1-6 and all English courses (including RPW) must be complete. At most 2 failed courses from semesters 1-6 are allowed if all English courses are complete.</p>
-          {bachelorProject.missingCourses.length > 0 && (
-            <details className="overview-missing">
-              <summary>Courses from semesters 1-6 not complete ({bachelorProject.missingCourses.length})</summary>
-              <MissingCourseGroups courses={bachelorProject.missingCourses} />
-            </details>
-          )}
-        </section>
-      </div>
-    </details>
-  );
-}
+// The bachelor-project rule, shown above the list in the "Missing courses" dialog.
+const BACHELOR_PROJECT_RULE = 'All courses from semesters 1-6 and all English courses (including RPW) must be complete. At most 2 failed courses from semesters 1-6 are allowed if all English courses are complete.';
 
 // Placeholder in the same shape as the overview while it loads.
 function LoadingOverview() {
@@ -307,11 +435,14 @@ function LoadingOverview() {
 }
 
 // Req 59: an advising student's advising reasons, schedule status (as a stepper), credit-hour
-// allowance and bachelor-project eligibility, with the full details collapsed underneath.
+// allowance and bachelor-project eligibility. The details open from the links in the boxes.
 function AdvisingOverview({ token, studentId }) {
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // The "Missing courses" dialog, opened from the Bachelor project line.
+  const [coursesOpen, setCoursesOpen] = useState(false);
+  const coursesLinkRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -343,6 +474,7 @@ function AdvisingOverview({ token, studentId }) {
   const hasStepper = Boolean(ADVISING_STATUS_STEP[status.workflowStatus]);
   const allowance = allowanceSummary(overview.creditHourAllowance, overview.probation);
   const bachelor = bachelorSummary(overview.bachelorProject);
+  const missingCourses = overview.bachelorProject.missingCourses;
 
   return (
     <div className="overview">
@@ -360,11 +492,38 @@ function AdvisingOverview({ token, studentId }) {
         </section>
 
         <dl className="overview-facts">
-          <Fact label="Allowed hours" {...allowance} />
-          <Fact label="Bachelor project" {...bachelor} />
+          <AllowedHoursFact
+            {...allowance}
+            allowance={overview.creditHourAllowance}
+            probation={overview.probation}
+          />
+          <Fact
+            label="Bachelor project"
+            {...bachelor}
+            // The line ("15 courses missing") opens the list of those courses.
+            onLineClick={missingCourses.length ? () => setCoursesOpen(true) : undefined}
+            lineRef={coursesLinkRef}
+          />
+          {/* Req 108: the third box (hidden for Coordinators / Administrators without a request). */}
+          <ExitExamSection token={token} studentId={studentId} />
         </dl>
       </div>
-      <Details overview={overview} />
+
+      <OverviewDialog
+        compact
+        open={coursesOpen}
+        title={`Missing courses (${missingCourses.length})`}
+        returnFocusTo={coursesLinkRef}
+        onClose={() => setCoursesOpen(false)}
+      >
+        <div className="overview-courses-dialog">
+          <p className="overview-dialog-text">{BACHELOR_PROJECT_RULE}</p>
+          <MissingCourseGroups courses={missingCourses} />
+          <div className="exit-actions">
+            <button type="button" className="secondary-button" data-autofocus onClick={() => setCoursesOpen(false)}>Close</button>
+          </div>
+        </div>
+      </OverviewDialog>
     </div>
   );
 }
