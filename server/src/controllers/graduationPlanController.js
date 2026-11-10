@@ -167,6 +167,35 @@ export async function listMyGraduationPlans(req, res, next) {
   }
 }
 
+// Req 104: the Advisor updates a graduation plan they created while it is still a draft.
+// A submitted (or accepted) plan cannot be updated.
+export async function updateGraduationPlan(req, res, next) {
+  try {
+    checkBody(req.body, ['terms']);
+    const plan = await findOwnPlan(req);
+    if (plan.status !== 'draft') {
+      throw new GraduationPlanError(409, 'A submitted graduation plan cannot be updated.');
+    }
+
+    const context = await loadPlanningContext(String(plan.student));
+    const terms = orderTerms(context, normalizePlanTerms(req.body.terms));
+    const result = checkPlan(context, terms);
+    const structural = result.issues.filter((issue) => STRUCTURAL_ISSUES.includes(issue.code));
+    if (structural.length > 0) {
+      throw new GraduationPlanError(400, 'The changes could not be saved.', { issues: structural });
+    }
+
+    plan.terms = terms;
+    plan.exitExamCourse = result.usesExitExam ? context.exitExamCourse.courseId : undefined;
+    plan.creditHourLimit = context.creditHourLimit.hours ?? undefined;
+    await plan.save();
+    await plan.populate(PLAN_POPULATE);
+    return res.status(200).json({ status: 'success', plan: await presentPlan(plan), check: checkPlan(context, terms, { requireComplete: true }) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
 // One plan. In this requirement only its creating Advisor can open it.
 export async function getGraduationPlan(req, res, next) {
   try {

@@ -5,7 +5,8 @@ import {
   getGraduationPlan,
   getPlanningData,
   listMyGraduationPlans,
-  saveDraftGraduationPlan
+  saveDraftGraduationPlan,
+  updateGraduationPlan
 } from '../controllers/graduationPlanController.js';
 import requireAdvisor from '../middleware/requireAdvisor.js';
 import requireAuthenticated from '../middleware/requireAuthenticated.js';
@@ -24,5 +25,8 @@ router.post('/drafts', requireAdvisor, saveDraftGraduationPlan);
 router.get('/mine', requireAdvisor, listMyGraduationPlans);
 
 router.get('/:id', requireAdvisor, getGraduationPlan);
+
+// Req 104: update an own draft.
+router.patch('/:id', requireAdvisor, updateGraduationPlan);
 
 export default router;

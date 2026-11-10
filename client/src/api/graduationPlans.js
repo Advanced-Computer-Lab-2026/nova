@@ -24,3 +24,7 @@ export const saveDraftGraduationPlan = (token, studentId, terms) =>
 // The signed-in Advisor's own plans. status: 'draft' | 'submitted' | 'accepted' | '' (all).
 export const listMyGraduationPlans = (token, status = '') =>
   apiRequest(`/graduation-plans/mine${status ? `?status=${encodeURIComponent(status)}` : ''}`, { token });
+
+// Req 104: update an own draft (submitted plans cannot be updated).
+export const updateGraduationPlan = (token, planId, terms) =>
+  apiRequest(`/graduation-plans/${encodeURIComponent(planId)}`, { method: 'PATCH', body: { terms }, token });
