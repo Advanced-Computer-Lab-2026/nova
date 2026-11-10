@@ -18,6 +18,7 @@ import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
 import selfServiceRoutes from './routes/selfServiceRoutes.js';
+import slotChangeRequestRoutes from './routes/slotChangeRequestRoutes.js';
 import eligibleCourseRoutes from './routes/eligibleCourseRoutes.js';
 
 const app = express();
@@ -43,6 +44,7 @@ app.use('/api/academic-history', academicHistoryRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
+app.use('/api/slot-change-requests', slotChangeRequestRoutes);
 app.use('/api', selfServiceRoutes);
 app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
 
