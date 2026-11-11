@@ -26,6 +26,7 @@ import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
 import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
+import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
 
 const NAV_ICONS = {
   dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -104,7 +105,7 @@ function App() {
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
     if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student Schedule' : 'My Schedule' });
     if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
-    if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
+    if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' }, { id: 'exit-exams', label: 'Exit Exams' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
@@ -452,6 +453,7 @@ function App() {
         {['advisor', 'coordinator'].includes(session?.user?.role) && activeSection === 'slot-changes' && <StaffSlotChangeRequests session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
+        {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
 
         {session?.user?.role === 'advising_student' && (
           <StudentWallet token={session.token} />
