@@ -17,9 +17,12 @@ export function handleError(error, res, next) {
 
 // Times are "HH:MM" (24h, zero-padded), so string comparison works.
 const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
-const majorKey = (major = '') => {
+// "CS" -> "CSEN"; every other major stays itself (upper-cased), so "DMET" stays "DMET".
+// "MET" is the faculty (CS and DMET both belong to it), not a major, so it is not mapped.
+// Exported so the template course list (req 28) and group assignment (req 30) compare majors the same way.
+export const majorKey = (major = '') => {
   const normalized = String(major).trim().toUpperCase();
-  return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
+  return normalized === 'CS' ? 'CSEN' : normalized;
 };
 
 export const SLOT_TYPE_ORDER = ['lecture', 'tutorial', 'lab'];
@@ -87,15 +90,26 @@ export async function validateTemplateCourses({ term, major, semester, courses }
 
     const picked = entry.selectedSlots ?? [];
     if (!picked.length) throw httpError(400, `Select at least one slot for ${code}.`);
+    if (new Set(picked.map(String)).size !== picked.length) throw httpError(400, `A slot of ${code} is selected twice.`);
 
-    const types = new Set();
-    for (const slotId of picked) {
+    // A course can meet more than once a week (e.g. two lectures). For each type, the template takes one
+    // group (e.g. lecture group 1) with every session of that group, so students never get half of a group.
+    const slots = picked.map((slotId) => {
       const slot = offering.slots.id(slotId);
       if (!slot) throw httpError(400, `Slot ${slotId} does not belong to ${code}.`);
-      if (types.has(slot.type)) throw httpError(400, `Two ${slot.type} slots selected for ${code}.`);
-      types.add(slot.type);
-      chosen.push({ code, slot });
+      return slot;
+    });
+    for (const type of new Set(slots.map((slot) => slot.type))) {
+      const ofType = slots.filter((slot) => slot.type === type);
+      const groups = new Set(ofType.map((slot) => slot.groupNumber));
+      if (groups.size > 1) throw httpError(400, `Pick one ${type} group for ${code}, not ${groups.size}.`);
+      const group = ofType[0].groupNumber;
+      const sessions = offering.slots.filter((slot) => slot.type === type && slot.groupNumber === group);
+      if (ofType.length !== sessions.length) {
+        throw httpError(400, `${code} ${type} group ${group} meets ${sessions.length} times a week. Include all of its sessions.`);
+      }
     }
+    slots.forEach((slot) => chosen.push({ code, slot }));
   }
 
   chosen.forEach((a, i) =>
