@@ -17,9 +17,12 @@ export function handleError(error, res, next) {
 
 // Times are "HH:MM" (24h, zero-padded), so string comparison works.
 const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
-const majorKey = (major = '') => {
+// "CS" -> "CSEN"; every other major stays itself (upper-cased), so "DMET" stays "DMET".
+// "MET" is the faculty (CS and DMET both belong to it), not a major, so it is not mapped.
+// Exported so the template course list (req 28) and group assignment (req 30) compare majors the same way.
+export const majorKey = (major = '') => {
   const normalized = String(major).trim().toUpperCase();
-  return normalized === 'CS' || normalized === 'MET' ? 'CSEN' : normalized;
+  return normalized === 'CS' ? 'CSEN' : normalized;
 };
 
 export const SLOT_TYPE_ORDER = ['lecture', 'tutorial', 'lab'];
