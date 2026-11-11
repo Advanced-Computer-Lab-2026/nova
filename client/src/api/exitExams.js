@@ -31,3 +31,14 @@ export const getStudentExitExams = (token, studentId) =>
 // Req 108: an Advisor requests an exit exam.
 export const createExitExamRequest = (token, body) =>
   request('/exit-exam-requests', token, { method: 'POST', body });
+
+// Req 109: the Coordinator's list. params: { status: 'pending' | 'approved' | 'rejected' | 'all', search }.
+export function listExitExamRequests(token, { status = 'pending', search = '' } = {}) {
+  const query = new URLSearchParams({ status });
+  if (search.trim()) query.set('search', search.trim());
+  return request(`/exit-exam-requests?${query}`, token);
+}
+
+// Req 109: a Coordinator approves or rejects a pending request. decision: 'approved' | 'rejected'.
+export const decideExitExamRequest = (token, requestId, { decision, note }) =>
+  request(`/exit-exam-requests/${encodeURIComponent(requestId)}/decision`, token, { method: 'PATCH', body: { decision, note } });

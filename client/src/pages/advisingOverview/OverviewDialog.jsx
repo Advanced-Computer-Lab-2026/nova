@@ -26,9 +26,15 @@ function OverviewDialog({ open, title, onClose, returnFocusTo, children, busy = 
       // compact: less padding and only as wide as its content (e.g. the missing-courses list).
       className={compact ? 'exit-dialog is-compact' : 'exit-dialog'}
       aria-labelledby={`${ids}-title`}
+      // Only this dialog's own events: React also passes up the close / Esc of a pop-up opened
+      // inside it (e.g. the decision confirmation), which must not close this dialog.
       // Esc: do not close while something is being sent.
-      onCancel={(event) => { if (busy) event.preventDefault(); }}
-      onClose={() => { onClose(); returnFocusTo?.current?.focus(); }}
+      onCancel={(event) => { if (event.target === event.currentTarget && busy) event.preventDefault(); }}
+      onClose={(event) => {
+        if (event.target !== event.currentTarget) return;
+        onClose();
+        returnFocusTo?.current?.focus();
+      }}
     >
       <div className="exit-dialog-header">
         <h3 className="exit-dialog-title" id={`${ids}-title`}>{title}</h3>

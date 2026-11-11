@@ -1,0 +1,73 @@
+/* Req 109: the Coordinator's "Exit Exams" page. NOVA tokens only, 8px rhythm, shared
+   .primary-button / .secondary-button / .notice / .text-button. The dialog and decision form
+   styles live in advisingOverview.css (shared with the student's Advising overview). */
+
+.ee-card h2 { margin: 0 0 4px; }
+.ee-card h2:focus { outline: none; }
+.ee-hint { margin: 0 0 16px; font-size: 14px; }
+/* The old global App.css gives .secondary-button block display, auto margins and "DM Sans". */
+.ee-card .secondary-button { display: inline-flex; align-items: center; justify-content: center; margin: 0; font-family: inherit; }
+.ee-card .primary-button { margin: 0; font-family: inherit; }
+
+.ee-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+.ee-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
+.ee-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.ee-field-grow { flex: 1 1 220px; }
+.ee-field-label { color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ee-field input { height: 40px; padding: 0 12px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); font: inherit; font-size: 13px; }
+.ee-field input:focus-visible { border-color: var(--nova-cobalt, #3156d8); outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 1px; }
+.ee-search-button { min-height: 40px; }
+
+/* Status filter: joined buttons, the chosen one cobalt and aria-pressed, with counts. */
+.ee-segmented { display: inline-flex; height: 40px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; overflow: hidden; background: var(--nova-surface, #fffefa); }
+.ee-segmented button { padding: 0 14px; border: 0; border-left: 1px solid var(--nova-border, #dedbd3); color: var(--nova-ink, #18212b); background: transparent; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ee-segmented button:first-child { border-left: 0; }
+.ee-segmented button:hover { background: var(--nova-soft, #f1efe8); }
+.ee-segmented button.is-active { color: #fff; background: var(--nova-cobalt, #3156d8); }
+.ee-segmented button:focus-visible { outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: -3px; }
+
+.ee-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--nova-muted, #65717d); font-size: 13px; }
+.ee-clear { padding: 0; border: 0; background: transparent; font-weight: 650; cursor: pointer; }
+
+/* The table: rows are not clickable, the button in Actions is. */
+.ee-table-wrap { border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; overflow: hidden; background: var(--nova-surface, #fffefa); }
+.ee-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ee-table th { padding: 10px 12px; color: #606d77; background: var(--nova-soft, #f1efe8); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.ee-table td { padding: 8px 12px; border-top: 1px solid #e7e4dc; color: #303b45; vertical-align: middle; }
+.ee-table td strong { color: var(--nova-ink, #18212b); }
+.ee-table td small { display: block; margin-top: 2px; color: var(--nova-muted, #65717d); font-size: 12px; }
+.ee-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.ee-cell-action { width: 1%; text-align: right; white-space: nowrap; }
+.ee-row-button { min-width: 96px; min-height: 36px !important; }
+
+/* Status in words with an icon, never colour alone. */
+.ee-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
+.ee-status.is-pending { color: #8a4b1f; }
+.ee-status.is-approved { color: #405a39; }
+.ee-status.is-rejected { color: #7f302b; }
+
+.ee-empty { padding: 24px 16px; border: 1px dashed var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-muted, #65717d); text-align: center; font-size: 14px; }
+.ee-empty p { margin: 0 0 8px; }
+.ee-empty strong { color: var(--nova-ink, #18212b); }
+
+.ee-skeleton { display: block; width: 70%; height: 12px; border-radius: 4px; background: #ebe8e0; animation: ee-pulse 1.2s ease-in-out infinite; }
+@keyframes ee-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .ee-skeleton { animation: none; } }
+
+/* Phones: filters stack, each request becomes a block with its labels, full-width action. */
+@media (max-width: 640px) {
+  .ee-toolbar { flex-direction: column; align-items: stretch; }
+  .ee-segmented { width: 100%; overflow-x: auto; }
+  .ee-segmented button { flex: 1; padding: 0 8px; }
+  .ee-search-button { width: 100%; }
+  .ee-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ee-table, .ee-table tbody, .ee-table tr, .ee-table td { display: block; width: 100%; }
+  .ee-table tr { padding: 12px; border-top: 1px solid #e7e4dc; }
+  .ee-table tbody tr:first-child { border-top: 0; }
+  .ee-table td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 2px 0; border: 0; }
+  .ee-table td::before { content: attr(data-label); color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1.9; text-transform: uppercase; }
+  .ee-table td.ee-cell-action { display: block; margin-top: 8px; }
+  .ee-table td.ee-cell-action::before, .ee-skeleton-row td::before { content: none; }
+  .ee-row-button { width: 100%; }
+}

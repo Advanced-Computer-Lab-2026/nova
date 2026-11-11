@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { createExitExamRequest, getStudentExitExams } from '../../api/exitExams.js';
+import { decisionMeaning, ExitExamDecision, RequestDetailsTable, Toast } from '../exitExams/ExitExamDecision.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
 
 const MIN_EXPLANATION = 10;
@@ -11,11 +11,6 @@ const REASONS = [
   { value: 'no_valid_placement', label: 'No valid placement remaining' },
   { value: 'other', label: 'Other' }
 ];
-
-// How long the "sent" toast stays on screen.
-const TOAST_MS = 4000;
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // Same rules as the server, so most mistakes are shown before sending.
 function validate({ reasonType, explanation }) {
@@ -28,18 +23,6 @@ function validate({ reasonType, explanation }) {
   return errors;
 }
 
-// A short message that disappears by itself. Announced politely to screen readers. Rendered
-// into <body> so it is pinned to the screen corner (the overview's container query would
-// otherwise position it inside the overview).
-function Toast({ message, onDone }) {
-  useEffect(() => {
-    const timer = setTimeout(onDone, TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
-  return createPortal(<div className="exit-toast" role="status" aria-live="polite">{message}</div>, document.body);
-}
-
 // The request form shown inside the dialog. Labels on the left, fields on the right.
 function RequestForm({ token, studentId, course, onCancel, onCreated, onSubmittingChange }) {
   const ids = useId();
@@ -49,6 +32,9 @@ function RequestForm({ token, studentId, course, onCancel, onCreated, onSubmitti
   const [submitting, setSubmitting] = useState(false);
   const reasonRef = useRef(null);
   const explanationRef = useRef(null);
+
+  // Start on the first reason when the form appears.
+  useEffect(() => { reasonRef.current?.querySelector('input')?.focus(); }, []);
 
   const change = (name, value) => {
     setValues((current) => ({ ...current, [name]: value }));
@@ -160,38 +146,16 @@ function RequestForm({ token, studentId, course, onCancel, onCreated, onSubmitti
   );
 }
 
-// The sent request, read-only, in the same label | value layout as the form.
-// Every row has the same structure (label | value), so all labels share one font and position,
-// and all values share one font and position.
-function RequestDetails({ request, onClose }) {
-  const rows = [
-    ['Course', `${request.course.code} ${request.course.name}`],
-    ['Status', request.statusLabel],
-    ['Sent', `${dateFormat.format(new Date(request.requestedAt))}${request.requestedBy ? ` by ${request.requestedBy.fullName}` : ''}`],
-    ['Reason', request.reasonLabel],
-    ['Explanation', request.explanation]
-  ];
-  // Filled in by req 109 when a Coordinator approves or rejects the request.
-  if (request.decision) {
-    const by = request.decision.decidedBy
-      ? ` (${request.decision.decidedBy.fullName}, ${dateFormat.format(new Date(request.decision.decidedAt))})`
-      : '';
-    rows.push(['Response', `${request.decision.note || 'No note.'}${by}`]);
-  }
-
+// The sent request, read-only, with the Coordinator's response once decided (req 109) and what
+// it means for the graduation plan. A rejection means the course must be placed in a valid
+// term, so no new request is offered here.
+function RequestView({ request, notice, onClose }) {
+  const meaning = decisionMeaning(request);
   return (
     <div className="exit-form">
-      {/* A two-column table like a timetable: shaded label column, a line between rows. */}
-      <table className="exit-details-table">
-        <tbody>
-          {rows.map(([label, value]) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              <td>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {notice && <div className="notice error exit-form-error" role="alert">{notice}</div>}
+      <RequestDetailsTable request={request} />
+      {meaning && <p className="overview-dialog-text exit-meaning">{meaning}</p>}
       <div className="exit-actions">
         <button type="button" className="secondary-button" data-autofocus onClick={onClose}>Close</button>
       </div>
@@ -205,17 +169,19 @@ function ExitExamSection({ token, studentId }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  // 'request' (the form), 'view' (the sent request) or null (closed).
+  // 'request' (the form), 'view' (the sent request), 'decide' (req 109, Coordinator) or null.
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [toast, setToast] = useState('');
+  // Why a decision was not saved (e.g. another Coordinator decided first), shown in the view.
+  const [conflict, setConflict] = useState('');
   const buttonRef = useRef(null);
   // After sending, the button changes into "View exit-exam request"; focus moves to it once
   // the new status has loaded.
   const focusAfterLoad = useRef(false);
   const ids = useId();
   // Stable, so the toast's timer is not restarted when the section re-renders.
-  const hideToast = useCallback(() => setSent(false), []);
+  const hideToast = useCallback(() => setToast(''), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -277,15 +243,22 @@ function ExitExamSection({ token, studentId }) {
   const tooManyFailed = data.isAdvisor && data.eligibility.reason === 'too_many_failed_courses';
   if (!latest && !canRequest && !tooManyFailed) return null;
 
+  // Req 109: a Coordinator decides a pending request from here (or from the Exit Exams page).
+  const canDecide = Boolean(data.isCoordinator && latest?.status === 'pending');
+
+  const open = (name) => { setToast(''); setConflict(''); setDialog(name); };
+
   let value;
   let line;
   if (latest) {
     // A request exists: its status is the value; the course stays inside the view.
     value = latest.statusLabel;
-    line = linkLine('View request', () => setDialog('view'), `${ids}-value`);
+    line = canDecide
+      ? linkLine('Review request', () => open('decide'), `${ids}-value`)
+      : linkLine('View request', () => open('view'), `${ids}-value`);
   } else if (canRequest) {
     value = 'Available';
-    line = linkLine('Request exit exam', () => { setSent(false); setDialog('request'); });
+    line = linkLine('Request exit exam', () => open('request'));
   } else {
     // 2 or more remaining failed courses: calm muted text, not an error style.
     value = 'Not available';
@@ -294,11 +267,11 @@ function ExitExamSection({ token, studentId }) {
 
   return box(value, line, (
     <>
-      {sent && <Toast message="Exit-exam request sent" onDone={hideToast} />}
+      {toast && <Toast message={toast} onDone={hideToast} />}
 
       <OverviewDialog
         open={dialog !== null}
-        title={dialog === 'view' ? 'Exit-exam request' : 'Request exit exam'}
+        title={dialog === 'request' ? 'Request exit exam' : dialog === 'decide' && canDecide ? 'Review exit-exam request' : 'Exit-exam request'}
         busy={busy}
         returnFocusTo={buttonRef}
         onClose={() => setDialog(null)}
@@ -312,15 +285,34 @@ function ExitExamSection({ token, studentId }) {
             onCancel={() => setDialog(null)}
             onCreated={() => {
               // Success is shown only after the server confirmed; reload to show the status.
-              setSent(true);
+              setToast('Exit-exam request sent');
               focusAfterLoad.current = true;
               setDialog(null);
               setAttempt((value) => value + 1);
             }}
           />
         )}
-        {dialog === 'view' && latest && (
-          <RequestDetails request={latest} onClose={() => setDialog(null)} />
+        {dialog === 'decide' && canDecide && (
+          <ExitExamDecision
+            token={token}
+            request={latest}
+            onBusyChange={setBusy}
+            onConflict={(message) => { setConflict(message); setAttempt((value) => value + 1); }}
+            onDecided={(_, decision) => {
+              // Shown only after the server confirmed; reload to show the new status.
+              setToast(decision === 'approved' ? 'Request approved' : 'Request rejected');
+              focusAfterLoad.current = true;
+              setDialog(null);
+              setAttempt((value) => value + 1);
+            }}
+          />
+        )}
+        {(dialog === 'view' || (dialog === 'decide' && !canDecide)) && latest && (
+          <RequestView
+            request={latest}
+            notice={conflict}
+            onClose={() => setDialog(null)}
+          />
         )}
       </OverviewDialog>
     </>

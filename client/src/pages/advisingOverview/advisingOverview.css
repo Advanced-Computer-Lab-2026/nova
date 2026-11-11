@@ -222,3 +222,48 @@
 @media (max-width: 600px) {
   .exit-details-table th { width: 104px; }
 }
+
+/* ---- Req 109: the Coordinator's decision (shared by the overview and the Exit Exams page) ---- */
+
+/* What the decision means for the graduation plan, under the details. */
+.exit-meaning { padding: 8px 12px; border-left: 3px solid var(--nova-border, #dedbd3); color: #39434d; }
+
+/* The response note: persistent label above, hint + counter and the error below. */
+.exit-decision-note { display: grid; gap: 4px; }
+.exit-decision-note textarea { display: block; width: 100%; min-height: 96px; padding: 8px 12px; border: 1px solid #c9c7c0; border-radius: 6px; color: var(--nova-ink, #18212b); background: #fff; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+.exit-decision-note textarea:focus { border-color: var(--nova-cobalt, #3156d8); outline: none; box-shadow: 0 0 0 3px rgba(49, 86, 216, .12); }
+.exit-decision-note textarea[aria-invalid="true"] { border-color: var(--nova-danger, #a83f36); }
+.exit-decision-note textarea:disabled { color: var(--nova-muted, #65717d); background: var(--nova-soft, #f1efe8); }
+.exit-decision-note .exit-count { margin: 0; text-align: left; }
+.exit-decision-note .exit-error { margin: 0; }
+
+/* Reject and Approve: the same size. Reject is outlined in the danger colour, Approve is cobalt. */
+.exit-actions-equal .primary-button,
+.exit-actions-equal .secondary-button { min-width: 144px; }
+.exit-danger,
+.nova-theme .secondary-button.exit-danger { border-color: var(--nova-danger, #a83f36); color: var(--nova-danger, #a83f36); font-family: inherit; }
+.exit-danger:hover:not(:disabled),
+.nova-theme .secondary-button.exit-danger:hover:not(:disabled) { color: #fff; background: var(--nova-danger, #a83f36); }
+
+/* The review (details + note + Reject / Approve) in a compact layout, so it fits on a laptop
+   screen without scrolling. Only the decision form; the request form and views are unchanged. */
+.exit-dialog:has(.exit-review) { padding: 16px 20px; }
+.exit-dialog:has(.exit-review) .exit-dialog-header { margin-bottom: 8px; }
+.exit-review { gap: 12px; }
+.exit-review .exit-details-table th,
+.exit-review .exit-details-table td { padding: 6px 12px; font-size: 13px; line-height: 1.45; }
+.exit-review .exit-details-table th { width: 112px; }
+.exit-review .exit-decision-note textarea { min-height: 72px; }
+.exit-review > .exit-actions { padding-top: 0; }
+
+/* The small confirmation pop-up on top of the review: "Approve exit exam?",
+   "This decision is final.", then Cancel / Approve (same size). */
+.exit-confirm-dialog { width: min(100% - 32px, 360px); max-width: min(100% - 32px, 360px); padding: 24px; }
+.exit-dialog-title.exit-confirm-title { margin: 0 0 8px; font-size: 18px; line-height: 1.35; }
+.exit-confirm-text { margin: 0 0 24px; color: #39434d; font-size: 14px; line-height: 1.5; }
+.exit-confirm-dialog .exit-actions { padding-top: 0; }
+.exit-confirm-dialog .exit-actions-equal .primary-button,
+.exit-confirm-dialog .exit-actions-equal .secondary-button { min-width: 120px; }
+@media (max-width: 600px) {
+  .exit-confirm-dialog { width: 100%; max-width: 100%; }
+}
