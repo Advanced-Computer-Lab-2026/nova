@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AcademicHistory from './AcademicHistory.jsx';
 import Transcript from './Transcript.jsx';
+import MyExitExams from '../exitExams/MyExitExams.jsx';
 import './academic.css';
 
 const TABS = [
@@ -22,6 +23,8 @@ function AcademicRecordPanel({ token, studentId = null, title, onBack, backLabel
         <button type="button" className="academic-back-button" onClick={onBack}>{backLabel}</button>
       )}
       {title && <h2 className="academic-title">{title}</h2>}
+      {/* Req 115: the advising student's own exit-exam requests (own record only; hidden when none). */}
+      {card && !studentId && <MyExitExams token={token} />}
       <div className="academic-tabs" role="tablist" aria-label="Academic record">
         {TABS.map((item) => (
           <button

@@ -13,8 +13,10 @@ import ExitExamRequest, {
 import { findStudentProfile } from '../services/academicHistoryService.js';
 import { advisingStudentQuery } from '../services/advisingStudentLookup.js';
 import {
+  findOwnRequests,
   findStudentRequests,
   formatRequest,
+  formatRequestForStudent,
   getExitExamEligibility,
   isOpenRequest
 } from '../services/exitExamService.js';
@@ -109,6 +111,17 @@ export async function getStudentExitExams(req, res, next) {
       isCoordinator: req.user.role === Role.COORDINATOR,
       canRequest: req.user.role === Role.ADVISOR && eligibility.eligible && !hasOpenRequest && !wasRejected
     });
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+}
+
+// Req 115: the logged-in advising student's own exit-exam requests (status and Coordinator
+// response). The student comes from the login token, never from the URL.
+export async function getMyExitExams(req, res, next) {
+  try {
+    const requests = await findOwnRequests(req.user._id);
+    return res.status(200).json({ requests: requests.map(formatRequestForStudent) });
   } catch (error) {
     return handleError(error, res, next);
   }

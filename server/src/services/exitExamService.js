@@ -71,6 +71,34 @@ export function findStudentRequests(studentId) {
     .lean();
 }
 
+// Req 115: the logged-in advising student's own requests, newest first, with the course's
+// current code and name from the catalogue.
+export function findOwnRequests(studentId) {
+  return ExitExamRequest.find({ student: studentId })
+    .populate('course', 'code name')
+    .sort({ createdAt: -1 })
+    .lean();
+}
+
+// Req 115: only what the student needs. The advisor's explanation, the reason type and who
+// requested / decided stay internal.
+export function formatRequestForStudent(request) {
+  const course = request.course && typeof request.course === 'object' && request.course.code ? request.course : null;
+  return {
+    id: request._id,
+    course: {
+      code: course?.code ?? request.courseSnapshot?.code ?? null,
+      name: course?.name ?? request.courseSnapshot?.name ?? null
+    },
+    status: request.status,
+    statusLabel: ExitExamStatusLabel[request.status] ?? request.status,
+    requestedAt: request.createdAt,
+    decision: request.decision?.decidedAt
+      ? { note: request.decision.note ?? null, decidedAt: request.decision.decidedAt }
+      : null
+  };
+}
+
 export const isOpenRequest = (request) => [ExitExamStatus.PENDING, ExitExamStatus.APPROVED].includes(request.status);
 
 // The request as sent to the client.

@@ -2,6 +2,7 @@ import express from 'express';
 import {
   createExitExamRequest,
   decideExitExamRequest,
+  getMyExitExams,
   getStudentExitExams,
   listExitExamRequests
 } from '../controllers/exitExamController.js';
@@ -12,6 +13,9 @@ import requireRole from '../middleware/requireRole.js';
 const router = express.Router();
 
 router.use(requireAuthenticated);
+
+// Req 115: the logged-in advising student's own requests (no student id in the URL).
+router.get('/me', requireRole(Role.ADVISING_STUDENT), getMyExitExams);
 
 // Req 109: the Coordinator's list of requests (pending first) and the decision.
 router.get('/', requireRole(Role.COORDINATOR), listExitExamRequests);

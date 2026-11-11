@@ -32,6 +32,9 @@ export const getStudentExitExams = (token, studentId) =>
 export const createExitExamRequest = (token, body) =>
   request('/exit-exam-requests', token, { method: 'POST', body });
 
+// Req 115: the logged-in advising student's own requests (status and Coordinator response).
+export const getMyExitExams = (token) => request('/exit-exam-requests/me', token);
+
 // Req 109: the Coordinator's list. params: { status: 'pending' | 'approved' | 'rejected' | 'all', search }.
 export function listExitExamRequests(token, { status = 'pending', search = '' } = {}) {
   const query = new URLSearchParams({ status });
