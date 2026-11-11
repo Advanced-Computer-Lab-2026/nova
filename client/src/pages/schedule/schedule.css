@@ -21,6 +21,17 @@
 .remove-slot-button:hover:not(:disabled) { color: #fff; background: #bd4828; }
 .remove-slot-button:focus-visible { outline: 2px solid #3156d8; outline-offset: 2px; }
 .remove-slot-button:disabled { cursor: wait; opacity: .65; }
+.assigned-slot-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; }
+.change-slot-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border: 1px solid #27766b; border-radius: 8px; color: #17645a; background: #f1faf7; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
+.change-slot-button:hover:not(:disabled) { color: #fff; background: #1f7468; }
+.change-slot-button:focus-visible { outline: 2px solid #3156d8; outline-offset: 2px; }
+.slot-change-dialog { width: min(100%, 600px); max-height: min(90vh, 760px); overflow-y: auto; }
+.schedule-slot-change-options { display: grid; gap: 10px; max-height: 360px; overflow-y: auto; margin: 0 0 20px; padding: 12px; border: 1px solid #d9e6df; border-radius: 8px; }
+.schedule-slot-change-options legend { padding: 0 6px; color: #244640; font-weight: 700; }
+.schedule-slot-change-option { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 9px; border-bottom: 1px solid #e6eeea; color: #526963; font-size: 13px; cursor: pointer; }
+.schedule-slot-change-option input { grid-row: span 3; margin-top: 2px; accent-color: #147968; }
+.schedule-slot-change-option strong { color: #29443e; }
+.schedule-slot-change-option input:disabled { cursor: not-allowed; }
 .slot-confirm-backdrop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(24, 33, 43, .42); }
 .slot-confirm-dialog { width: min(100%, 440px); padding: 24px; border: 1px solid #dedbd3; border-radius: 12px; background: #f7f5ef; box-shadow: 0 18px 50px rgba(24, 33, 43, .2); }
 .slot-confirm-dialog h3 { margin: 0 0 8px; color: #18212b; font-size: 18px; }
@@ -152,3 +163,13 @@
   .week-off { position: static; place-items: center start; padding: 10px 12px; border-radius: 6px; background: repeating-linear-gradient(135deg, #f8faf9 0 9px, #eff4f1 9px 18px); }
 }
 @media (prefers-reduced-motion: reduce) { .inline-spinner { animation-duration: 1.8s; } }
+.schedule-slot-assignment { margin-top: 24px; padding: 20px; border: 1px solid #e2ebe6; border-radius: 10px; background: #fbfdfc; }
+.schedule-slot-assignment > h3 { margin: 0 0 8px; color: #244640; font: 700 17px/1.3 'Manrope', sans-serif; }
+.schedule-slot-assignment .eligible-course-select { margin: 16px 0; }
+.schedule-slot-assignment .eligible-slot-results { margin-top: 12px; }
+.schedule-slot-assignment .eligible-slot-type h4 { margin: 0 0 10px; color: #244640; font: 700 14px/1.3 'Manrope', sans-serif; text-transform: capitalize; }
+.schedule-slot-option { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
+.schedule-slot-option input { margin: 2px 0 0; accent-color: #147968; }
+.schedule-slot-option input:disabled { cursor: not-allowed; }
+.schedule-slot-option-details { display: grid; gap: 4px; }
+.schedule-slot-assign-button { margin-top: 16px; }

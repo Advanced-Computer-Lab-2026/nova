@@ -5,6 +5,8 @@ import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
 import EligibleCoursesPanel from './EligibleCoursesPanel.jsx';
+import ScheduleSlotAssignment from './ScheduleSlotAssignment.jsx';
+import ScheduleSlotChange from './ScheduleSlotChange.jsx';
 import './schedule.css';
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
@@ -48,6 +50,29 @@ function MySchedule({ token }) {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [token]);
+
+  useEffect(() => {
+    if (schedule?.status !== 'ready_for_student_review') return undefined;
+    let cancelled = false;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const result = await getMySchedule(token);
+        if (!cancelled) setSchedule(result.schedule);
+      } catch {
+        // Keep the last visible schedule if a background refresh briefly fails.
+      } finally {
+        refreshing = false;
+      }
+    };
+    const timer = window.setInterval(refresh, 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [token, schedule?.status]);
 
   async function handleDownload() {
     setDownloading(true);
@@ -93,13 +118,14 @@ function MySchedule({ token }) {
 }
 
 // Req 31 for advisors, coordinators and administrators: look a student up by student ID.
-function StudentScheduleLookup({ token, role }) {
+function StudentScheduleLookup({ token, role, onScheduleMutation }) {
   const [studentId, setStudentId] = useState('');
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removal, setRemoval] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [slotChange, setSlotChange] = useState(null);
   const [courseRemoval, setCourseRemoval] = useState(null);
   const [removingCourse, setRemovingCourse] = useState(false);
   const [mandatoryCourseIds, setMandatoryCourseIds] = useState(null);
@@ -161,6 +187,7 @@ function StudentScheduleLookup({ token, role }) {
         token, schedule.student.studentId, schedule.id, removal.course.courseId, removal.slot.slotId
       );
       setSchedule(result.schedule);
+      onScheduleMutation();
       setActionMessage(result.message || 'Assigned slot removed successfully.');
       setRemoval(null);
     } catch (removeError) {
@@ -180,6 +207,7 @@ function StudentScheduleLookup({ token, role }) {
         token, schedule.student.studentId, schedule.id, courseRemoval.courseId
       );
       setSchedule(result.schedule);
+      onScheduleMutation();
       setActionMessage(result.message || 'Course removed from the draft schedule.');
       setCourseRemoval(null);
     } catch (removeError) {
@@ -231,7 +259,20 @@ function StudentScheduleLookup({ token, role }) {
           && ['draft', 'ready_for_student_review'].includes(schedule.status)
           ? (course, slot) => { setRemoval({ course, slot }); setActionError(''); setActionMessage(''); }
           : undefined}
+        onChangeSlot={['advisor', 'coordinator'].includes(role) && schedule.student.role === 'advising_student'
+          && ['draft', 'ready_for_student_review'].includes(schedule.status)
+          ? (course, slot) => { setSlotChange({ course, slot }); setActionError(''); setActionMessage(''); }
+          : undefined}
       />}
+      {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <ScheduleSlotAssignment
+          token={token}
+          schedule={schedule}
+          onAssigned={(updatedSchedule) => {
+            setSchedule(updatedSchedule);
+            onScheduleMutation();
+          }}
+        />}
       {removal && (
         <div className="slot-confirm-backdrop" role="presentation">
           <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-slot-title" aria-describedby="remove-slot-description">
@@ -250,6 +291,20 @@ function StudentScheduleLookup({ token, role }) {
           </section>
         </div>
       )}
+      {slotChange && <ScheduleSlotChange
+        token={token}
+        schedule={schedule}
+        course={slotChange.course}
+        slot={slotChange.slot}
+        onCancel={() => setSlotChange(null)}
+        onChanged={(updatedSchedule, message) => {
+          setSchedule(updatedSchedule);
+          onScheduleMutation();
+          setActionMessage(message || 'Assigned slot changed successfully.');
+          setActionError('');
+          setSlotChange(null);
+        }}
+      />}
       {courseRemoval && (
         <div className="slot-confirm-backdrop" role="presentation">
           <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-course-title" aria-describedby="remove-course-description">
@@ -277,6 +332,7 @@ function StudentScheduleLookup({ token, role }) {
 function SchedulePanel({ session }) {
   const { token, user } = session;
   const isStudent = STUDENT_ROLES.includes(user.role);
+  const [availabilityRevision, setAvailabilityRevision] = useState(0);
 
   return (
     <section className="auth-card schedule-card">
@@ -287,7 +343,11 @@ function SchedulePanel({ session }) {
           {user.role === 'normal_student' && <EligibleGroups token={token} />}
         </>
       ) : (
-        <><StudentScheduleLookup token={token} role={user.role} />{['advisor', 'coordinator'].includes(user.role) && <EligibleCoursesPanel token={token} />}</>
+        <><StudentScheduleLookup
+          token={token}
+          role={user.role}
+          onScheduleMutation={() => setAvailabilityRevision((revision) => revision + 1)}
+        />{['advisor', 'coordinator'].includes(user.role) && <EligibleCoursesPanel token={token} refreshKey={availabilityRevision} />}</>
       )}
     </section>
   );

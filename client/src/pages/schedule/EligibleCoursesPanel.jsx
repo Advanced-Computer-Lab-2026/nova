@@ -5,7 +5,7 @@ import './eligibleCourses.css';
 const termName = (term) => `${term.season.charAt(0).toUpperCase()}${term.season.slice(1)} ${term.academicYear}`;
 const slotTypes = ['lecture', 'tutorial', 'lab'];
 
-export default function EligibleCoursesPanel({ token }) {
+export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
  const [terms, setTerms] = useState([]), [termId, setTermId] = useState(''), [studentId, setStudentId] = useState('');
  const [result, setResult] = useState(null), [selectedOfferingId, setSelectedOfferingId] = useState('');
  const [slotResult, setSlotResult] = useState(null), [loadingTerms, setLoadingTerms] = useState(true), [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export default function EligibleCoursesPanel({ token }) {
    .catch((e) => { if (!cancelled) setSlotError(e.message || 'Course slots could not be loaded. Please try again.'); })
    .finally(() => { if (!cancelled) setLoadingSlots(false); });
   return () => { cancelled = true; };
- }, [token, result, selectedOfferingId, studentId, termId]);
+ }, [token, result, selectedOfferingId, studentId, termId, refreshKey]);
 
  async function submit(event) {
   event.preventDefault();
