@@ -1,3 +1,4 @@
+import PendingWorkDashboard from './PendingWorkDashboard.jsx';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../api/apiClient.js';
 
@@ -87,6 +88,7 @@ function CoordinatorDashboard({ token }) {
         <span className="role-badge">Coordinator</span>
       </div>
       {notice && <div className={`notice ${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
+      <PendingWorkDashboard token={token} />
       <div className="advising-grid">
         <article className="advising-panel">
           <p className="requirement-label">Requirements 11, 12, 13</p>

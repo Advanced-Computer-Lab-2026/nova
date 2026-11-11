@@ -106,3 +106,17 @@ Nova Scheduling Team`,
     `,
   });
 }
+
+
+export async function sendProbationWarningEmail({ fullName, email }) {
+  const senderEmail = configureSendGrid();
+  const safeName = escapeHtml(fullName);
+  const warning = 'You have remained on academic probation for two consecutive semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university. Please contact your academic advisor to discuss your academic plan.';
+  await sgMail.send({
+    to: email,
+    from: senderEmail,
+    subject: 'Academic probation warning',
+    text: `Hello ${fullName},\n\n${warning}\n\nRegards,\nNova Scheduling Team`,
+    html: `<main style="max-width:560px;margin:0 auto;padding:32px;font-family:Arial,sans-serif;color:#1f2937;line-height:1.6"><h1 style="color:#0f766e">Academic probation warning</h1><p>Hello ${safeName},</p><p>${warning}</p><p>Regards,<br>Nova Scheduling Team</p></main>`
+  });
+}

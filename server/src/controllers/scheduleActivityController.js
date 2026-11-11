@@ -1,0 +1,92 @@
+import mongoose from 'mongoose';
+import Role from '../data/enums/role.enum.js';
+import ScheduleActivity from '../models/ScheduleActivity.js';
+import StudentSchedule from '../models/StudentSchedule.js';
+import User from '../models/User.js';
+
+async function getAdvisingScheduleForStaff(req, res) {
+  if (![Role.ADVISOR, Role.COORDINATOR].includes(req.user.role)) {
+    res.status(403).json({ message: 'Advisor or Coordinator access is required.' });
+    return null;
+  }
+  if (!mongoose.isValidObjectId(req.params.scheduleId)) {
+    res.status(400).json({ message: 'A valid schedule ID is required.' });
+    return null;
+  }
+  const schedule = await StudentSchedule.findById(req.params.scheduleId).populate({
+    path: 'student',
+    select: 'fullName role student.studentId student.assignedAdvisor'
+  });
+  if (!schedule || schedule.student?.role !== Role.ADVISING_STUDENT) {
+    res.status(404).json({ message: 'Advising schedule was not found.' });
+    return null;
+  }
+  if (req.user.role === Role.ADVISOR && String(schedule.student.student?.assignedAdvisor) !== String(req.user._id)) {
+    res.status(403).json({ message: 'Advisors may process only schedules for their assigned students.' });
+    return null;
+  }
+  return schedule;
+}
+
+export async function processAdvisingSchedule(req, res, next) {
+  try {
+    const schedule = await getAdvisingScheduleForStaff(req, res);
+    if (!schedule) return;
+    if (schedule.status === 'processed') return res.status(409).json({ message: 'This schedule is already processed.' });
+    schedule.status = 'processed';
+    schedule.processedAt = new Date();
+    schedule.reopeningReason = undefined;
+    await schedule.save();
+    return res.json({ message: 'Advising schedule processed.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+  } catch (error) { return next(error); }
+}
+
+export async function reopenAdvisingSchedule(req, res, next) {
+  try {
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    if (!reason) return res.status(400).json({ message: 'A reason is required to reopen a schedule.' });
+    if (reason.length > 1000) return res.status(400).json({ message: 'The reopening reason must be 1,000 characters or fewer.' });
+    const schedule = await getAdvisingScheduleForStaff(req, res);
+    if (!schedule) return;
+    if (schedule.status !== 'processed') return res.status(409).json({ message: 'Only a processed schedule can be reopened.' });
+    schedule.status = 'draft';
+    schedule.processedAt = undefined;
+    schedule.reopeningReason = reason;
+    await schedule.save();
+    return res.json({ message: 'Advising schedule reopened.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+  } catch (error) { return next(error); }
+}
+
+export async function listScheduleActivity(req, res, next) {
+  try {
+    if (![Role.COORDINATOR, Role.ADMINISTRATOR].includes(req.user.role)) return res.status(403).json({ message: 'Coordinator or Administrator access is required.' });
+    let studentIds;
+    if (req.query.studentId) {
+      const student = await User.findOne({ role: Role.ADVISING_STUDENT, 'student.studentId': String(req.query.studentId).trim() }).select('_id');
+      if (!student) return res.status(404).json({ message: 'Advising student was not found.' });
+      studentIds = [student._id];
+    } else {
+      studentIds = await User.find({ role: Role.ADVISING_STUDENT }).distinct('_id');
+    }
+    const filter = { student: { $in: studentIds } };
+    if (req.query.cursor) {
+      let cursor;
+      try { cursor = JSON.parse(Buffer.from(String(req.query.cursor), 'base64url').toString('utf8')); }
+      catch { return res.status(400).json({ message: 'Invalid activity-history cursor.' }); }
+      const occurredAt = new Date(cursor.occurredAt);
+      if (!mongoose.isValidObjectId(cursor.id) || Number.isNaN(occurredAt.getTime())) return res.status(400).json({ message: 'Invalid activity-history cursor.' });
+      filter.$or = [{ occurredAt: { $lt: occurredAt } }, { occurredAt, _id: { $lt: cursor.id } }];
+    }
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(250, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 100));
+    const [activities, total] = await Promise.all([
+      ScheduleActivity.find(filter).sort({ occurredAt: -1, _id: -1 }).skip(req.query.cursor ? 0 : (page - 1) * pageSize).limit(pageSize).lean(),
+      ScheduleActivity.countDocuments(filter)
+    ]);
+    const last = activities.at(-1);
+    const nextCursor = activities.length === pageSize && last
+      ? Buffer.from(JSON.stringify({ occurredAt: last.occurredAt, id: String(last._id) })).toString('base64url')
+      : null;
+    return res.json({ activities, page, pageSize, total, hasMore: req.query.cursor ? activities.length === pageSize : page * pageSize < total, nextCursor });
+  } catch (error) { return next(error); }
+}

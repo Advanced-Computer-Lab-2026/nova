@@ -3,6 +3,7 @@ import Role from '../data/enums/role.enum.js';
 import AdvisorAssignment from '../models/AdvisorAssignment.js';
 import User from '../models/User.js';
 import { sendAdvisorAddedEmail, sendAdvisorRemovedEmail } from '../services/SendGridService.js';
+import { notifyAssignedAdvisor } from '../services/notificationService.js';
 
 function getAdvisorEmail(body) {
   return typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -235,6 +236,9 @@ export async function assignAdvisorToStudent(req, res, next) {
         }
       };
     });
+
+    try { await notifyAssignedAdvisor({ studentId: assignmentResult.student.id, event: 'advisor_assigned' }); }
+    catch (notificationError) { console.error('Advisor assignment notification failed:', notificationError.message); }
 
     return res.status(200).json({
       message: assignmentResult.reassigned

@@ -6,6 +6,7 @@ import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { handleError, httpError } from '../services/scheduleTemplateService.js';
 import { releaseReservedSlots, reserveOfferingSlot } from '../services/scheduleCapacityService.js';
+import { notifyStudentEvent } from '../services/notificationService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -136,6 +137,12 @@ export async function assignStudentToTemplate(req, res, next) {
         { session }
       );
     });
+
+    try {
+      await notifyStudentEvent({ studentId: student._id, event: 'schedule_processed', relatedEntity: { model: 'StudentSchedule', id: schedule._id } });
+    } catch (notificationError) {
+      console.error('Schedule assignment notification failed:', notificationError.message);
+    }
 
     return res.status(200).json({
       message: `${student.fullName} is now in group ${schedule.groupNumber}.`,

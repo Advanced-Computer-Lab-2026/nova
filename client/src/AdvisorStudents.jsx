@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import StudentPreferencesView from './StudentPreferencesView.jsx';
 import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
+import AdvisingOverview from './pages/advisingOverview/AdvisingOverview.jsx';
 
 const EMPTY_FILTERS = { advisor: '', major: '', advisingReason: '', workflowStatus: '', pendingRequestType: '' };
 
@@ -86,6 +87,8 @@ function AdvisorStudents({ token, request }) {
           <dt>Last update</dt><dd>{formatDate(selected.lastUpdatedAt)}</dd>
           <dt>Account status</dt><dd>{selected.isActive ? 'Active' : 'Inactive'}</dd>
         </dl>
+        <h2 className="subsection-title">Advising overview</h2>
+        <AdvisingOverview token={token} studentId={selected.id} />
         <h2 className="subsection-title">Scheduling preferences</h2>
         <StudentPreferencesView studentId={selected.id} token={token} request={request} />
         <h2 className="subsection-title">Academic history</h2>

@@ -1,4 +1,4 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Shared authenticated request helper. JSON and FormData bodies use the same
 // token handling; the browser supplies the multipart boundary for FormData.

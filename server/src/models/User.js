@@ -37,6 +37,14 @@ const userSchema = new Schema(
       sentAt: Date,
       attempts: { type: Number, default: 0 }
     },
+    calendarConnections: {
+      google: {
+        encryptedTokens: { type: String, select: false },
+        connectedAt: Date,
+        lastSyncedAt: Date,
+        calendarId: { type: String, default: 'primary' }
+      }
+    },
     student: {
       studentId: { type: String, trim: true },
       major: { type: String, trim: true },

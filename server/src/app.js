@@ -11,6 +11,8 @@ import courseOfferingPublicationRoutes from './routes/courseOfferingPublicationR
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
 import studentDirectoryRoutes from './routes/studentDirectoryRoutes.js';
 import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
+import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
+import exitExamRoutes from './routes/exitExamRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
@@ -18,19 +20,34 @@ import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
 import academicTermRoutes from './routes/academicTermRoutes.js';
 import courseOfferingViewRoutes from './routes/courseOfferingViewRoutes.js';
 import selfServiceRoutes from './routes/selfServiceRoutes.js';
+import scheduleActivityRoutes from './routes/scheduleActivityRoutes.js';
+import { requestContext } from './services/requestContext.js';
+import academicStandingRoutes from './routes/academicStandingRoutes.js';
+import calendarRoutes from './routes/calendarRoutes.js';
+import slotChangeRequestRoutes from './routes/slotChangeRequestRoutes.js';
 import eligibleCourseRoutes from './routes/eligibleCourseRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import { getPendingWork } from './controllers/pendingWorkController.js';
+import requireAuthenticated from './middleware/requireAuthenticated.js';
+import requireCoordinator from './middleware/requireCoordinator.js';
 
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(requestContext);
 
 // Routes
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/users', userAccountRoutes);
 app.use('/api', scheduleRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/calendar', calendarRoutes);
+app.use('/api/academic-standing', academicStandingRoutes);
+app.use('/api/schedule-activity', scheduleActivityRoutes);
+app.get('/api/coordinator/pending-work', requireAuthenticated, requireCoordinator, getPendingWork);
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
@@ -40,18 +57,21 @@ app.use('/api/course-offerings', courseOfferingViewRoutes);
 app.use('/api/advising-students', advisingStudentRoutes);
 app.use('/api/students', studentDirectoryRoutes);
 app.use('/api/academic-history', academicHistoryRoutes);
+app.use('/api/advising-overview', advisingOverviewRoutes);
+app.use('/api/exit-exam-requests', exitExamRoutes);
 app.use('/api/advisor', advisorRoutes);
 app.use('/api/scheduling-preferences', schedulingPreferenceRoutes);
 app.use('/api/academic-terms', academicTermRoutes);
+app.use('/api/slot-change-requests', slotChangeRequestRoutes);
 app.use('/api', selfServiceRoutes);
 app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({
+  res.status(err.statusCode || 500).json({
     status: 'error',
-    message: 'Internal Server Error'
+    message: err.statusCode ? err.message : 'Internal Server Error'
   });
 });
 
