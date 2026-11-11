@@ -11,6 +11,24 @@ export const slotTimes = (slot) => `${slot.day} ${slot.startTime}–${slot.endTi
 export const slotLabel = (slot) =>
   `Group ${slot.groupNumber} · ${slotTimes(slot)} · Room ${slot.room} · ${slot.remainingCapacity} seats left`;
 
+// The sessions of one type and group (e.g. lecture group 1), earliest first. A group can meet more than once a week.
+export const groupSessions = (slots, type, groupNumber) =>
+  slots.filter((slot) => slot.type === type && String(slot.groupNumber) === String(groupNumber));
+
+// The groups of one type, in the order they first appear: [{ groupNumber, sessions: [slot, ...] }].
+export function slotGroups(slots, type) {
+  const numbers = [...new Set(slots.filter((slot) => slot.type === type).map((slot) => String(slot.groupNumber)))];
+  return numbers.map((groupNumber) => ({ groupNumber, sessions: groupSessions(slots, type, groupNumber) }));
+}
+
+// One option for a group, e.g. "Group 1 · Saturday 08:15–09:45 and Saturday 10:00–11:30 · Room H8 · 12 seats left".
+// The seats are the fewest left in any of its sessions, because a student takes all of them.
+export function groupLabel({ groupNumber, sessions }) {
+  const rooms = [...new Set(sessions.map((slot) => slot.room))].join(', ');
+  const seats = Math.min(...sessions.map((slot) => slot.remainingCapacity));
+  return `Group ${groupNumber} · ${sessions.map(slotTimes).join(' and ')} · Room ${rooms} · ${seats} seats left`;
+}
+
 export const overlaps = (a, b) => a.day === b.day && a.startTime < b.endTime && b.startTime < a.endTime;
 
 // Pairs of chosen slots that are on the same day at overlapping times.

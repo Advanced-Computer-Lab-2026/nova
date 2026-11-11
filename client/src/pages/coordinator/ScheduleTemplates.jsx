@@ -11,7 +11,9 @@ import {
   MAJORS,
   overlaps,
   scrollToElement,
-  slotLabel,
+  groupLabel,
+  groupSessions,
+  slotGroups,
   slotTimes,
   SLOT_TYPES,
   TYPE_LABELS
@@ -20,10 +22,11 @@ import './scheduleTemplates.css';
 
 const emptyForm = (termId = '') => ({ termId, major: '', semester: '1', groupNumber: '' });
 
-// For every chosen course, the slot picked for each type: { [offeringId]: { lecture: slotId, ... } }.
+// For every chosen course, the group picked for each type: { [offeringId]: { lecture: '1', tutorial: '2', ... } }.
+// A group can meet more than once a week; picking it takes all of its sessions (see groupSessions).
 const picksFromTemplate = (template) =>
   Object.fromEntries(
-    template.courses.map((course) => [course.offeringId, Object.fromEntries(course.slots.map((s) => [s.type, s.id]))])
+    template.courses.map((course) => [course.offeringId, Object.fromEntries(course.slots.map((s) => [s.type, s.groupNumber]))])
   );
 
 // Problems of each chosen course, shown under that course: { [offeringId]: ['…', …] }.
@@ -32,7 +35,7 @@ function courseProblems(chosenCourses) {
   const add = (id, text) => { (problems[id] ??= []).push(text); };
 
   chosenCourses.forEach(({ offering, slots }) => {
-    if (!slots.length) add(offering.id, `Pick at least one slot for ${offering.courseCode}.`);
+    if (!slots.length) add(offering.id, `Pick at least one group for ${offering.courseCode}.`);
   });
 
   const chosen = chosenCourses.flatMap(({ offering, slots }) => slots.map((slot) => ({ offering, slot })));
@@ -42,7 +45,7 @@ function courseProblems(chosenCourses) {
       const aName = `${TYPE_LABELS[a.slot.type]} (${slotTimes(a.slot)})`;
       const bName = `${TYPE_LABELS[b.slot.type]} (${slotTimes(b.slot)})`;
       if (a.offering.id === b.offering.id) {
-        add(a.offering.id, `${aName} and ${b.slot.type} overlap. Pick another ${b.slot.type} slot.`);
+        add(a.offering.id, `${aName} and ${b.slot.type} overlap. Pick another ${b.slot.type} group.`);
       } else {
         add(a.offering.id, `${aName} clashes with ${b.offering.courseCode} ${b.slot.type}.`);
         add(b.offering.id, `${bName} clashes with ${a.offering.courseCode} ${a.slot.type}.`);
@@ -62,7 +65,7 @@ function disabledReason({ isLocked, form, chosenCourses, problems }) {
   if (!Number.isInteger(semester) || semester < 1) return 'Enter a semester of 1 or more.';
   if (!chosenCourses.length) return 'Select at least one course.';
   const missing = chosenCourses.filter(({ slots }) => !slots.length).map(({ offering }) => offering.courseCode);
-  if (missing.length) return `Pick a slot for every selected course (${missing.join(', ')}).`;
+  if (missing.length) return `Pick a group for every selected course (${missing.join(', ')}).`;
   if (Object.keys(problems).length) return 'Fix the time clashes marked in the course list.';
   return '';
 }
@@ -195,18 +198,18 @@ function ScheduleTemplates({ session }) {
         delete next[offering.id];
         return next;
       }
-      // Start with the first slot of every type; the coordinator can change or clear them.
+      // Start with the first group of every type; the coordinator can change or clear them.
       next[offering.id] = Object.fromEntries(
-        SLOT_TYPES.map((type) => [type, offering.slots.find((s) => s.type === type)?.id]).filter(([, id]) => id)
+        SLOT_TYPES.map((type) => [type, slotGroups(offering.slots, type)[0]?.groupNumber]).filter(([, group]) => group)
       );
       return next;
     });
   }
 
-  function pickSlot(offeringId, type, slotId) {
+  function pickGroup(offeringId, type, groupNumber) {
     setPicks((current) => {
       const course = { ...current[offeringId] };
-      if (slotId) course[type] = slotId; else delete course[type];
+      if (groupNumber) course[type] = groupNumber; else delete course[type];
       return { ...current, [offeringId]: course };
     });
   }
@@ -217,7 +220,7 @@ function ScheduleTemplates({ session }) {
         .filter((offering) => picks[offering.id])
         .map((offering) => ({
           offering,
-          slots: Object.values(picks[offering.id]).map((id) => offering.slots.find((s) => s.id === id)).filter(Boolean)
+          slots: Object.entries(picks[offering.id]).flatMap(([type, group]) => groupSessions(offering.slots, type, group))
         })),
     [offerings, picks]
   );
@@ -425,12 +428,12 @@ function ScheduleTemplates({ session }) {
                         {TYPE_LABELS[type]}
                         <select
                           value={picked[type] ?? ''}
-                          onChange={(event) => pickSlot(offering.id, type, event.target.value)}
+                          onChange={(event) => pickGroup(offering.id, type, event.target.value)}
                           aria-invalid={Boolean(courseIssues)}
                           aria-describedby={courseIssues ? issuesId : undefined}
                         >
                           <option value="">None</option>
-                          {offering.slots.filter((s) => s.type === type).map((slot) => <option key={slot.id} value={slot.id}>{slotLabel(slot)}</option>)}
+                          {slotGroups(offering.slots, type).map((group) => <option key={group.groupNumber} value={group.groupNumber}>{groupLabel(group)}</option>)}
                         </select>
                       </label>
                     ))}
