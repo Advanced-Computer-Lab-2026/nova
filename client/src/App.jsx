@@ -20,6 +20,8 @@ import UserAccounts from './pages/admin/UserAccounts.jsx';
 import StudentWallet from './pages/advising/StudentWallet.jsx';
 import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
+import ScheduleActivityHistory from './pages/advising/ScheduleActivityHistory.jsx';
+import CalendarSettings from './pages/advising/CalendarSettings.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
 import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
@@ -99,8 +101,9 @@ function App() {
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
-    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
     if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student Schedule' : 'My Schedule' });
+    if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
@@ -443,6 +446,8 @@ function App() {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
+        {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
         {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
         {['advisor', 'coordinator'].includes(session?.user?.role) && activeSection === 'slot-changes' && <StaffSlotChangeRequests session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}

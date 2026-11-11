@@ -6,7 +6,7 @@ export async function createNotification({ recipient, title, message, type, rela
   if (!recipient || !title || !message || !type) return null;
   if (dedupeKey) {
     try {
-      return await Notification.findOneAndUpdate({ dedupeKey }, { $setOnInsert: { recipient, title, message, type, relatedEntity, dedupeKey } }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+      return await Notification.findOneAndUpdate({ dedupeKey }, { $setOnInsert: { recipient, title, message, type, relatedEntity, dedupeKey } }, { upsert: true, new: true, setDefaultsOnInsert: true });
     } catch (error) {
       if (error.code === 11000) return Notification.findOne({ dedupeKey });
       throw error;
@@ -59,4 +59,25 @@ export async function notifyAssignedAdvisor({ studentId, event, relatedEntity })
 export async function notifyCoordinators({ title, message, type, relatedEntity }) {
   const coordinators = await User.find({ role: Role.COORDINATOR, isActive: true }).select('_id');
   return Promise.all(coordinators.map(coordinator => createNotification({ recipient: coordinator._id, title, message, type, relatedEntity })));
+}
+
+const coordinatorEventCopy = {
+  graduation_plan_submitted: ['Graduation plan needs review', 'A student submitted a graduation plan for your decision.'],
+  exit_exam_pending: ['Exit-exam request needs review', 'An exit-exam request is awaiting your decision.'],
+  mandatory_course_removal_pending: ['Mandatory-course removal needs review', 'A request to remove a mandatory course is awaiting your decision.'],
+  extra_hours_pending: ['Extra-hours request needs review', 'An extra-hours request is awaiting your decision.'],
+  financial_reversal_pending: ['Financial reversal needs review', 'A financial-reversal request is awaiting your decision.']
+};
+
+export async function notifyCoordinatorEvent({ studentId, event, relatedEntity, details }) {
+  const copy = coordinatorEventCopy[event];
+  if (!copy) return [];
+  const student = await User.findById(studentId).select('fullName');
+  if (!student) return [];
+  return notifyCoordinators({
+    title: copy[0],
+    message: `${student.fullName}: ${details || copy[1]}`,
+    type: event,
+    relatedEntity
+  });
 }

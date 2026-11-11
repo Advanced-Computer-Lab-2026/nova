@@ -7,7 +7,7 @@ import { sendProbationWarningEmail } from '../services/SendGridService.js';
 
 async function deliverProbationWarning(student, secondTermRecord) {
   if (secondTermRecord.warningSentAt) return false;
-  const claimed = await AcademicStandingRecord.findOneAndUpdate({ _id: secondTermRecord._id, warningSentAt: null, $or: [{ warningClaimedAt: null }, { warningClaimedAt: { $lt: new Date(Date.now() - 5 * 60_000) } }] }, { $set: { warningClaimedAt: new Date() } }, { returnDocument: 'after' });
+  const claimed = await AcademicStandingRecord.findOneAndUpdate({ _id: secondTermRecord._id, warningSentAt: null, $or: [{ warningClaimedAt: null }, { warningClaimedAt: { $lt: new Date(Date.now() - 5 * 60_000) } }] }, { $set: { warningClaimedAt: new Date() } }, { new: true });
   if (!claimed) return false;
   try {
     await sendProbationWarningEmail({ fullName: student.fullName, email: student.email });
@@ -34,7 +34,7 @@ export async function recordAcademicStanding(req, res, next) {
     const record = await AcademicStandingRecord.findOneAndUpdate(
       { student: student._id, term: term._id },
       { $set: { standing: standing.trim().toLowerCase() } },
-      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     let warningSent = false;
     if (record.standing === 'probation') {

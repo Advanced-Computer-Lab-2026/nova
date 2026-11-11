@@ -65,45 +65,58 @@ async function sendAdvisorMembershipEmail({ fullName, email, action }) {
   });
 }
 
-export async function sendPasswordResetEmail({ fullName, email, otp }) {
-  const senderEmail = configureSendGrid();
-  const safeName = escapeHtml(fullName);
-  const safeOtp = escapeHtml(String(otp));
-  await sgMail.send({
-    to: email,
-    from: senderEmail,
-    subject: 'Your Nova password reset code',
-    text: `Hello ${fullName},\n\nYour Nova password reset code is ${otp}. It expires in 10 minutes and can be used only once. If you did not request this, you can ignore this email.\n\nRegards,\nNova Scheduling Team`,
-    html: `
-      <main style="max-width: 560px; margin: 0 auto; padding: 32px; font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;">
-        <h1 style="margin: 0 0 20px; color: #0f766e; font-size: 24px;">Nova Scheduling</h1>
-        <p>Hello ${safeName},</p>
-        <p>Use this one-time code to reset your password:</p>
-        <p style="font-size: 28px; font-weight: 700; letter-spacing: 6px;">${safeOtp}</p>
-        <p>This code expires in 10 minutes and can be used only once. If you did not request it, you can ignore this email.</p>
-        <p style="margin-top: 28px;">Regards,<br>Nova Scheduling Team</p>
-      </main>
-    `
-  });
-}
-
-export async function sendProbationWarningEmail({ fullName, email }) {
-  const senderEmail = configureSendGrid();
-  const safeName = escapeHtml(fullName);
-  const message = 'You have remained on academic probation for two consecutive semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university. Please contact your academic advisor to discuss your academic plan.';
-  await sgMail.send({
-    to: email,
-    from: senderEmail,
-    subject: 'Important: academic standing notice',
-    text: `Hello ${fullName},\n\n${message}\n\nRegards,\nNova Scheduling Team`,
-    html: `<main style="max-width: 560px; margin: 0 auto; padding: 32px; font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;"><h1 style="margin: 0 0 20px; color: #3156d8; font-size: 24px;">Nova Scheduling</h1><p>Hello ${safeName},</p><p>${message}</p><p style="margin-top: 28px;">Regards,<br>Nova Scheduling Team</p></main>`
-  });
-}
-
 export function sendAdvisorAddedEmail(advisor) {
   return sendAdvisorMembershipEmail({ ...advisor, action: "added" });
 }
 
 export function sendAdvisorRemovedEmail(advisor) {
   return sendAdvisorMembershipEmail({ ...advisor, action: "removed" });
+}
+
+export async function sendPasswordResetEmail({ fullName, email, otp }) {
+  const senderEmail = configureSendGrid();
+  const safeName = escapeHtml(fullName);
+  const safeOtp = escapeHtml(String(otp));
+
+  await sgMail.send({
+    to: email,
+    from: senderEmail,
+    subject: "Reset your Nova password",
+    text: `Hello ${fullName},
+
+Your password reset code is: ${otp}
+
+This code expires in 10 minutes. Do not share it with anyone.
+If you did not request a password reset, you can ignore this email.
+
+Regards,
+Nova Scheduling Team`,
+    html: `
+      <main style="max-width: 560px; margin: 0 auto; padding: 32px; font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;">
+        <h1 style="color: #0f766e;">Reset your password</h1>
+        <p>Hello ${safeName},</p>
+        <p>Your password reset code is:</p>
+        <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">
+          ${safeOtp}
+        </p>
+        <p>This code expires in 10 minutes. Do not share it with anyone.</p>
+        <p>If you did not request a password reset, you can ignore this email.</p>
+        <p>Regards,<br>Nova Scheduling Team</p>
+      </main>
+    `,
+  });
+}
+
+
+export async function sendProbationWarningEmail({ fullName, email }) {
+  const senderEmail = configureSendGrid();
+  const safeName = escapeHtml(fullName);
+  const warning = 'You have remained on academic probation for two consecutive semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university. Please contact your academic advisor to discuss your academic plan.';
+  await sgMail.send({
+    to: email,
+    from: senderEmail,
+    subject: 'Academic probation warning',
+    text: `Hello ${fullName},\n\n${warning}\n\nRegards,\nNova Scheduling Team`,
+    html: `<main style="max-width:560px;margin:0 auto;padding:32px;font-family:Arial,sans-serif;color:#1f2937;line-height:1.6"><h1 style="color:#0f766e">Academic probation warning</h1><p>Hello ${safeName},</p><p>${warning}</p><p>Regards,<br>Nova Scheduling Team</p></main>`
+  });
 }

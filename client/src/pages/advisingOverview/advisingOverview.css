@@ -1,5 +1,6 @@
-/* Advising overview (req 59): reasons, a schedule-status stepper, then two facts, inside one
-   summary box with a thin terracotta accent; "Show details" collapsed below.
+/* Advising overview (req 59): reasons, a schedule-status stepper, then the facts row (allowed
+   hours, bachelor project, exit exam) inside one summary box with a thin terracotta accent.
+   The details open in dialogs from the cobalt links in the boxes.
    Font comes from the NOVA shell (Inter on :root). Sizes and weights are steps of the existing
    NOVA type scale: labels 10px / 700 uppercase (#606d77, the table-header style),
    values 21px / 740 (h2 step), reasons 16px / 650, lines 14px muted. 8px spacing rhythm.
@@ -54,38 +55,58 @@
 .step-line { justify-content: center; color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.4; }
 
 /* ---- Two facts: identical columns, divider above ---- */
-.overview-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding-top: 16px; border-top: 1px solid var(--nova-border, #dedbd3); }
+.overview-facts { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding-top: 16px; border-top: 1px solid var(--nova-border, #dedbd3); }
 .overview-fact { display: flex; min-width: 0; flex-direction: column; padding: 0 16px 0 0; }
 .overview-fact + .overview-fact { padding: 0 0 0 16px; border-left: 1px solid var(--nova-border, #dedbd3); }
 .overview-fact dd { display: flex; min-width: 0; flex-direction: column; gap: 4px; margin: 0; }
 .overview-value { overflow: hidden; color: var(--nova-ink, #18212b); font-size: 21px; font-weight: 740; line-height: 1.3; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
 .overview-line { color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.45; }
 
-/* ---- Show details (unchanged) ---- */
-.overview-details { margin-top: 8px; }
-.overview-details > summary,
-.overview-missing > summary { width: fit-content; color: var(--nova-cobalt, #3156d8); font-size: 14px; font-weight: 650; cursor: pointer; }
-.overview-details-body { display: grid; gap: 16px; margin-top: 8px; padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; background: var(--nova-surface, #fffefa); }
-.overview-details-body h5 { margin: 0 0 4px; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.overview-details-body p { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; }
-.overview-missing { margin-top: 8px; }
+/* ALLOWED HOURS: the cobalt line ("Reduced from 30 h ⓘ") opens the popover "How the allowed
+   hours are calculated", shown just under the line. */
+.overview-fact.has-popover { position: relative; }
+.hours-link svg { flex: none; }
 
-/* Missing courses grouped by status. Every group uses the same two columns (label | codes)
-   and the codes sit in equal-width cells (wide enough for the longest code, e.g. CHEMp102),
-   so they line up in the same columns across all groups and wrapped rows start under the
-   first code. No separators here: the grid spacing separates the codes. */
-.missing-groups { display: grid; gap: 16px; margin-top: 16px; }
-.missing-group { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: start; gap: 8px 16px; }
+.hours-popover { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: 340px; max-width: calc(100cqw - 34px); padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); box-shadow: 0 12px 32px rgba(24, 33, 43, .16); }
+.hours-popover[hidden] { display: none; }
+.hours-popover:focus { outline: none; }
+.hours-popover:focus-visible { outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 2px; }
+.hours-popover .hours-pop-title { margin: 0 0 8px; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.hours-pop-text { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
 
-/* Same size, weight and colour as the other uppercase labels; its line height equals one code
-   row so it lines up with the first row of codes. */
+.hours-table { width: 100%; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; font-size: 13px; }
+.hours-table th,
+.hours-table td { padding: 6px 12px; border-bottom: 1px solid var(--nova-border, #dedbd3); line-height: 1.45; text-align: left; }
+.hours-table tbody tr:last-child td { border-bottom: 0; }
+.hours-table th { color: #606d77; background: var(--nova-soft, #f1efe8); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.hours-table td { font-weight: 500; }
+/* This student's row: bold, with the words "← this student (semester N)". */
+.hours-table tr.is-current td { font-weight: 750; }
+.hours-marker { font-weight: 650; }
+
+/* Explanatory text at the top of a dialog (the hours calculation, the bachelor-project rule). */
+.overview-dialog-text { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; }
+
+/* The missing courses inside the dialog: the grouped list, then "Close" at the bottom right. */
+.overview-courses-dialog { display: grid; gap: 16px; }
+.overview-courses-dialog .missing-groups { margin-top: 0; }
+
+/* Missing courses grouped by status: the label, then the codes side by side on the same row.
+   Kept compact: a narrow label column and 8px between groups. */
+.missing-groups { display: grid; gap: 8px; margin-top: 16px; }
+.missing-group { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+
+/* Same size, weight and colour as the other uppercase labels; its line height equals one line
+   of codes so it lines up with the first line. */
 .missing-label { margin: 0; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 21px; text-transform: uppercase; }
 
-/* One code per line in a single column, so every code starts at the same position; tabular
-   numbers (as in NOVA tables) make the digits line up down the column. */
-.missing-codes { display: grid; grid-template-columns: max-content; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--nova-ink, #18212b); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 21px; }
-.missing-codes li { min-width: 0; }
+/* Codes side by side; they wrap onto the next line when there is no room. */
+.missing-codes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin: 0; padding: 0; list-style: none; color: var(--nova-ink, #18212b); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 21px; }
+.missing-codes li { position: relative; min-width: 0; }
 
+/* A short dash drawn in the middle of the 24px gap before each code, except the first code of
+   a line (marked "is-line-start" by the component). Drawn, not typed, so screen readers skip it. */
+.missing-codes li:not(.is-line-start)::before { position: absolute; top: 50%; left: -16px; width: 8px; height: 1px; content: ''; background: var(--nova-muted, #65717d); }
 
 /* A course code: plain regular text; shows a tooltip with the full name on hover, keyboard
    focus and tap (cursor: help on hover). */
@@ -124,9 +145,80 @@
   .step-line { justify-content: flex-start; }
   .missing-group { grid-template-columns: 1fr; }
 
-  .overview-facts { grid-template-columns: 1fr; row-gap: 16px; }
+  .overview-facts { grid-auto-flow: row; grid-template-columns: 1fr; row-gap: 16px; }
   .overview-fact, .overview-fact + .overview-fact { padding: 0; border-left: 0; }
   .overview-fact + .overview-fact { padding-top: 16px; border-top: 1px solid var(--nova-border, #dedbd3); }
   .course-tip { left: 0; transform: none; text-align: left; }
   .overview-error .secondary-button { width: 100%; }
+}
+
+/* ---- Exit exam (req 108): the third box of the facts row (same structure as the others) ---- */
+
+/* The cobalt links in the facts row ("15 courses missing →", "View request →",
+   "Request exit exam →"): cobalt = interactive in the team guide, with a visible focus ring. */
+.exit-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; border: 0; color: var(--nova-cobalt, #3156d8); background: transparent; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.exit-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Inside a box the link is only as wide as its text (not the whole box). */
+.overview-fact dd .exit-link { align-self: flex-start; }
+.exit-link:focus-visible { border-radius: 4px; outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 2px; }
+
+/* The "sent" toast: bottom-right, disappears by itself after a few seconds. */
+.exit-toast { position: fixed; z-index: 60; right: 24px; bottom: 24px; max-width: min(100% - 48px, 360px); padding: 12px 16px; border: 1px solid #c9d4c1; border-left: 3px solid var(--nova-sage, #829779); border-radius: 8px; color: #405a39; background: #f1f5ed; box-shadow: 0 8px 24px rgba(24, 33, 43, .12); font-size: 14px; font-weight: 650; }
+@media (max-width: 600px) { .exit-toast { right: 16px; left: 16px; bottom: 16px; max-width: none; } }
+
+/* ---- The dialog (native <dialog>; the browser keeps focus inside and handles Esc) ---- */
+.exit-dialog { width: min(100% - 32px, 640px); max-height: calc(100vh - 48px); padding: 24px; overflow: auto; border: 1px solid var(--nova-border, #dedbd3); border-radius: 10px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); box-shadow: 0 18px 50px rgba(24, 33, 43, .2); }
+.exit-dialog.is-compact { width: fit-content; min-width: min(100% - 32px, 360px); max-width: min(100% - 32px, 560px); padding: 16px; }
+.exit-dialog.is-compact .exit-dialog-header { margin-bottom: 8px; }
+.exit-dialog.is-compact .exit-actions { padding-top: 0; }
+.exit-dialog::backdrop { background: rgba(24, 33, 43, .45); }
+.exit-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.exit-dialog-title { margin: 0; color: var(--nova-ink, #18212b); font-size: 21px; font-weight: 740; line-height: 1.3; letter-spacing: -.02em; }
+.exit-dialog-close { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; padding: 0; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); font-size: 22px; line-height: 1; cursor: pointer; }
+.exit-dialog-close:hover:not(:disabled) { border-color: var(--nova-ink, #18212b); }
+
+/* ---- The form: labels in one column on the left, fields on the right, equal spacing ---- */
+.exit-form { display: grid; gap: 16px; }
+.exit-form-error { margin: 0; }
+.exit-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 8px 16px; }
+.exit-row-label { padding-top: 2px; color: #39434d; font-size: 14px; font-weight: 650; line-height: 1.5; }
+.exit-readonly { color: var(--nova-ink, #18212b); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.exit-radios { display: grid; gap: 8px; }
+.exit-radio { display: flex; align-items: center; gap: 8px; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; cursor: pointer; }
+.exit-radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--nova-cobalt, #3156d8); }
+.exit-row textarea { display: block; width: 100%; min-height: 120px; padding: 8px 12px; border: 1px solid #c9c7c0; border-radius: 6px; color: var(--nova-ink, #18212b); background: #fff; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+.exit-row textarea:focus { border-color: var(--nova-cobalt, #3156d8); outline: none; box-shadow: 0 0 0 3px rgba(49, 86, 216, .12); }
+.exit-row textarea[aria-invalid="true"] { border-color: var(--nova-danger, #a83f36); }
+.exit-count { margin: 4px 0 0; color: var(--nova-muted, #65717d); font-size: 13px; text-align: right; }
+/* A real error (the form cannot be sent), so the guide's danger colour is right here. */
+.exit-error { margin: 4px 0 0; color: var(--nova-danger, #a83f36); font-size: 13px; font-weight: 600; }
+
+/* Cancel and Submit: same height and size, one row, aligned right, Submit on the right. */
+.exit-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
+.exit-actions .primary-button,
+.exit-actions .secondary-button { width: auto; min-width: 144px; height: 42px; min-height: 42px; margin: 0; padding: 0 16px; font-size: 13px; }
+
+/* Mobile: the dialog takes the full width, labels go above their fields, buttons full width. */
+@media (max-width: 600px) {
+  .exit-dialog { width: 100%; max-width: 100%; max-height: 100%; margin: auto 0 0; border-radius: 10px 10px 0 0; }
+  .exit-row { grid-template-columns: 1fr; gap: 8px; }
+  .exit-actions { flex-direction: column-reverse; }
+  .exit-actions .primary-button, .exit-actions .secondary-button { width: 100%; }
+}
+
+
+/* The read-only "Exit-exam request" view: a two-column table like a timetable. One border
+   around it, a line between rows, a line between the columns, and a shaded label column.
+   Every label uses one font and position, every value uses one font and position; fonts are
+   set here so no global style can change one row. */
+.exit-details-table { width: 100%; border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; border-collapse: separate; border-spacing: 0; overflow: hidden; background: var(--nova-surface, #fffefa); }
+.exit-details-table th,
+.exit-details-table td { padding: 10px 12px; border-bottom: 1px solid var(--nova-border, #dedbd3); font-family: inherit; font-size: 14px; line-height: 1.5; text-align: left; vertical-align: top; }
+.exit-details-table tr:last-child th,
+.exit-details-table tr:last-child td { border-bottom: 0; }
+.exit-details-table th { width: 128px; border-right: 1px solid var(--nova-border, #dedbd3); color: #39434d; background: var(--nova-soft, #f1efe8); font-weight: 650; }
+.exit-details-table td { color: var(--nova-ink, #18212b); font-weight: 500; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 600px) {
+  .exit-details-table th { width: 104px; }
 }

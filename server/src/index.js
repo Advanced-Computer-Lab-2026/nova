@@ -15,6 +15,7 @@ async function startServer() {
       console.log(` Server running on port ${PORT}`);
       console.log(` Health check available at http://localhost:${PORT}/api/health`);
     });
+
     let reminderRunActive = false;
     const runReminders = async () => {
       if (reminderRunActive || mongoose.connection.readyState !== 1) return;

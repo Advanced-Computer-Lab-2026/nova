@@ -14,3 +14,4 @@ export { default as SlotChangeRequest } from './SlotChangeRequest.js';
 export { default as StudentSchedule } from './StudentSchedule.js';
 export { default as User } from './User.js';
 export { default as WalletTransaction } from './WalletTransaction.js';
+export { default as RevokedToken } from './RevokedToken.js';

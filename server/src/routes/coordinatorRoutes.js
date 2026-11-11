@@ -1,4 +1,5 @@
 import express from 'express';
+import { getPendingWork } from '../controllers/pendingWorkController.js';
 import {
   addAdvisor,
   assignAdvisorToStudent,
@@ -11,6 +12,7 @@ import requireCoordinator from '../middleware/requireCoordinator.js';
 const router = express.Router();
 
 router.use(requireAuthenticated, requireCoordinator);
+router.get('/pending-work', getPendingWork);
 router.get('/advisors/lookup', lookupAdvisor);
 router.post('/advisors', addAdvisor);
 router.delete('/advisors', removeAdvisor);

@@ -150,11 +150,7 @@ export async function assignStudentToTemplate(req, res, next) {
     });
 
     try {
-      await notifyStudentEvent({
-        studentId: student._id,
-        event: 'schedule_processed',
-        relatedEntity: { model: 'StudentSchedule', id: schedule._id }
-      });
+      await notifyStudentEvent({ studentId: student._id, event: 'schedule_processed', relatedEntity: { model: 'StudentSchedule', id: schedule._id } });
     } catch (notificationError) {
       console.error('Schedule assignment notification failed:', notificationError.message);
     }

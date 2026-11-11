@@ -74,22 +74,19 @@ export async function listScheduleActivity(req, res, next) {
       try { cursor = JSON.parse(Buffer.from(String(req.query.cursor), 'base64url').toString('utf8')); }
       catch { return res.status(400).json({ message: 'Invalid activity-history cursor.' }); }
       const occurredAt = new Date(cursor.occurredAt);
-      if (!mongoose.isValidObjectId(cursor.id) || Number.isNaN(occurredAt.getTime())) {
-        return res.status(400).json({ message: 'Invalid activity-history cursor.' });
-      }
-      filter.$or = [
-        { occurredAt: { $lt: occurredAt } },
-        { occurredAt, _id: { $lt: cursor.id } }
-      ];
+      if (!mongoose.isValidObjectId(cursor.id) || Number.isNaN(occurredAt.getTime())) return res.status(400).json({ message: 'Invalid activity-history cursor.' });
+      filter.$or = [{ occurredAt: { $lt: occurredAt } }, { occurredAt, _id: { $lt: cursor.id } }];
     }
-    const pageSize = 100;
-    const rows = await ScheduleActivity.find(filter).sort({ occurredAt: -1, _id: -1 }).limit(pageSize + 1).lean();
-    const hasMore = rows.length > pageSize;
-    const activities = rows.slice(0, pageSize);
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const pageSize = Math.min(250, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 100));
+    const [activities, total] = await Promise.all([
+      ScheduleActivity.find(filter).sort({ occurredAt: -1, _id: -1 }).skip(req.query.cursor ? 0 : (page - 1) * pageSize).limit(pageSize).lean(),
+      ScheduleActivity.countDocuments(filter)
+    ]);
     const last = activities.at(-1);
-    const nextCursor = hasMore && last
+    const nextCursor = activities.length === pageSize && last
       ? Buffer.from(JSON.stringify({ occurredAt: last.occurredAt, id: String(last._id) })).toString('base64url')
       : null;
-    return res.json({ activities, limit: pageSize, hasMore, nextCursor });
+    return res.json({ activities, page, pageSize, total, hasMore: req.query.cursor ? activities.length === pageSize : page * pageSize < total, nextCursor });
   } catch (error) { return next(error); }
 }

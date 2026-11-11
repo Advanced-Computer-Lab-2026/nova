@@ -26,7 +26,6 @@ export function buildMandatoryCourseCandidates(records, removedCourseIds = new S
     }
   }
 
-  // A completed course is no longer an outstanding mandatory candidate.
   for (const courseId of completedCourseIds) candidates.delete(courseId);
-  return [...candidates.values()];
+  return [...candidates.values()].sort((a, b) => String(a.course.code).localeCompare(String(b.course.code)));
 }

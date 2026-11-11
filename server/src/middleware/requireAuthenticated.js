@@ -1,7 +1,8 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import blacklistedTokens from '../data/blacklistedTokens.js';
 import { setCurrentActor } from '../services/requestContext.js';
+import RevokedToken from '../models/RevokedToken.js';
+import { hashAuthToken } from '../services/tokenRevocation.js';
 
 export default async function requireAuthenticated(req, res, next) {
   try {
@@ -14,11 +15,6 @@ export default async function requireAuthenticated(req, res, next) {
     }
 
     const token = authorization.substring(7);
-    if (blacklistedTokens.has(token)) {
-  return res.status(401).json({
-    message: 'Invalid or expired authentication token.'
-  });
-}
 
     if (!process.env.JWT_SECRET) {
       return res.status(500).json({
@@ -30,6 +26,11 @@ export default async function requireAuthenticated(req, res, next) {
       token,
       process.env.JWT_SECRET
     );
+
+    const revoked = await RevokedToken.exists({ tokenHash: hashAuthToken(token) });
+    if (revoked) {
+      return res.status(401).json({ message: 'This session has been logged out. Please sign in again.' });
+    }
 
     const user = await User.findById(decoded.userId);
 
@@ -46,6 +47,7 @@ export default async function requireAuthenticated(req, res, next) {
     }
 
     req.user = user;
+    req.authTokenExpiresAt = new Date(decoded.exp * 1000);
     setCurrentActor(user);
 
     next();
