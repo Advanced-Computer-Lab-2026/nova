@@ -4,12 +4,11 @@ import CourseOffering from '../models/CourseOffering.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { buildScheduleView } from '../services/scheduleViewService.js';
+import { releaseReservedSlots } from '../services/scheduleCapacityService.js';
 
 const editableStatuses = ['draft', 'ready_for_student_review'];
 
 // Req 78: remove exactly one slot from an editable advising schedule.
-// Draft and review-ready schedules do not contribute to assignedStudentCount;
-// only processed schedules reserve capacity in the existing assignment flow.
 export async function removeStudentScheduleSlot(req, res, next) {
   const session = await mongoose.startSession();
   let refreshedSchedule;
@@ -51,6 +50,12 @@ export async function removeStudentScheduleSlot(req, res, next) {
         error.status = 409;
         throw error;
       }
+      const reservedMatches = (scheduledCourse.reservedSlots ?? []).filter((id) => String(id) === slotId).length;
+      if (reservedMatches !== 1) {
+        const error = new Error('This slot capacity record needs reconciliation before it can be removed.');
+        error.status = 409;
+        throw error;
+      }
 
       const offering = await CourseOffering.findById(scheduledCourse.offering).session(session);
       const slot = offering?.slots.id(slotId);
@@ -68,7 +73,10 @@ export async function removeStudentScheduleSlot(req, res, next) {
           status: { $in: editableStatuses },
           courses: { $elemMatch: { course: courseId, offering: scheduledCourse.offering, slots: slotId } }
         },
-        { $pull: { 'courses.$[course].slots': new mongoose.Types.ObjectId(slotId) } },
+        { $pull: {
+          'courses.$[course].slots': new mongoose.Types.ObjectId(slotId),
+          'courses.$[course].reservedSlots': new mongoose.Types.ObjectId(slotId)
+        } },
         {
           arrayFilters: [{ 'course.course': courseId, 'course.offering': scheduledCourse.offering }],
           session
@@ -79,6 +87,7 @@ export async function removeStudentScheduleSlot(req, res, next) {
         error.status = 409;
         throw error;
       }
+      await releaseReservedSlots({ offeringId: scheduledCourse.offering, slotIds: [slotId], session });
 
       const updatedSchedule = await StudentSchedule.findById(scheduleId).session(session).populate([
         { path: 'term', select: 'academicYear season' },

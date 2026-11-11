@@ -23,6 +23,24 @@ export const removeStudentScheduleCourse = (token, studentId, scheduleId, course
     { method: 'DELETE', token }
   );
 
+// Req 76: view slot options for a course already in an advising student's draft.
+export const getDraftCourseSlotOptions = (token, studentId, scheduleId, courseId) =>
+  get(`/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slot-options`, token);
+
+// Req 76: assign slots to an existing course in an advising student's draft.
+export const assignDraftCourseSlots = (token, studentId, scheduleId, courseId, slotIds) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slots`,
+    { method: 'POST', body: { slotIds }, token }
+  );
+
+// Req 77: replace one already assigned lecture, tutorial or lab slot.
+export const changeStudentScheduleSlot = (token, studentId, scheduleId, courseId, slotId, replacementSlotId) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slots/${encodeURIComponent(slotId)}`,
+    { method: 'PUT', body: { replacementSlotId }, token }
+  );
+
 // Req 32: the logged-in student's registered courses and credit hours.
 export const getMyRegisteredCourses = (token) => get('/schedules/me/courses', token);
 

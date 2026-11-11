@@ -15,7 +15,7 @@ export async function createNotification({ recipient, title, message, type, rela
   return Notification.create({ recipient, title, message, type, relatedEntity });
 }
 
-const studentEventCopy = {
+export const studentEventCopy = {
   normal_student: {
     group_swap_open: ['A group swap request is available', 'A student has opened a schedule swap that may match your schedule.'],
     group_swap_completed: ['Schedule swap completed', 'Your group-based schedule swap has been completed.'],

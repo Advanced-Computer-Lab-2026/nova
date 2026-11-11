@@ -23,6 +23,7 @@ import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 import ScheduleActivityHistory from './pages/advising/ScheduleActivityHistory.jsx';
 import CalendarSettings from './pages/advising/CalendarSettings.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
+import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 
@@ -71,10 +72,30 @@ function App() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [studentId, setStudentId] = useState('');
   const [candidates, setCandidates] = useState(null);
   const [dashboardError, setDashboardError] = useState('');
+  const [candidateBusy, setCandidateBusy] = useState(false);
+  const [calendarStatus, setCalendarStatus] = useState(null);
+  const [calendarBusy, setCalendarBusy] = useState(false);
+  const [calendarMessage, setCalendarMessage] = useState('');
+  const [calendarError, setCalendarError] = useState('');
+  const [pendingWork, setPendingWork] = useState(null);
+  const [pendingSearch, setPendingSearch] = useState('');
+  const [pendingType, setPendingType] = useState('');
+  const [pendingRequestType, setPendingRequestType] = useState('');
+  const [pendingAdvisor, setPendingAdvisor] = useState('');
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
+  const [activities, setActivities] = useState([]);
+  const [activityStudentId, setActivityStudentId] = useState('');
+  const [activityCursor, setActivityCursor] = useState(null);
+  const [activityHasMore, setActivityHasMore] = useState(false);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState('');
+
   const [status, setStatus] = useState({ ok: false, state: 'checking', message: 'Checking connection' });
 
   const sessionRole = session?.user?.role;
@@ -156,14 +177,49 @@ function App() {
     setActiveSection('dashboard');
     setProfile(session.user);
     setNotifications([]);
+    setProfileLoading(true);
+    setDashboardError('');
     Promise.all([request('/me', session.token), request('/notifications', session.token)])
       .then(([profileResult, notificationResult]) => {
         setProfile(profileResult.profile);
         setNotifications(notificationResult.notifications || []);
       })
-      .catch(fetchError => setDashboardError(fetchError.message));
-    setDashboardError('');
+      .catch(fetchError => setDashboardError(fetchError.message))
+      .finally(() => setProfileLoading(false));
   }, [session]);
+
+  useEffect(() => {
+    if (!session?.token || !['normal_student', 'advising_student'].includes(session.user.role)) return;
+    const callbackStatus = new URLSearchParams(window.location.search).get('calendar');
+    if (callbackStatus) {
+      setCalendarMessage(callbackStatus === 'connected' ? 'Google Calendar connected. Sync your processed schedule when you are ready.' : 'Google Calendar could not be connected. Please try again.');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    request('/calendar/status', session.token).then(setCalendarStatus).catch(fetchError => setCalendarError(fetchError.message));
+  }, [session?.token]);
+
+  useEffect(() => {
+    if (!session?.token || session.user.role !== 'coordinator') return;
+    setPendingLoading(true);
+    const params = new URLSearchParams();
+    if (pendingSearch.trim()) params.set('search', pendingSearch.trim());
+    if (pendingType) params.set('studentType', pendingType);
+    if (pendingRequestType) params.set('requestType', pendingRequestType);
+    if (pendingAdvisor) params.set('advisor', pendingAdvisor);
+    request(`/coordinator/pending-work${params.size ? `?${params}` : ''}`, session.token)
+      .then(result => { setPendingWork(result); setPendingError(''); })
+      .catch(fetchError => setPendingError(fetchError.message))
+      .finally(() => setPendingLoading(false));
+  }, [session?.token, session?.user?.role, pendingSearch, pendingType, pendingRequestType, pendingAdvisor]);
+
+  useEffect(() => {
+    if (!session?.token || !['coordinator', 'administrator'].includes(session.user.role)) return;
+    setActivityLoading(true);
+    request('/schedule-activity', session.token)
+      .then(result => { setActivities(result.activities); setActivityCursor(result.nextCursor); setActivityHasMore(result.hasMore); setActivityError(''); })
+      .catch(fetchError => setActivityError(fetchError.message))
+      .finally(() => setActivityLoading(false));
+  }, [session?.token, session?.user?.role]);
 
   function moveTo(next) {
     setView(next);
@@ -224,14 +280,62 @@ function App() {
   async function loadCandidates(event) {
     event.preventDefault();
     setDashboardError('');
-    setCandidates(null);
+    setCandidateBusy(true);
     try {
       const result = await request(`/advising-students/${encodeURIComponent(studentId.trim())}/mandatory-course-candidates`, session.token);
       setCandidates(result);
     } catch (fetchError) {
       setDashboardError(fetchError.message);
+    } finally {
+      setCandidateBusy(false);
     }
   }
+
+  async function startCalendarConnect() {
+    setCalendarBusy(true); setCalendarError('');
+    try {
+      const result = await post('/calendar/google/connect', {}, session.token);
+      window.location.assign(result.authorizationUrl);
+    } catch (fetchError) { setCalendarError(fetchError.message); setCalendarBusy(false); }
+  }
+
+  async function syncCalendar() {
+    setCalendarBusy(true); setCalendarError(''); setCalendarMessage('');
+    try {
+      const result = await post('/calendar/sync', {}, session.token);
+      setCalendarMessage(`${result.message} ${result.synchronizedEvents} recurring events updated.`);
+      const status = await request('/calendar/status', session.token);
+      setCalendarStatus(status);
+    } catch (fetchError) { setCalendarError(fetchError.message); }
+    finally { setCalendarBusy(false); }
+  }
+
+  async function disconnectCalendar() {
+    setCalendarBusy(true); setCalendarError('');
+    try {
+      const result = await request('/calendar/google', session.token, { method: 'DELETE' });
+      setCalendarMessage(result.message);
+      setCalendarStatus(current => ({ ...current, connected: false, lastSyncedAt: null }));
+    } catch (fetchError) { setCalendarError(fetchError.message); }
+    finally { setCalendarBusy(false); }
+  }
+
+  async function loadScheduleActivity(event, cursor = null) {
+    event?.preventDefault();
+    setActivityLoading(true); setActivityError('');
+    try {
+      const params = new URLSearchParams();
+      if (activityStudentId.trim()) params.set('studentId', activityStudentId.trim());
+      if (cursor) params.set('cursor', cursor);
+      const query = params.size ? `?${params}` : '';
+      const result = await request(`/schedule-activity${query}`, session.token);
+      setActivities(current => cursor ? [...current, ...result.activities] : result.activities);
+      setActivityCursor(result.nextCursor);
+      setActivityHasMore(result.hasMore);
+    } catch (fetchError) { setActivityError(fetchError.message); }
+    finally { setActivityLoading(false); }
+  }
+
 
   return (
     <div className={`app-shell nova-theme ${session ? 'is-authenticated' : 'is-public'} ${session && sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
@@ -270,12 +374,21 @@ function App() {
         {status.state === 'restored' && <div className="connection-restored" role="status">Connection restored. You can continue.</div>}
 
         {session && activeSection === 'dashboard' ? (
-          <WorkspaceDashboard
-            session={session} profile={profile} notifications={notifications} dashboardError={dashboardError}
-            onMarkRead={markNotificationRead} navigation={navigation}
-            onNavigate={setActiveSection} onOpenSchedule={() => setActiveSection('schedule')}
-            studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={loadCandidates}
-          />
+          <>
+            <WorkspaceDashboard
+              session={session} profile={profile} notifications={notifications} dashboardError={dashboardError}
+              onMarkRead={markNotificationRead} navigation={navigation}
+              onNavigate={setActiveSection} onOpenSchedule={() => setActiveSection('schedule')}
+              studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={loadCandidates}
+              candidateBusy={candidateBusy}
+            />
+            <MemberOnePanels
+              session={session}
+              calendar={{ status: calendarStatus, busy: calendarBusy, message: calendarMessage, error: calendarError, onConnect: startCalendarConnect, onSync: syncCalendar, onDisconnect: disconnectCalendar }}
+              pending={{ data: pendingWork, search: pendingSearch, setSearch: setPendingSearch, studentType: pendingType, setStudentType: setPendingType, requestType: pendingRequestType, setRequestType: setPendingRequestType, advisor: pendingAdvisor, setAdvisor: setPendingAdvisor, loading: pendingLoading, error: pendingError }}
+              activity={{ activities, studentId: activityStudentId, setStudentId: setActivityStudentId, cursor: activityCursor, hasMore: activityHasMore, loading: activityLoading, error: activityError, onLoad: loadScheduleActivity }}
+            />
+          </>
         ) : !session ? (
           <section className="auth-card" style={{ margin: '0 auto 1.5rem' }}>
             <div className="brand-mark" aria-hidden="true">N</div>

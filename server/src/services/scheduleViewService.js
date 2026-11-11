@@ -206,8 +206,9 @@ export function buildScheduleView(schedule, student) {
 
 // Req 31 visibility rules for a student looking at their own schedule:
 // - a processed schedule is always visible;
-// - an advising student also sees a completed draft once it is marked Ready for Student Review;
-// - incomplete drafts stay hidden.
+// - an advising student sees a schedule once it is marked Ready for Student Review.
+// A later staff edit may make the schedule incomplete; it stays visible so the student
+// can see the current schedule and its validation issues.
 export function isVisibleToStudent(student, schedule, issues) {
   if (schedule.status === ScheduleStatus.PROCESSED) {
     return true;
@@ -215,7 +216,6 @@ export function isVisibleToStudent(student, schedule, issues) {
 
   return (
     student.role === Role.ADVISING_STUDENT &&
-    schedule.status === ScheduleStatus.READY_FOR_STUDENT_REVIEW &&
-    issues.length === 0
+    schedule.status === ScheduleStatus.READY_FOR_STUDENT_REVIEW
   );
 }

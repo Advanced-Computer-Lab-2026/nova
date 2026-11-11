@@ -16,11 +16,18 @@ const staffRoles = [
   Role.ADMINISTRATOR
 ];
 
+export function emailMatchesRole(email, role) {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (studentRoles.includes(role)) return normalizedEmail.endsWith('@student.guc.edu.eg');
+  if (staffRoles.includes(role)) return normalizedEmail.endsWith('@guc.edu.eg');
+  return false;
+}
+
 export async function login(req, res) {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return res.status(400).json({
         message: 'Email and password are required.'
       });
@@ -44,19 +51,7 @@ export async function login(req, res) {
     }
 
     // Validate that the email domain matches the user's role.
-    const isStudent = studentRoles.includes(user.role);
-    const isStaff = staffRoles.includes(user.role);
-
-    const validStudentEmail =
-      normalizedEmail.endsWith('@student.guc.edu.eg');
-
-    const validStaffEmail =
-      normalizedEmail.endsWith('@guc.edu.eg');
-
-    if (
-      (isStudent && !validStudentEmail) ||
-      (isStaff && !validStaffEmail)
-    ) {
+    if (!emailMatchesRole(normalizedEmail, user.role)) {
       return res.status(401).json({
         message: 'Invalid email or password.'
       });

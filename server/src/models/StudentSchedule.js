@@ -12,7 +12,10 @@ const scheduledCourseSchema = new Schema(
   {
     course: { type: Schema.Types.ObjectId, ref: 'Course', required: true },
     offering: { type: Schema.Types.ObjectId, ref: 'CourseOffering', required: true },
-    slots: [{ type: Schema.Types.ObjectId }]
+    slots: [{ type: Schema.Types.ObjectId }],
+    // Recorded capacity reservations for assigned slots. Reconciliation backfills
+    // existing assignments so removals release capacity exactly once.
+    reservedSlots: [{ type: Schema.Types.ObjectId }]
   },
   { _id: false }
 );

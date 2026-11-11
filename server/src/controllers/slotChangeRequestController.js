@@ -12,6 +12,7 @@ import SlotChangeRequest, {
   slotChangeStatusValues
 } from '../models/SlotChangeRequest.js';
 import User from '../models/User.js';
+import { notifyAssignedAdvisor } from '../services/notificationService.js';
 import {
   buildScheduleView,
   findCurrentSchedule,
@@ -235,6 +236,15 @@ export async function createSlotChangeRequest(req, res, next) {
     });
 
     await request.populate('course', 'code name');
+    try {
+      await notifyAssignedAdvisor({
+        studentId: req.user._id,
+        event: 'slot_change_submitted',
+        relatedEntity: { model: 'SlotChangeRequest', id: request._id }
+      });
+    } catch (notificationError) {
+      console.error('Advisor slot-change notification failed:', notificationError.message);
+    }
 
     return res.status(201).json({
       message: 'Your slot-change request was submitted.',
@@ -278,6 +288,15 @@ export async function withdrawMySlotChangeRequest(req, res, next) {
       .populate('response.respondedBy', 'fullName role');
 
     if (withdrawn) {
+      try {
+        await notifyAssignedAdvisor({
+          studentId: req.user._id,
+          event: 'slot_change_withdrawn',
+          relatedEntity: { model: 'SlotChangeRequest', id: withdrawn._id }
+        });
+      } catch (notificationError) {
+        console.error('Advisor slot-change withdrawal notification failed:', notificationError.message);
+      }
       return res.status(200).json({
         message: 'Your request was withdrawn.',
         request: myRequestView(withdrawn)

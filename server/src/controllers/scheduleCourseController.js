@@ -5,6 +5,7 @@ import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { buildAcademicHistory, findAcademicRecords } from '../services/academicHistoryService.js';
 import { buildScheduleView } from '../services/scheduleViewService.js';
+import { releaseReservedSlots } from '../services/scheduleCapacityService.js';
 
 function conflict(message) {
   const error = new Error(message);
@@ -18,9 +19,7 @@ function notFound(message) {
   return error;
 }
 
-// Req 72: remove one non-mandatory course from an advising student's draft.
-// Draft assignments do not reserve capacity in this project; capacity is counted
-// for processed schedules, so removing a draft course must not decrement it.
+// Req 72: remove one non-mandatory course and release its recorded slot capacity.
 export async function removeStudentScheduleCourse(req, res, next) {
   const { studentId, scheduleId, courseId } = req.params;
   if (![scheduleId, courseId].every(mongoose.isValidObjectId)) {
@@ -66,6 +65,12 @@ export async function removeStudentScheduleCourse(req, res, next) {
       if (new Set(slotIds).size !== slotIds.length) {
         throw conflict('This course contains duplicate slot assignments. No changes were saved.');
       }
+      const reservedSlotIds = (scheduledCourse.reservedSlots ?? []).map(String);
+      if (new Set(reservedSlotIds).size !== reservedSlotIds.length
+        || reservedSlotIds.length !== slotIds.length
+        || reservedSlotIds.some((id) => !slotIds.includes(id))) {
+        throw conflict('This course capacity record needs reconciliation before it can be removed.');
+      }
 
       let offering = null;
       if (slotIds.length) {
@@ -77,7 +82,7 @@ export async function removeStudentScheduleCourse(req, res, next) {
       }
 
       // Pulling the course is conditional, so retries or concurrent removals cannot
-      // remove it twice. This draft has not reserved capacity to release.
+      // remove it twice. The transaction releases only its recorded reservations below.
       const removed = await StudentSchedule.updateOne(
         {
           _id: scheduleId,
@@ -91,6 +96,7 @@ export async function removeStudentScheduleCourse(req, res, next) {
       if (removed.modifiedCount !== 1) {
         throw conflict('This course is no longer assigned to the selected schedule. Refresh and try again.');
       }
+      await releaseReservedSlots({ offeringId: scheduledCourse.offering, slotIds: reservedSlotIds, session });
 
       const updatedSchedule = await StudentSchedule.findById(scheduleId).session(session).populate([
         { path: 'term', select: 'academicYear season' },

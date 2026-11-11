@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import Role from '../data/enums/role.enum.js';
 import AcademicRecord from '../models/AcademicRecord.js';
 import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
 import { advisingStudentQuery } from '../services/advisingStudentLookup.js';
@@ -45,8 +46,11 @@ export async function getMandatoryCourseCandidates(req, res, next) {
     const query = advisingStudentQuery(String(req.params.id ?? '').trim());
     if (!query) return res.status(400).json({ message: 'Use the student account ID or advising student ID.' });
 
-    const student = await User.findOne(query).select('_id fullName email role').lean();
+    const student = await User.findOne(query).select('_id fullName email role student.assignedAdvisor').lean();
     if (!student) return res.status(404).json({ message: 'Advising student not found.' });
+    if (req.user.role === Role.ADVISOR && String(student.student?.assignedAdvisor || '') !== String(getAuthenticatedUserId(req.user))) {
+      return res.status(403).json({ message: 'Advisors may view mandatory-course candidates for their assigned students only.' });
+    }
 
     const [records, approvedRemovals] = await Promise.all([
       AcademicRecord.find({ student: student._id })

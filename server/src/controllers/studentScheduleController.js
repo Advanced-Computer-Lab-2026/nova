@@ -5,6 +5,7 @@ import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { handleError, httpError, majorKey } from '../services/scheduleTemplateService.js';
+import { releaseReservedSlots, reserveOfferingSlot } from '../services/scheduleCapacityService.js';
 import { notifyStudentEvent } from '../services/notificationService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -59,35 +60,6 @@ export async function listAssignableStudents(req, res, next) {
   }
 }
 
-// delta = +1 takes a seat, -1 gives one back. Runs inside the caller's transaction,
-// so if any slot is full the whole assignment (including earlier seats) is rolled back.
-async function adjustSeats(entries, delta, session) {
-  for (const { offering, slots } of entries) {
-    for (const slotId of slots) {
-      const filter =
-        delta > 0
-          ? { _id: offering, isPublished: true, 'slots._id': slotId }
-          : { _id: offering, slots: { $elemMatch: { _id: slotId, assignedStudentCount: { $gt: 0 } } } };
-
-      const updated = await CourseOffering.findOneAndUpdate(
-        filter,
-        { $inc: { 'slots.$.assignedStudentCount': delta } },
-        { returnDocument: 'after', session }
-      );
-
-      if (!updated) {
-        if (delta > 0) throw httpError(409, 'A course in this group is no longer published, or a slot was removed.');
-        continue; // old slot no longer exists: nothing to give back
-      }
-
-      const slot = updated.slots.id(slotId);
-      if (delta > 0 && slot.assignedStudentCount > slot.maximumCapacity) {
-        throw httpError(409, `No seats left in the ${slot.type} slot of group ${slot.groupNumber}.`);
-      }
-    }
-  }
-}
-
 // Req 30: assign or reassign a normal student to a standard group (template)
 export async function assignStudentToTemplate(req, res, next) {
   const session = await mongoose.startSession();
@@ -123,17 +95,33 @@ export async function assignStudentToTemplate(req, res, next) {
       if (existing && String(existing.sourceTemplate) === String(template._id)) {
         throw httpError(409, 'Student is already in this group.');
       }
-      if (existing) await adjustSeats(existing.courses, -1, session);
+      if (existing) {
+        for (const entry of existing.courses) {
+          const assigned = entry.slots.map(String);
+          const reserved = (entry.reservedSlots ?? []).map(String);
+          if (new Set(assigned).size !== assigned.length || new Set(reserved).size !== reserved.length
+            || assigned.length !== reserved.length || assigned.some((id) => !reserved.includes(id))) {
+            throw httpError(409, 'The existing schedule capacity record needs reconciliation before reassignment.');
+          }
+          await releaseReservedSlots({ offeringId: entry.offering, slotIds: reserved, session });
+        }
+      }
 
-      await adjustSeats(
-        template.courses.map((c) => ({ offering: c.offering, slots: c.selectedSlots })),
-        1,
-        session
-      );
-
-      const offerings = await CourseOffering.find({ _id: { $in: template.courses.map((c) => c.offering) } })
-        .select('course')
-        .session(session);
+      const offerings = await CourseOffering.find({ _id: { $in: template.courses.map((c) => c.offering) } }).session(session);
+      const offeringById = new Map(offerings.map((offering) => [String(offering._id), offering]));
+      for (const templateCourse of template.courses) {
+        const offering = offeringById.get(String(templateCourse.offering));
+        if (!offering || !offering.isPublished || String(offering.term) !== String(template.term)) {
+          throw httpError(409, 'A course in this group is no longer published for the selected term.');
+        }
+        const ids = templateCourse.selectedSlots.map(String);
+        if (new Set(ids).size !== ids.length) throw httpError(409, 'A group contains duplicate slot assignments.');
+        for (const slotId of ids) {
+          const slot = offering.slots.id(slotId);
+          if (!slot) throw httpError(409, 'A course slot in this group no longer exists.');
+          await reserveOfferingSlot({ offeringId: offering._id, termId: template.term, slot, session });
+        }
+      }
 
       schedule = await StudentSchedule.findOneAndUpdate(
         { student: student._id, term: template.term },
@@ -143,9 +131,10 @@ export async function assignStudentToTemplate(req, res, next) {
           status: 'processed',
           processedAt: new Date(),
           courses: template.courses.map((c) => ({
-            course: offerings.find((o) => o.id === String(c.offering)).course,
+            course: offeringById.get(String(c.offering)).course,
             offering: c.offering,
-            slots: c.selectedSlots
+            slots: c.selectedSlots,
+            reservedSlots: c.selectedSlots
           }))
         },
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, session }
