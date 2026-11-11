@@ -67,7 +67,7 @@ function timePart(value) {
   if (match[3]) hour = (hour % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
   return `${String(hour).padStart(2, '0')}:${match[2]}`;
 }
-function buildEvent(schedule, term, course, offering, slot) {
+export function buildCalendarEvent(schedule, term, course, offering, slot) {
   const dayMap = { sunday: 0, sun: 0, su: 0, s: 0, monday: 1, mon: 1, mo: 1, m: 1, tuesday: 2, tue: 2, tu: 2, t: 2, wednesday: 3, wed: 3, we: 3, w: 3, thursday: 4, thu: 4, thur: 4, th: 4, tth: 4, r: 4, friday: 5, fri: 5, fr: 5, f: 5, saturday: 6, sat: 6, sa: 6 };
   const targetDay = dayMap[String(slot.day).toLowerCase().trim()];
   if (targetDay === undefined) return null;
@@ -118,7 +118,7 @@ export async function syncProcessedSchedule(req, res, next) {
       for (const slotId of assigned.slots || []) {
         const slot = offering.slots.find(candidate => String(candidate._id) === String(slotId));
         if (!slot) continue;
-        const event = buildEvent(schedule, schedule.term, course, offering, slot);
+        const event = buildCalendarEvent(schedule, schedule.term, course, offering, slot);
         if (!event) continue;
         const slotKey = `${scheduleId}:${String(slot._id)}`;
         retained.add(slotKey);

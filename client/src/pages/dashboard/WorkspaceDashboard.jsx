@@ -10,12 +10,13 @@ const ROLE_LABELS = {
   administrator: 'Administration workspace'
 };
 
-function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates }) {
+function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates, candidateBusy }) {
   const { user, token } = session;
   const isStudent = ['normal_student', 'advising_student'].includes(user.role);
   const [schedule, setSchedule] = useState(null);
   const [scheduleMessage, setScheduleMessage] = useState('');
   const [scheduleLoading, setScheduleLoading] = useState(isStudent);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
 
   useEffect(() => {
     if (!isStudent) return undefined;
@@ -84,9 +85,11 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
             </section>
 
             <section className="dashboard-notifications">
-              <header><p className="eyebrow">Inbox</p><h2>Notifications <span>{unreadCount}</span></h2></header>
+              <header><div><p className="eyebrow">Inbox</p><h2>Notifications <span>{unreadCount}</span></h2></div>
+                {notifications.length > 3 && <button type="button" className="text-button" aria-expanded={showAllNotifications} aria-controls="dashboard-notification-list" onClick={() => setShowAllNotifications(value => !value)}>{showAllNotifications ? 'Show recent' : `View all ${notifications.length}`}</button>}
+              </header>
               {dashboardError && <p className="notice error" role="alert">{dashboardError}</p>}
-              {notifications.length ? <ul>{notifications.slice(0, 3).map((item) => <li key={item._id} className={item.isRead ? 'is-read' : ''}>
+              {notifications.length ? <ul id="dashboard-notification-list">{(showAllNotifications ? notifications : notifications.slice(0, 3)).map((item) => <li key={item._id} className={item.isRead ? 'is-read' : ''}>
                 <div><strong>{item.title}</strong><p>{item.message}</p></div>
                 {!item.isRead && <button type="button" aria-label={`Mark ${item.title} as read`} onClick={() => onMarkRead(item._id)}>Mark read</button>}
               </li>)}</ul> : <p className="dashboard-notification-empty">No new updates. You’re all caught up.</p>}
@@ -97,8 +100,9 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
           <div><p className="eyebrow">Advising support</p><h2>Mandatory course candidates</h2><p>Review failed and unattended courses for an advising student.</p></div>
           <form className="lookup-form" onSubmit={onLoadCandidates}>
             <input aria-label="Advising student account ID" value={studentId} onChange={(event) => setStudentId(event.target.value)} placeholder="Student account ID" required />
-            <button className="primary-button" type="submit">View courses</button>
+            <button className="primary-button" type="submit" disabled={candidateBusy}>{candidateBusy ? 'Looking up…' : 'View courses'}</button>
           </form>
+          {candidateBusy && <p className="inline-progress" role="status">Checking academic records and approved removals…</p>}
           {candidates && <div className="candidate-results">
             <p><strong>{candidates.student.fullName}</strong> · {candidates.student.email}</p>
             {candidates.candidates.length ? <ul className="candidate-list">{candidates.candidates.map((item) => <li key={item.course._id}>
@@ -107,10 +111,18 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
             </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
           </div>}
         </section>}
-        <details className="account-details-disclosure">
+        <details className="account-details-disclosure" open>
           <summary>Account details</summary>
           <dl>
+            {profile?.fullName && <div><dt>Full name</dt><dd>{profile.fullName}</dd></div>}
             {profile?.email && <div><dt>GUC email</dt><dd><a href={`mailto:${profile.email}`}>{profile.email}</a></dd></div>}
+            {profile?.role && <div><dt>Role</dt><dd>{profile.role.replaceAll('_', ' ')}</dd></div>}
+            {profile?.studentType && <div><dt>Student type</dt><dd>{profile.studentType}</dd></div>}
+            {profile?.studentId && <div><dt>Student ID</dt><dd>{profile.studentId}</dd></div>}
+            {profile?.major && <div><dt>Major</dt><dd>{profile.major}</dd></div>}
+            {profile?.currentSemester && <div><dt>Current semester</dt><dd>{profile.currentSemester}</dd></div>}
+            {profile?.academicStanding && <div><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></div>}
+            {profile?.scheduleStatus && <div><dt>Schedule status</dt><dd>{profile.scheduleStatus}</dd></div>}
             {profile?.assignedAdvisor && <div><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></div>}
           </dl>
         </details>

@@ -74,6 +74,27 @@ npm run dev
 
 The frontend will be available at the local URL shown by Vite in the terminal. The backend runs on port `5000` by default.
 
+### Google Calendar and advising notifications
+
+To enable calendar connection, configure these server environment variables:
+
+```env
+GOOGLE_CLIENT_ID=<Google OAuth client ID>
+GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
+GOOGLE_REDIRECT_URI=http://localhost:5000/api/calendar/google/callback
+CALENDAR_TOKEN_ENCRYPTION_KEY=<base64-encoded 32-byte key>
+CLIENT_URL=http://localhost:5173
+UNIVERSITY_TIMEZONE=Africa/Cairo
+```
+
+Register the redirect URI in the Google OAuth client and enable the Google Calendar API. The app requests the calendar events scope only. Generate the encryption key with `openssl rand -base64 32`; keep it private and stable so stored refresh tokens remain readable. Users connect from their account’s Calendar sync section. NOVA synchronizes the latest processed schedule and uses the teaching dates stored on its academic term.
+
+The backend creates advising deadline notifications seven, three, and one day before the deadline by default. Override those intervals with `ADVISING_REMINDER_DAYS`, for example `14,7,2,1`. The job checks every 30 minutes and de-duplicates each reminder for each schedule and recipient.
+
+An administrator can record semester standing with `POST /api/academic-standing` using `{ "studentId": "64-12345", "termId": "<academic-term-id>", "standing": "probation" }`. When the recorded term and the immediately preceding academic term both show probation, NOVA sends the student a warning email through the configured SendGrid account (`SENDGRID_API_KEY` and `SENDER_EMAIL`). This endpoint expects official per-semester standings; it does not infer probation from GPA or course grades.
+
+Coordinators can view the pending-work dashboard at `GET /api/coordinator/pending-work`. It includes students, system-derived schedule status, blocking step, advisor, and filters for student type, advisor, request type, and student search.
+
 ## Git Workflow
 
 To keep the project organized and reduce merge conflicts, follow these rules:
