@@ -1,8 +1,12 @@
 import mongoose from 'mongoose';
 import CourseOffering from '../models/CourseOffering.js';
 import StudentSchedule from '../models/StudentSchedule.js';
+import ScheduleTemplate from '../models/ScheduleTemplate.js';
 
 const BLOCKING_SCHEDULE_STATUSES = ['ready_for_student_review', 'processed'];
+
+// "CS semester 3 group 1"
+const templateName = (template) => `${template.major} semester ${template.semester} group ${template.groupNumber}`;
 
 async function setPublication(req, res, next, isPublished) {
   try {
@@ -43,6 +47,27 @@ async function setPublication(req, res, next, isPublished) {
           message:
             'Cannot unpublish: this offering is used by at least one active or processed student schedule.',
           dependentScheduleCount: dependentCount
+        });
+      }
+
+      // A standard schedule template (req 28) of this term that still includes the offering
+      // would hand students an unpublished course when they are assigned to its group (req 30).
+      const templates = await ScheduleTemplate.find({ term: offering.term, 'courses.offering': offering._id })
+        .select('major semester groupNumber')
+        .sort({ major: 1, semester: 1, groupNumber: 1 })
+        .lean();
+
+      if (templates.length > 0) {
+        const one = templates.length === 1;
+        return res.status(409).json({
+          status: 'error',
+          message: `Used by ${one ? 'template' : 'templates'} ${templates.map(templateName).join(', ')}. Remove it from ${one ? 'that template' : 'those templates'} first.`,
+          dependentTemplates: templates.map((template) => ({
+            id: String(template._id),
+            major: template.major,
+            semester: template.semester,
+            groupNumber: template.groupNumber
+          }))
         });
       }
     }

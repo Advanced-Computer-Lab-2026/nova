@@ -184,6 +184,9 @@ export default function CourseOfferingPublication({ session }) {
       let text;
       if (error.status === 409 && count) {
         text = `Can't unpublish: used by ${count} schedule${count === 1 ? '' : 's'} that ${count === 1 ? 'is' : 'are'} Ready for Student Review or Processed. Remove ${code} from ${count === 1 ? 'that schedule' : 'those schedules'} first, then try again.`;
+      } else if (error.status === 409) {
+        // e.g. "Used by templates CS semester 3 group 1, CS semester 3 group 2. Remove it from those templates first."
+        text = `Can't unpublish ${code}. ${error.message}`;
       } else {
         text = `Not saved: ${error.message} Try again.`;
       }
