@@ -9,6 +9,8 @@ import { notifyStudentEvent } from '../services/notificationService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const STUDENT_LIST_LIMIT = 100;
+
 // Normal students a coordinator can assign, with the group they are in for a term (req 30).
 // Optional query: term, search (student ID, name or email), major, semester.
 export async function listAssignableStudents(req, res, next) {
@@ -25,13 +27,19 @@ export async function listAssignableStudents(req, res, next) {
     if (req.query.major) filter['student.major'] = String(req.query.major).trim();
     if (req.query.semester) filter['student.currentSemester'] = Number(req.query.semester);
 
-    const students = await User.find(filter).sort({ 'student.studentId': 1 }).limit(100).lean();
+    // At most 100 rows; `total` tells the page how many matched, so it can say the list was cut.
+    const [students, total] = await Promise.all([
+      User.find(filter).sort({ 'student.studentId': 1 }).limit(STUDENT_LIST_LIMIT).lean(),
+      User.countDocuments(filter)
+    ]);
     const schedules = term
       ? await StudentSchedule.find({ term, student: { $in: students.map((s) => s._id) } }).lean()
       : [];
     const scheduleByStudent = new Map(schedules.map((s) => [String(s.student), s]));
 
     return res.status(200).json({
+      total,
+      limit: STUDENT_LIST_LIMIT,
       students: students.map((student) => {
         const schedule = scheduleByStudent.get(String(student._id));
         return {

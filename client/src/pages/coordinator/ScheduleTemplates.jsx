@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   createScheduleTemplate,
   getTemplateFormOptions,
@@ -6,13 +6,19 @@ import {
   listScheduleTemplates,
   updateScheduleTemplate
 } from '../../api/scheduleTemplates.js';
-import { findClashes, slotLabel, SLOT_TYPES, TYPE_LABELS } from './scheduleTemplateShared.js';
+import {
+  defaultTermId,
+  MAJORS,
+  overlaps,
+  scrollToElement,
+  slotLabel,
+  slotTimes,
+  SLOT_TYPES,
+  TYPE_LABELS
+} from './scheduleTemplateShared.js';
 import './scheduleTemplates.css';
 
 const emptyForm = (termId = '') => ({ termId, major: '', semester: '1', groupNumber: '' });
-
-// The majors a template can be for, stored exactly as the students' major ("CS" / "DMET").
-const MAJORS = ['CS', 'DMET'];
 
 // For every chosen course, the slot picked for each type: { [offeringId]: { lecture: slotId, ... } }.
 const picksFromTemplate = (template) =>
@@ -20,66 +26,146 @@ const picksFromTemplate = (template) =>
     template.courses.map((course) => [course.offeringId, Object.fromEntries(course.slots.map((s) => [s.type, s.id]))])
   );
 
+// Problems of each chosen course, shown under that course: { [offeringId]: ['…', …] }.
+function courseProblems(chosenCourses) {
+  const problems = {};
+  const add = (id, text) => { (problems[id] ??= []).push(text); };
+
+  chosenCourses.forEach(({ offering, slots }) => {
+    if (!slots.length) add(offering.id, `Pick at least one slot for ${offering.courseCode}.`);
+  });
+
+  const chosen = chosenCourses.flatMap(({ offering, slots }) => slots.map((slot) => ({ offering, slot })));
+  chosen.forEach((a, index) => {
+    chosen.slice(index + 1).forEach((b) => {
+      if (!overlaps(a.slot, b.slot)) return;
+      const aName = `${TYPE_LABELS[a.slot.type]} (${slotTimes(a.slot)})`;
+      const bName = `${TYPE_LABELS[b.slot.type]} (${slotTimes(b.slot)})`;
+      if (a.offering.id === b.offering.id) {
+        add(a.offering.id, `${aName} and ${b.slot.type} overlap. Pick another ${b.slot.type} slot.`);
+      } else {
+        add(a.offering.id, `${aName} clashes with ${b.offering.courseCode} ${b.slot.type}.`);
+        add(b.offering.id, `${bName} clashes with ${a.offering.courseCode} ${a.slot.type}.`);
+      }
+    });
+  });
+  return problems;
+}
+
+// Why the Create / Save button is disabled, or '' when it can be used.
+function disabledReason({ isLocked, form, chosenCourses, problems }) {
+  if (!form.groupNumber.trim()) return 'Enter a group number.';
+  if (isLocked) return '';
+  if (!form.termId) return 'Choose a term.';
+  if (!form.major) return 'Choose a major.';
+  const semester = Number(form.semester);
+  if (!Number.isInteger(semester) || semester < 1) return 'Enter a semester of 1 or more.';
+  if (!chosenCourses.length) return 'Select at least one course.';
+  const missing = chosenCourses.filter(({ slots }) => !slots.length).map(({ offering }) => offering.courseCode);
+  if (missing.length) return `Pick a slot for every selected course (${missing.join(', ')}).`;
+  if (Object.keys(problems).length) return 'Fix the time clashes marked in the course list.';
+  return '';
+}
+
+function TableSkeleton({ columns }) {
+  return [1, 2, 3].map((row) => (
+    <tr key={row} className="tpl-skeleton-row" aria-hidden="true">
+      {Array.from({ length: columns }, (_, index) => <td key={index}><span className="tpl-skeleton" /></td>)}
+    </tr>
+  ));
+}
+
 // Req 28 (create) and req 29 (update): a coordinator builds and edits standard schedule templates.
 function ScheduleTemplates({ session }) {
   const { token } = session;
+  const ids = useId();
   const [options, setOptions] = useState({ terms: [], majors: [] });
+  const [ready, setReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [pageError, setPageError] = useState('');
   const [filterTerm, setFilterTerm] = useState('');
   const [templates, setTemplates] = useState([]);
+  const [templatesLoading, setTemplatesLoading] = useState(true);
   const [editing, setEditing] = useState(null); // the template being edited, or null when creating
   const [form, setForm] = useState(emptyForm());
   const [offerings, setOfferings] = useState([]);
+  const [offeringsLoading, setOfferingsLoading] = useState(false);
   const [picks, setPicks] = useState({});
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text }
+  const [formNotice, setFormNotice] = useState(null); // { type: 'success' | 'error', text }, shown by the buttons
+  const [focusRequest, setFocusRequest] = useState(0);
+  const formRef = useRef(null);
+  const termFieldRef = useRef(null);
+  const majorFieldRef = useRef(null);
+  const groupFieldRef = useRef(null);
+  const listHeadingRef = useRef(null);
 
   const isLocked = Boolean(editing?.isLocked);
 
+  // Terms, and the term to open on (the most recent one with templates).
+  useEffect(() => {
+    let cancelled = false;
+    setPageError('');
+    Promise.all([getTemplateFormOptions(token), listScheduleTemplates(token)])
+      .then(([result, all]) => {
+        if (cancelled) return;
+        const term = defaultTermId(result.terms, all.templates ?? []);
+        setOptions(result);
+        setFilterTerm(term);
+        setForm(emptyForm(term));
+        setReady(true);
+      })
+      .catch((error) => { if (!cancelled) { setPageError(error.message); setTemplatesLoading(false); } });
+    return () => { cancelled = true; };
+  }, [token, attempt]);
+
   const loadTemplates = useCallback(async () => {
+    setTemplatesLoading(true);
     try {
       const result = await listScheduleTemplates(token, { term: filterTerm });
       setTemplates(result.templates);
+      setPageError('');
     } catch (error) {
-      setNotice({ type: 'error', text: error.message });
+      setPageError(error.message);
+    } finally {
+      setTemplatesLoading(false);
     }
   }, [token, filterTerm]);
 
-  useEffect(() => {
-    getTemplateFormOptions(token)
-      .then((result) => {
-        setOptions(result);
-        const latest = result.terms[0]?.id ?? '';
-        setFilterTerm(latest);
-        setForm(emptyForm(latest));
-      })
-      .catch((error) => setNotice({ type: 'error', text: error.message }))
-      .finally(() => setLoading(false));
-  }, [token]);
-
-  useEffect(() => { loadTemplates(); }, [loadTemplates]);
+  useEffect(() => { if (ready) loadTemplates(); }, [ready, loadTemplates]);
 
   // The offerings a course can be picked from depend on the term, major and semester.
   useEffect(() => {
     const semester = Number(form.semester);
-    if (!form.termId || !form.major.trim() || !Number.isInteger(semester) || semester < 1) {
+    if (!form.termId || !form.major || !Number.isInteger(semester) || semester < 1) {
       setOfferings([]);
       return undefined;
     }
     let cancelled = false;
+    setOfferingsLoading(true);
     getTemplateOfferings(token, { term: form.termId, major: form.major, semester })
       .then((result) => { if (!cancelled) setOfferings(result.offerings); })
-      .catch((error) => { if (!cancelled) setNotice({ type: 'error', text: error.message }); });
+      .catch((error) => { if (!cancelled) setFormNotice({ type: 'error', text: `The courses could not be loaded: ${error.message}` }); })
+      .finally(() => { if (!cancelled) setOfferingsLoading(false); });
     return () => { cancelled = true; };
   }, [token, form.termId, form.major, form.semester]);
 
+  // After "Edit" or "New template": bring the form into view and focus its first usable field.
+  useEffect(() => {
+    if (!focusRequest) return;
+    scrollToElement(formRef.current);
+    const field = editing ? (editing.isLocked ? groupFieldRef.current : majorFieldRef.current) : termFieldRef.current;
+    field?.focus({ preventScroll: true });
+  }, [focusRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  function startCreate() {
+  function startCreate({ focus = true } = {}) {
     setEditing(null);
-    setForm(emptyForm(filterTerm));
+    setForm(emptyForm(filterTerm || options.terms[0]?.id || ''));
     setPicks({});
-    setNotice(null);
+    setFormNotice(null);
+    if (focus) setFocusRequest((value) => value + 1);
   }
 
   function startEdit(template) {
@@ -91,7 +177,15 @@ function ScheduleTemplates({ session }) {
       groupNumber: template.groupNumber
     });
     setPicks(picksFromTemplate(template));
-    setNotice(null);
+    setFormNotice(null);
+    setFocusRequest((value) => value + 1);
+  }
+
+  // "← Back to templates": leave the editor and return to the list.
+  function backToList() {
+    startCreate({ focus: false });
+    scrollToElement(listHeadingRef.current);
+    listHeadingRef.current?.focus({ preventScroll: true });
   }
 
   function toggleCourse(offering, checked) {
@@ -128,26 +222,20 @@ function ScheduleTemplates({ session }) {
     [offerings, picks]
   );
 
-  const clashes = useMemo(
-    () => findClashes(chosenCourses.flatMap(({ offering, slots }) => slots.map((slot) => ({ code: offering.courseCode, slot })))),
-    [chosenCourses]
-  );
-
-  const missingSlots = chosenCourses.filter(({ slots }) => slots.length === 0).map(({ offering }) => offering.courseCode);
-  const canSubmit = isLocked
-    ? form.groupNumber.trim() !== ''
-    : form.termId && form.major.trim() && form.groupNumber.trim() && chosenCourses.length > 0 &&
-      missingSlots.length === 0 && clashes.length === 0;
+  const problems = useMemo(() => courseProblems(chosenCourses), [chosenCourses]);
+  const reason = disabledReason({ isLocked, form, chosenCourses, problems });
+  const canSubmit = !reason;
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!canSubmit) return;
     setBusy(true);
-    setNotice(null);
+    setFormNotice(null);
     try {
       if (editing) {
         const changes = { groupNumber: form.groupNumber.trim() };
         if (!isLocked) {
-          changes.major = form.major.trim();
+          changes.major = form.major;
           changes.semester = Number(form.semester);
           changes.courses = chosenCourses.map(({ offering, slots }) => ({
             offering: offering.id,
@@ -157,11 +245,11 @@ function ScheduleTemplates({ session }) {
         const result = await updateScheduleTemplate(token, editing.id, changes);
         setEditing(result.template);
         setPicks(picksFromTemplate(result.template));
-        setNotice({ type: 'success', text: result.message });
+        setFormNotice({ type: 'success', text: `Saved. Group ${result.template.groupNumber} is up to date.` });
       } else {
         const result = await createScheduleTemplate(token, {
           term: form.termId,
-          major: form.major.trim(),
+          major: form.major,
           semester: Number(form.semester),
           groupNumber: form.groupNumber.trim(),
           courses: chosenCourses.map(({ offering, slots }) => ({
@@ -169,57 +257,93 @@ function ScheduleTemplates({ session }) {
             selectedSlots: slots.map((s) => s.id)
           }))
         });
-        startCreate();
-        setNotice({ type: 'success', text: `${result.message} Group ${result.template.groupNumber} is ready to assign.` });
+        startCreate({ focus: false });
+        setFormNotice({
+          type: 'success',
+          text: `Template created. Group ${result.template.groupNumber} (${result.template.major} semester ${result.template.semester}) is ready to assign.`
+        });
       }
       await loadTemplates();
     } catch (error) {
-      setNotice({ type: 'error', text: error.message });
+      // Keep everything the coordinator entered.
+      setFormNotice({ type: 'error', text: `Not saved: ${error.message}` });
     } finally {
       setBusy(false);
     }
   }
 
+  const termName = options.terms.find((term) => term.id === filterTerm)?.label;
+
   return (
-    <section className="auth-card schedule-card tpl-card">
+    <section className="auth-card tpl-card" aria-labelledby={`${ids}-heading`}>
       <div className="tpl-heading">
-        <h2>Standard schedule templates</h2>
-        <button type="button" className="action-button is-primary" onClick={startCreate}>New template</button>
+        <h2 id={`${ids}-heading`}>Standard schedule templates</h2>
+        <button type="button" className="primary-button" onClick={() => startCreate()}>New template</button>
       </div>
-      <p className="section-hint">
+      <p className="section-hint tpl-hint">
         A template is the standard weekly schedule of one study group in a major and semester. Students assigned to the
         group get these courses and slots.
       </p>
 
-      {notice && <div className={`notice ${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
+      {pageError && (
+        <div className="notice error tpl-page-error" role="alert">
+          <span>The templates could not be loaded: {pageError}</span>
+          <button type="button" className="secondary-button" onClick={() => (ready ? loadTemplates() : setAttempt((value) => value + 1))}>
+            Try again
+          </button>
+        </div>
+      )}
 
       <div className="tpl-toolbar">
-        <label className="tpl-inline">
+        <label className="tpl-field">
           Term
-          <select value={filterTerm} onChange={(event) => setFilterTerm(event.target.value)}>
+          <select value={filterTerm} onChange={(event) => setFilterTerm(event.target.value)} disabled={!ready}>
             <option value="">All terms</option>
             {options.terms.map((term) => <option key={term.id} value={term.id}>{term.label}</option>)}
           </select>
         </label>
       </div>
 
-      {loading ? <p className="empty-state">Loading…</p> : templates.length === 0 ? (
-        <p className="empty-state">No templates for this term yet. Create the first one below.</p>
+      <h3 className="tpl-list-heading" ref={listHeadingRef} tabIndex={-1}>
+        Groups{termName ? ` in ${termName}` : ''}{!templatesLoading && ` (${templates.length})`}
+      </h3>
+
+      {!templatesLoading && !pageError && templates.length === 0 ? (
+        <div className="tpl-empty">
+          <p><strong>No templates {termName ? `for ${termName}` : ''} yet.</strong></p>
+          <p>Create the first one with the form below.</p>
+        </div>
       ) : (
-        <div className="table-wrap">
-          <table className="student-table">
+        <div className="tpl-table-wrap" aria-busy={templatesLoading}>
+          <table className="tpl-table">
             <thead>
-              <tr><th>Group</th><th>Major</th><th>Semester</th><th>Courses</th><th>Students</th><th /></tr>
+              <tr>
+                <th scope="col">Group</th>
+                <th scope="col">Major</th>
+                <th scope="col">Semester</th>
+                <th scope="col">Courses</th>
+                <th scope="col">Students</th>
+                <th scope="col">Actions</th>
+              </tr>
             </thead>
             <tbody>
-              {templates.map((template) => (
-                <tr key={template.id} className={editing?.id === template.id ? 'tpl-row-active' : ''}>
-                  <td><strong>{template.groupNumber}</strong>{!filterTerm && <small>{template.term?.label}</small>}</td>
-                  <td>{template.major}</td>
-                  <td>{template.semester}</td>
-                  <td>{template.courses.map((course) => course.courseCode).join(', ')}</td>
-                  <td>{template.assignedStudentCount}</td>
-                  <td><button type="button" className="text-button" onClick={() => startEdit(template)}>Edit</button></td>
+              {templatesLoading ? <TableSkeleton columns={6} /> : templates.map((template) => (
+                <tr key={template.id} className={editing?.id === template.id ? 'is-active' : undefined}>
+                  <td data-label="Group"><strong>{template.groupNumber}</strong>{!filterTerm && <small>{template.term?.label}</small>}</td>
+                  <td data-label="Major">{template.major}</td>
+                  <td data-label="Semester">{template.semester}</td>
+                  <td data-label="Courses">{template.courses.map((course) => course.courseCode).join(', ')}</td>
+                  <td data-label="Students">{template.assignedStudentCount}</td>
+                  <td data-label="Actions" className="tpl-cell-action">
+                    <button
+                      type="button"
+                      className="secondary-button tpl-row-button"
+                      aria-label={`Edit group ${template.groupNumber}, ${template.major} semester ${template.semester}`}
+                      onClick={() => startEdit(template)}
+                    >
+                      {editing?.id === template.id ? 'Editing' : 'Edit'}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -227,27 +351,35 @@ function ScheduleTemplates({ session }) {
         </div>
       )}
 
-      <form className="tpl-form" onSubmit={handleSubmit}>
-        <h3>{editing ? `Edit group ${editing.groupNumber} · ${editing.major} semester ${editing.semester}` : 'New template'}</h3>
+      <form className="tpl-form" onSubmit={handleSubmit} ref={formRef} aria-labelledby={`${ids}-form-title`} noValidate>
+        {editing && (
+          <button type="button" className="text-button tpl-back" onClick={backToList}>
+            <span aria-hidden="true">←</span> Back to templates
+          </button>
+        )}
+        <h3 id={`${ids}-form-title`}>
+          {editing ? `Edit group ${editing.groupNumber} · ${editing.major} semester ${editing.semester}` : 'New template'}
+        </h3>
 
         {isLocked && (
           <div className="tpl-lock" role="note">
-            {editing.assignedStudentCount} student(s) are assigned to this group, so its term, major, semester and courses
-            are locked. Reassign the students to another group first, or change only the group number.
+            {editing.assignedStudentCount} student{editing.assignedStudentCount === 1 ? ' is' : 's are'} assigned to this
+            group, so its term, major, semester and courses are locked. Reassign the students to another group first, or
+            change only the group number.
           </div>
         )}
 
         <div className="tpl-fields">
           <label className="tpl-field">
             Term
-            <select value={form.termId} onChange={(event) => setField('termId', event.target.value)} disabled={Boolean(editing)} required>
+            <select ref={termFieldRef} value={form.termId} onChange={(event) => setField('termId', event.target.value)} disabled={Boolean(editing)} required>
               <option value="">Select a term</option>
               {options.terms.map((term) => <option key={term.id} value={term.id}>{term.label}</option>)}
             </select>
           </label>
           <label className="tpl-field">
             Major
-            <select value={form.major} onChange={(event) => setField('major', event.target.value)} disabled={isLocked} required>
+            <select ref={majorFieldRef} value={form.major} onChange={(event) => setField('major', event.target.value)} disabled={isLocked} required>
               <option value="">Select a major</option>
               {MAJORS.map((major) => <option key={major} value={major}>{major}</option>)}
               {/* An older template saved with another value (e.g. "CSEN") keeps it until changed. */}
@@ -260,20 +392,28 @@ function ScheduleTemplates({ session }) {
           </label>
           <label className="tpl-field">
             Group number
-            <input value={form.groupNumber} onChange={(event) => setField('groupNumber', event.target.value)} placeholder="e.g. 1" required />
+            <input ref={groupFieldRef} value={form.groupNumber} onChange={(event) => setField('groupNumber', event.target.value)} placeholder="e.g. 1" required />
           </label>
         </div>
 
         <fieldset className="tpl-courses" disabled={isLocked}>
           <legend>Courses and slots</legend>
-          {offerings.length === 0 ? (
-            <p className="empty-state">
-              {form.termId && form.major.trim() ? 'No published course offerings are open to this major and semester.' : 'Choose a term, major and semester to see the courses you can add.'}
+          {offeringsLoading ? (
+            <div className="tpl-course-skeletons" aria-hidden="true">
+              {[1, 2, 3].map((item) => <span key={item} className="tpl-skeleton is-block" />)}
+            </div>
+          ) : offerings.length === 0 ? (
+            <p className="tpl-empty-inline">
+              {form.termId && form.major
+                ? `No published course offerings are open to ${form.major} semester ${form.semester} in this term.`
+                : 'Choose a term, major and semester to see the courses you can add.'}
             </p>
           ) : offerings.map((offering) => {
             const picked = picks[offering.id];
+            const courseIssues = picked ? problems[offering.id] : null;
+            const issuesId = `${ids}-issues-${offering.id}`;
             return (
-              <div key={offering.id} className={picked ? 'tpl-course is-picked' : 'tpl-course'}>
+              <div key={offering.id} className={['tpl-course', picked && 'is-picked', courseIssues && 'has-problem'].filter(Boolean).join(' ')}>
                 <label className="tpl-course-title">
                   <input type="checkbox" checked={Boolean(picked)} onChange={(event) => toggleCourse(offering, event.target.checked)} />
                   <strong>{offering.courseCode}</strong> {offering.courseName}
@@ -283,7 +423,12 @@ function ScheduleTemplates({ session }) {
                     {SLOT_TYPES.filter((type) => offering.slots.some((s) => s.type === type)).map((type) => (
                       <label key={type} className="tpl-field">
                         {TYPE_LABELS[type]}
-                        <select value={picked[type] ?? ''} onChange={(event) => pickSlot(offering.id, type, event.target.value)}>
+                        <select
+                          value={picked[type] ?? ''}
+                          onChange={(event) => pickSlot(offering.id, type, event.target.value)}
+                          aria-invalid={Boolean(courseIssues)}
+                          aria-describedby={courseIssues ? issuesId : undefined}
+                        >
                           <option value="">None</option>
                           {offering.slots.filter((s) => s.type === type).map((slot) => <option key={slot.id} value={slot.id}>{slotLabel(slot)}</option>)}
                         </select>
@@ -291,19 +436,28 @@ function ScheduleTemplates({ session }) {
                     ))}
                   </div>
                 )}
+                {courseIssues && (
+                  <ul className="tpl-course-issues" id={issuesId}>
+                    {courseIssues.map((issue) => <li key={issue}><span aria-hidden="true">⚠</span> {issue}</li>)}
+                  </ul>
+                )}
               </div>
             );
           })}
         </fieldset>
 
-        {!isLocked && clashes.length > 0 && <div className="notice error" role="alert">{clashes.map((clash) => <div key={clash}>{clash}</div>)}</div>}
-        {!isLocked && missingSlots.length > 0 && <div className="notice error" role="alert">Select at least one slot for {missingSlots.join(', ')}.</div>}
+        {formNotice && (
+          <div className={`notice ${formNotice.type} tpl-form-notice`} role={formNotice.type === 'error' ? 'alert' : 'status'}>
+            {formNotice.text}
+          </div>
+        )}
 
         <div className="tpl-actions">
-          <button className="primary-button" type="submit" disabled={busy || !canSubmit}>
+          <button className="primary-button" type="submit" disabled={busy || !canSubmit} aria-describedby={reason ? `${ids}-reason` : undefined}>
             {busy ? 'Saving…' : editing ? 'Save changes' : 'Create template'}
           </button>
-          {editing && <button type="button" className="text-button" onClick={startCreate}>Cancel editing</button>}
+          {editing && <button type="button" className="secondary-button" onClick={backToList} disabled={busy}>Cancel</button>}
+          {reason && !busy && <p className="tpl-reason" id={`${ids}-reason`}>{reason}</p>}
         </div>
       </form>
     </section>
