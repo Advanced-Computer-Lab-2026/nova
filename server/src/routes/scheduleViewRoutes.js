@@ -11,7 +11,12 @@ import requireAuthenticated from '../middleware/requireAuthenticated.js';
 import requireAdvisorOrCoordinator from '../middleware/requireAdvisorOrCoordinator.js';
 import requireRole from '../middleware/requireRole.js';
 import { removeStudentScheduleSlot } from '../controllers/scheduleSlotController.js';
+import { changeStudentScheduleSlotController } from '../controllers/scheduleSlotChangeController.js';
 import { removeStudentScheduleCourse } from '../controllers/scheduleCourseController.js';
+import {
+  assignDraftCourseSlotsController,
+  getDraftCourseSlotOptionsController
+} from '../controllers/scheduleSlotAssignmentController.js';
 
 const router = express.Router();
 
@@ -25,6 +30,21 @@ router.get('/me/courses', requireStudent, getMyRegisteredCourses); // req 32
 router.get('/me/courses/:courseId', requireStudent, getMyRegisteredCourse); // req 33
 router.get('/me/download', requireStudent, downloadMySchedule); // req 49
 router.get('/students/:studentId', requireStaff, getStudentSchedule); // req 31
+router.get(
+  '/students/:studentId/:scheduleId/courses/:courseId/slot-options',
+  requireAdvisorOrCoordinator,
+  getDraftCourseSlotOptionsController
+); // req 76
+router.post(
+  '/students/:studentId/:scheduleId/courses/:courseId/slots',
+  requireAdvisorOrCoordinator,
+  assignDraftCourseSlotsController
+); // req 76
+router.put(
+  '/students/:studentId/:scheduleId/courses/:courseId/slots/:slotId',
+  requireAdvisorOrCoordinator,
+  changeStudentScheduleSlotController
+); // req 77
 router.delete(
   '/students/:studentId/:scheduleId/courses/:courseId',
   requireAdvisorOrCoordinator,

@@ -40,6 +40,7 @@ import {
   User,
   WalletTransaction
 } from '../models/index.js';
+import { reconcileScheduleCapacity } from '../services/scheduleCapacityService.js';
 
 /* ==========================================================================
  * 1. SETTINGS — edit emails / names here
@@ -846,6 +847,9 @@ async function main() {
   const templateByKey = await seedTemplates(term, offeringByCode);
   await seedUsersAndWorkflow(term, idByCode, offeringByCode, templateByKey);
   await seedExtras(term);
+
+  const capacityReconciliation = await reconcileScheduleCapacity();
+  console.log(`Reconciled capacity for ${capacityReconciliation.checkedSlots} slots across ${capacityReconciliation.checkedSchedules} schedules.`);
 
   console.log('Summary (created / already existed):');
   console.table(stats);

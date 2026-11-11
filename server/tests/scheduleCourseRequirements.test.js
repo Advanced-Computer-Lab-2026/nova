@@ -93,12 +93,15 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   });
 
   beforeEach(async () => {
-    // Model occupied seats belonging to other processed schedules. Removing this
-    // draft must not decrement the aggregate counter for those other students.
+    // Model one other processed seat plus this draft's Req 76 reservation.
+    await StudentSchedule.updateOne(
+      { _id: fixture.schedule.id, 'courses.course': fixture.course.courseId },
+      { $set: { 'courses.$.reservedSlots': fixture.slotIds.map((id) => new mongoose.Types.ObjectId(id)) } }
+    );
     for (const original of fixture.capacitySnapshots) {
       await CourseOffering.updateOne(
         { _id: original.offeringId, slots: { $elemMatch: { _id: original.slotId } } },
-        { $set: { 'slots.$.assignedStudentCount': original.assignedStudentCount + 1 } }
+        { $set: { 'slots.$.assignedStudentCount': original.assignedStudentCount + 2 } }
       );
     }
   });
@@ -133,7 +136,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   const path = () => `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.course.courseId}`;
   const remove = (token, target = path()) => call('DELETE', target, { token });
 
-  it('allows an Advisor to remove one non-mandatory draft course without changing reserved capacity', async () => {
+  it('allows an Advisor to remove a non-mandatory draft course and releases only its reserved seats', async () => {
     const result = await remove(advisor);
     assert.equal(result.status, 200, JSON.stringify(result.data));
     assert.ok(!result.data.schedule.courses.some((course) => String(course.courseId) === String(fixture.course.courseId)));
@@ -147,7 +150,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
     for (const original of fixture.capacitySnapshots) {
       const offering = await CourseOffering.findById(original.offeringId).lean();
       const slot = offering.slots.find((entry) => String(entry._id) === original.slotId);
-      assert.equal(slot.assignedStudentCount, original.assignedStudentCount + 1);
+      assert.equal(slot.assignedStudentCount, original.assignedStudentCount + 1, 'the other processed student’s seat must remain reserved');
     }
   });
 
@@ -157,6 +160,42 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
 
     const alreadyRemoved = await remove(advisor);
     assert.equal(alreadyRemoved.status, 409);
+  });
+
+  it('does not change capacity when removing a course with no assigned slots or reservations', async () => {
+    await StudentSchedule.updateOne(
+      { _id: fixture.schedule.id, 'courses.course': fixture.course.courseId },
+      { $set: { 'courses.$.slots': [], 'courses.$.reservedSlots': [] } }
+    );
+    const countsBeforeRemoval = await Promise.all(fixture.capacitySnapshots.map(async (snapshot) => {
+      const offering = await CourseOffering.findById(snapshot.offeringId).lean();
+      return offering.slots.find((slot) => String(slot._id) === snapshot.slotId).assignedStudentCount;
+    }));
+
+    const result = await remove(advisor);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    const countsAfterRemoval = await Promise.all(fixture.capacitySnapshots.map(async (snapshot) => {
+      const offering = await CourseOffering.findById(snapshot.offeringId).lean();
+      return offering.slots.find((slot) => String(slot._id) === snapshot.slotId).assignedStudentCount;
+    }));
+    assert.deepEqual(countsAfterRemoval, countsBeforeRemoval);
+  });
+
+  it('rolls back course removal when a recorded reservation cannot be released', async () => {
+    const first = fixture.capacitySnapshots[0];
+    await CourseOffering.updateOne(
+      { _id: first.offeringId, 'slots._id': first.slotId },
+      { $set: { 'slots.$.assignedStudentCount': 0 } }
+    );
+
+    const result = await remove(advisor);
+    assert.equal(result.status, 409);
+    const schedule = await StudentSchedule.findById(fixture.schedule.id).lean();
+    const course = schedule.courses.find((entry) => String(entry.course) === String(fixture.course.courseId));
+    assert.ok(course, 'The course must remain when capacity release fails.');
+    assert.deepEqual(course.reservedSlots.map(String), fixture.slotIds);
+    const offering = await CourseOffering.findById(first.offeringId).lean();
+    assert.equal(offering.slots.find((slot) => String(slot._id) === first.slotId).assignedStudentCount, 0);
   });
 
   it('rejects a failed or unattended course as mandatory', async () => {
@@ -208,7 +247,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
     for (const original of fixture.capacitySnapshots) {
       const offering = await CourseOffering.findById(original.offeringId).lean();
       const slot = offering.slots.find((entry) => String(entry._id) === original.slotId);
-      assert.equal(slot.assignedStudentCount, original.assignedStudentCount + 1);
+      assert.equal(slot.assignedStudentCount, original.assignedStudentCount + 1, 'the other processed student’s seat must remain reserved');
     }
   });
 });

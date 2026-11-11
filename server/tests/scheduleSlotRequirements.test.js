@@ -69,7 +69,10 @@ describe('Requirement 78: remove an assigned slot', () => {
       { _id: schedule.id, 'courses.course': course.courseId },
       {
         $addToSet: { 'courses.$.slots': new mongoose.Types.ObjectId(slot.slotId) },
-        $set: { status: originalStatus }
+        $set: {
+          status: originalStatus,
+          'courses.$.reservedSlots': chosen.originalReservedSlotIds.map((id) => new mongoose.Types.ObjectId(id))
+        }
       }
     );
     const offeringId = fixture.mongoSchedule.courses.find((item) => String(item.course) === course.courseId).offering;
@@ -88,21 +91,29 @@ describe('Requirement 78: remove an assigned slot', () => {
     if (chosen) return;
     const originalCount = await countFor(item);
     const offeringId = fixture.mongoSchedule.courses.find((course) => String(course.course) === item.course.courseId).offering;
+    const courseEntry = fixture.mongoSchedule.courses.find((course) => String(course.course) === item.course.courseId);
+    const originalReservedSlotIds = (courseEntry.reservedSlots ?? []).map(String);
+    const alreadyReserved = originalReservedSlotIds.includes(String(item.slot.slotId));
     chosen = {
       schedule: fixture.schedule,
       course: item.course,
       slot: item.slot,
       originalCount,
       originalStatus: fixture.mongoSchedule.status,
+      originalReservedSlotIds,
+      startingCount: originalCount,
       expectedCount: originalCount
     };
-    if (otherOccupiedSeats) {
-      chosen.expectedCount = originalCount + 1;
-      await CourseOffering.updateOne(
-        { _id: offeringId, 'slots._id': item.slot.slotId },
-        { $set: { 'slots.$.assignedStudentCount': chosen.expectedCount } }
-      );
-    }
+    await StudentSchedule.updateOne(
+      { _id: fixture.schedule.id, 'courses.course': item.course.courseId },
+      { $addToSet: { 'courses.$.reservedSlots': new mongoose.Types.ObjectId(item.slot.slotId) } }
+    );
+    chosen.startingCount = originalCount + (alreadyReserved ? 0 : 1) + (otherOccupiedSeats ? 1 : 0);
+    chosen.expectedCount = chosen.startingCount - 1;
+    await CourseOffering.updateOne(
+      { _id: offeringId, 'slots._id': item.slot.slotId },
+      { $set: { 'slots.$.assignedStudentCount': chosen.startingCount } }
+    );
   }
 
   async function remove(token, item = fixture.lecture) {
@@ -117,7 +128,7 @@ describe('Requirement 78: remove an assigned slot', () => {
     return offering.slots.find((slot) => String(slot._id) === item.slot.slotId).assignedStudentCount;
   }
 
-  it('allows an Advisor to remove one lecture from a draft without changing capacity', async () => {
+  it('allows an Advisor to remove one lecture from a draft and releases its reservation', async () => {
     const result = await remove(advisor, fixture.lecture);
     assert.equal(result.status, 200, JSON.stringify(result.data));
     assert.equal(await countFor(fixture.lecture), chosen.expectedCount);
@@ -127,7 +138,7 @@ describe('Requirement 78: remove an assigned slot', () => {
     assert.ok(schedule.courses.some((entry) => String(entry.course) === fixture.lecture.course.courseId));
   });
 
-  it('allows a Coordinator to remove a tutorial or lab without changing capacity or other slots', async () => {
+  it('allows a Coordinator to remove a tutorial or lab reservation without changing other slots', async () => {
     const otherSlots = fixture.component.course.slots.filter((slot) => slot.slotId !== fixture.component.slot.slotId).map((slot) => slot.slotId);
     const result = await remove(coordinator, fixture.component);
     assert.equal(result.status, 200, JSON.stringify(result.data));
@@ -138,10 +149,42 @@ describe('Requirement 78: remove an assigned slot', () => {
     assert.ok(otherSlots.every((id) => course.slots.some((current) => String(current) === id)));
   });
 
+  it('allows removal from a review-ready schedule and releases the reservation once', async () => {
+    await track(fixture.lecture, { otherOccupiedSeats: true });
+    await StudentSchedule.updateOne({ _id: fixture.schedule.id }, { $set: { status: 'ready_for_student_review' } });
+    const result = await remove(coordinator, fixture.lecture);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    assert.equal(result.data.schedule.status, 'ready_for_student_review');
+    assert.equal(await countFor(fixture.lecture), chosen.expectedCount);
+
+    const optionsPath = `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.lecture.course.courseId}/slot-options`;
+    const options = await call('GET', optionsPath, { token: advisor });
+    assert.equal(options.status, 200, JSON.stringify(options.data));
+    const releasedSlot = options.data.slots.find((slot) => slot.slotId === fixture.lecture.slot.slotId);
+    assert.equal(releasedSlot.isAssigned, false);
+    assert.equal(releasedSlot.remainingCapacity, releasedSlot.maximumCapacity - releasedSlot.assignedStudentCount);
+  });
+
+  it('rolls back slot removal when its recorded reservation cannot be released', async () => {
+    await track(fixture.lecture, { otherOccupiedSeats: true });
+    await CourseOffering.updateOne(
+      { _id: fixture.mongoSchedule.courses.find((entry) => String(entry.course) === fixture.lecture.course.courseId).offering, 'slots._id': fixture.lecture.slot.slotId },
+      { $set: { 'slots.$.assignedStudentCount': 0 } }
+    );
+
+    const result = await remove(advisor, fixture.lecture);
+    assert.equal(result.status, 409);
+    const schedule = await StudentSchedule.findById(fixture.schedule.id).lean();
+    const course = schedule.courses.find((entry) => String(entry.course) === fixture.lecture.course.courseId);
+    assert.ok(course.slots.some((id) => String(id) === fixture.lecture.slot.slotId));
+    assert.ok(course.reservedSlots.some((id) => String(id) === fixture.lecture.slot.slotId));
+    assert.equal(await countFor(fixture.lecture), 0);
+  });
+
   it('rejects unauthorized, missing and already removed requests without changing capacity', async () => {
     await track(fixture.lecture, { otherOccupiedSeats: true });
     const path = `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.lecture.course.courseId}/slots/${fixture.lecture.slot.slotId}`;
-    const originalCount = chosen.expectedCount;
+    const originalCount = chosen.startingCount;
     assert.equal((await call('DELETE', path)).status, 401);
     assert.equal((await call('DELETE', path, { token: normalStudent })).status, 403);
     assert.equal((await call('DELETE', `${path.slice(0, path.lastIndexOf('/') + 1)}000000000000000000000000`, { token: coordinator })).status, 409);
@@ -150,22 +193,22 @@ describe('Requirement 78: remove an assigned slot', () => {
 
   it('does not remove the same slot twice when the request is repeated', async () => {
     await track(fixture.lecture, { otherOccupiedSeats: true });
-    const originalCount = chosen.expectedCount;
+    const originalCount = chosen.startingCount;
     assert.equal((await remove(coordinator, fixture.lecture)).status, 200);
     assert.equal((await remove(coordinator, fixture.lecture)).status, 409);
-    assert.equal(await countFor(fixture.lecture), originalCount);
+    assert.equal(await countFor(fixture.lecture), originalCount - 1);
   });
 
   it('serializes simultaneous removals of the same assignment', async () => {
     await track(fixture.lecture, { otherOccupiedSeats: true });
-    const originalCount = chosen.expectedCount;
+    const originalCount = chosen.startingCount;
     const path = `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.lecture.course.courseId}/slots/${fixture.lecture.slot.slotId}`;
     const results = await Promise.all([
       call('DELETE', path, { token: advisor }),
       call('DELETE', path, { token: coordinator })
     ]);
     assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
-    assert.equal(await countFor(fixture.lecture), originalCount);
+    assert.equal(await countFor(fixture.lecture), originalCount - 1);
   });
 
   it('rejects removal from a processed seat-reserving schedule without changing capacity', async () => {
@@ -173,6 +216,6 @@ describe('Requirement 78: remove an assigned slot', () => {
     await StudentSchedule.updateOne({ _id: fixture.schedule.id }, { $set: { status: 'processed' } });
     const result = await remove(coordinator, fixture.lecture);
     assert.equal(result.status, 409);
-    assert.equal(await countFor(fixture.lecture), chosen.expectedCount);
+    assert.equal(await countFor(fixture.lecture), chosen.startingCount);
   });
 });
