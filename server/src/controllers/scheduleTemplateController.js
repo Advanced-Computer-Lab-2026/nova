@@ -10,6 +10,7 @@ import {
   describeTemplateCourses,
   handleError,
   httpError,
+  majorKey,
   SLOT_TYPE_ORDER,
   termLabel,
   validateTemplateCourses
@@ -89,7 +90,8 @@ export async function listTemplateOfferings(req, res, next) {
       .filter((offering) => {
         if (!offering.course) return false;
         if (!major || !semester || !offering.eligibleGroups.length) return true;
-        return offering.eligibleGroups.some((g) => g.major === major && g.semester === semester);
+        // Same major comparison as the save check (validateTemplateCourses): "CS" matches "CSEN".
+        return offering.eligibleGroups.some((g) => majorKey(g.major) === majorKey(major) && g.semester === semester);
       })
       .sort((a, b) => a.course.code.localeCompare(b.course.code))
       .map((offering) => ({

@@ -11,6 +11,9 @@ import './scheduleTemplates.css';
 
 const emptyForm = (termId = '') => ({ termId, major: '', semester: '1', groupNumber: '' });
 
+// The majors a template can be for, stored exactly as the students' major ("CS" / "DMET").
+const MAJORS = ['CS', 'DMET'];
+
 // For every chosen course, the slot picked for each type: { [offeringId]: { lecture: slotId, ... } }.
 const picksFromTemplate = (template) =>
   Object.fromEntries(
@@ -244,8 +247,12 @@ function ScheduleTemplates({ session }) {
           </label>
           <label className="tpl-field">
             Major
-            <input list="tpl-majors" value={form.major} onChange={(event) => setField('major', event.target.value)} disabled={isLocked} placeholder="e.g. CS" required />
-            <datalist id="tpl-majors">{options.majors.map((major) => <option key={major} value={major} />)}</datalist>
+            <select value={form.major} onChange={(event) => setField('major', event.target.value)} disabled={isLocked} required>
+              <option value="">Select a major</option>
+              {MAJORS.map((major) => <option key={major} value={major}>{major}</option>)}
+              {/* An older template saved with another value (e.g. "CSEN") keeps it until changed. */}
+              {form.major && !MAJORS.includes(form.major) && <option value={form.major}>{form.major} (current)</option>}
+            </select>
           </label>
           <label className="tpl-field">
             Semester

@@ -4,7 +4,7 @@ import CourseOffering from '../models/CourseOffering.js';
 import ScheduleTemplate from '../models/ScheduleTemplate.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
-import { handleError, httpError } from '../services/scheduleTemplateService.js';
+import { handleError, httpError, majorKey } from '../services/scheduleTemplateService.js';
 import { notifyStudentEvent } from '../services/notificationService.js';
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -100,7 +100,8 @@ export async function assignStudentToTemplate(req, res, next) {
 
     const studentMajor = student.student?.major;
     if (
-      String(studentMajor ?? '').toLowerCase() !== template.major.toLowerCase() ||
+      // Same major comparison as the template pages: "CS" and "CSEN" are one major, "DMET" is another.
+      majorKey(studentMajor ?? '') !== majorKey(template.major) ||
       student.student?.currentSemester !== template.semester
     ) {
       return res.status(400).json({
