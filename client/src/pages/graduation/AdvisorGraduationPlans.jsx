@@ -4,6 +4,7 @@ import { BusyButton, ConfirmDialog, Skeleton } from '../pageKit.jsx';
 import GraduationPlanner from './GraduationPlanner.jsx';
 import GraduationPlanView from './GraduationPlanView.jsx';
 import MyGraduationPlans from './MyGraduationPlans.jsx';
+import SubmittedGraduationPlans from './SubmittedGraduationPlans.jsx';
 import StudentPicker from './StudentPicker.jsx';
 import { PLAN_STATUS, termsToAssignments } from './planFormat.js';
 
@@ -45,6 +46,7 @@ export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose an
 // Req 104: open an own draft and update it.
 // Req 105: delete an own draft (after confirmation).
 // Req 107: submit a finished draft; it becomes read-only while awaiting the Coordinator's decision.
+// Req 110: the Advisor's submitted plans and their statuses are listed under the drafts.
 export default function AdvisorGraduationPlans({ session }) {
   const [view, setView] = useState({ name: 'home' });
   const [loadError, setLoadError] = useState('');
@@ -162,6 +164,15 @@ export default function AdvisorGraduationPlans({ session }) {
           hint="Drafts are visible only to you. The Coordinator, the student and other Advisors cannot see them until you submit."
           emptyTitle="No drafts"
           emptyText="Start a new graduation plan; you can save it as a draft at any time and finish it later."
+          onOpen={(plan) => openPlan(plan.id)}
+        />
+      )}
+
+      {view.name === 'home' && (
+        <SubmittedGraduationPlans
+          session={session}
+          title="My submitted plans"
+          hint="Plans you submitted, with their current status. They are read-only."
           onOpen={(plan) => openPlan(plan.id)}
         />
       )}

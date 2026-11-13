@@ -36,3 +36,9 @@ export const deleteGraduationPlan = (token, planId) =>
 // Req 107: submit a finalized plan; it becomes read-only while awaiting the Coordinator's decision.
 export const submitGraduationPlan = (token, planId) =>
   apiRequest(`/graduation-plans/${encodeURIComponent(planId)}/submit`, { method: 'POST', token });
+
+// Req 110: submitted plans and their statuses (Advisor: own; Coordinator: all). Never drafts.
+export const listSubmittedGraduationPlans = (token, params = {}) => {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+  return apiRequest(`/graduation-plans/submitted${query ? `?${query}` : ''}`, { token });
+};
