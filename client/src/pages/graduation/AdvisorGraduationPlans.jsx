@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { createGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan } from '../../api/graduationPlans.js';
+import { createGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan, updateGraduationPlan } from '../../api/graduationPlans.js';
 import { BusyButton, Skeleton } from '../pageKit.jsx';
 import GraduationPlanner from './GraduationPlanner.jsx';
 import GraduationPlanView from './GraduationPlanView.jsx';
 import MyGraduationPlans from './MyGraduationPlans.jsx';
 import StudentPicker from './StudentPicker.jsx';
-import { PLAN_STATUS } from './planFormat.js';
+import { PLAN_STATUS, termsToAssignments } from './planFormat.js';
 
 // The student being planned for, with the per-term credit-hour limit used by the rules.
 export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose another student' }) {
@@ -42,6 +42,7 @@ export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose an
 // Req 103: choose an advising student and create a plan that assigns every remaining course to
 // the next Winter, Spring or Summer terms.
 // Req 106: save an unfinished plan as a private draft; the Advisor's drafts are listed first.
+// Req 104: open an own draft and update it.
 export default function AdvisorGraduationPlans({ session }) {
   const [view, setView] = useState({ name: 'home' });
   const [loadError, setLoadError] = useState('');
@@ -74,6 +75,19 @@ export default function AdvisorGraduationPlans({ session }) {
     } catch (error) {
       setLoadError(error.message);
       setView({ name: 'home' });
+    }
+  }
+
+  async function editPlan(plan) {
+    setNotice('');
+    setLoadError('');
+    setView({ name: 'loading' });
+    try {
+      const planning = await getPlanningData(session.token, plan.student.id);
+      setView({ name: 'edit', plan, planning });
+    } catch (error) {
+      setLoadError(error.message);
+      setView({ name: 'view', plan });
     }
   }
 
@@ -136,7 +150,29 @@ export default function AdvisorGraduationPlans({ session }) {
         </>
       )}
 
-      {view.name === 'view' && <GraduationPlanView plan={view.plan} onBack={backToStart} backLabel="← Back to my plans" />}
+      {view.name === 'view' && (
+        <GraduationPlanView
+          plan={view.plan}
+          onBack={backToStart}
+          backLabel="← Back to my plans"
+          actions={view.plan.status === 'draft' && (
+            <button type="button" className="primary-button" onClick={() => editPlan(view.plan)}>Edit plan</button>
+          )}
+        />
+      )}
+
+      {view.name === 'edit' && (
+        <>
+          <PlanStudentHeader planning={view.planning} onBack={() => setView({ name: 'view', plan: view.plan })} backLabel="← Back to the plan" />
+          <EditPlanBoard
+            session={session}
+            plan={view.plan}
+            planning={view.planning}
+            onSaved={saved}
+            onCancel={() => setView({ name: 'view', plan: view.plan })}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -184,6 +220,46 @@ function CreatePlanBoard({ session, planning, onSaved }) {
           </>
         );
       }}
+    />
+  );
+}
+
+// Req 104: update an own draft. Assignments start from the saved plan; terms that are no longer
+// upcoming are dropped so those courses show as not assigned.
+function EditPlanBoard({ session, plan, planning, onSaved, onCancel }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const upcoming = new Set(planning.upcomingTerms.map((term) => term.key));
+  const initial = Object.fromEntries(Object.entries(termsToAssignments(plan.terms)).filter(([, key]) => upcoming.has(key)));
+
+  async function save(terms) {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await updateGraduationPlan(session.token, plan.id, terms);
+      onSaved(result.plan, `Saved. Your changes to the plan for ${planning.student.fullName} were saved.`);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <GraduationPlanner
+      session={session}
+      planning={planning}
+      initialAssignments={initial}
+      renderActions={({ terms }) => (
+        <>
+          {error && <div className="notice error" role="alert" style={{ marginTop: 12 }}><strong>Not saved.</strong> {error} Your changes are kept — Retry.</div>}
+          <div className="kit-actions">
+            <BusyButton type="button" busy={busy} busyLabel="Saving…" onClick={() => save(terms)}>Save changes</BusyButton>
+            <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>Cancel</button>
+            <span className="kit-save-state">The plan stays a private draft. Unassigned courses and open issues can be fixed later.</span>
+          </div>
+        </>
+      )}
     />
   );
 }
