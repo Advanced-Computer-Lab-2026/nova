@@ -28,3 +28,7 @@ export const listMyGraduationPlans = (token, status = '') =>
 // Req 104: update an own draft (submitted plans cannot be updated).
 export const updateGraduationPlan = (token, planId, terms) =>
   apiRequest(`/graduation-plans/${encodeURIComponent(planId)}`, { method: 'PATCH', body: { terms }, token });
+
+// Req 105: delete an own draft (submitted plans cannot be deleted).
+export const deleteGraduationPlan = (token, planId) =>
+  apiRequest(`/graduation-plans/${encodeURIComponent(planId)}`, { method: 'DELETE', token });

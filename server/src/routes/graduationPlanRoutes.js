@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   checkGraduationPlan,
+  deleteGraduationPlan,
   createGraduationPlan,
   getGraduationPlan,
   getPlanningData,
@@ -28,5 +29,8 @@ router.get('/:id', requireAdvisor, getGraduationPlan);
 
 // Req 104: update an own draft.
 router.patch('/:id', requireAdvisor, updateGraduationPlan);
+
+// Req 105: delete an own draft.
+router.delete('/:id', requireAdvisor, deleteGraduationPlan);
 
 export default router;
