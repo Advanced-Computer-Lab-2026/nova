@@ -14,6 +14,21 @@ const dateFields = [
 
 const allowedFields = ['academicYear', 'season', ...dateFields];
 
+// Academic years use the same "2026/2027" format as the academic records and the seed data.
+const ACADEMIC_YEAR_PATTERN = /^(\d{4})\/(\d{4})$/;
+
+// Returns an error message, or null when the academic year is valid.
+function validateAcademicYear(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return 'academicYear must be a non-empty string.';
+  }
+  const match = ACADEMIC_YEAR_PATTERN.exec(value.trim());
+  if (!match || Number(match[2]) !== Number(match[1]) + 1) {
+    return 'academicYear must look like 2026/2027 (two consecutive years).';
+  }
+  return null;
+}
+
 function parseDate(value) {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value;
@@ -54,6 +69,16 @@ function validateDateOrder(dates) {
   return null;
 }
 
+// Lists every academic term, newest first, so the Administrator can pick one instead of typing an ID.
+export const listAcademicTerms = async (req, res, next) => {
+  try {
+    const terms = await AcademicTerm.find().sort({ startDate: -1 });
+    return res.status(200).json({ status: 'success', data: terms });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const createAcademicTerm = async (req, res, next) => {
   try {
     const body = req.body;
@@ -76,10 +101,11 @@ export const createAcademicTerm = async (req, res, next) => {
 
     const { academicYear, season } = body;
 
-    if (typeof academicYear !== 'string' || academicYear.trim() === '') {
+    const academicYearError = validateAcademicYear(academicYear);
+    if (academicYearError) {
       return res.status(400).json({
         status: 'error',
-        message: 'academicYear must be a non-empty string.'
+        message: academicYearError
       });
     }
 
@@ -184,10 +210,11 @@ export const updateAcademicTerm = async (req, res, next) => {
     }
 
     if (body.academicYear !== undefined) {
-      if (typeof body.academicYear !== 'string' || body.academicYear.trim() === '') {
+      const academicYearError = validateAcademicYear(body.academicYear);
+      if (academicYearError) {
         return res.status(400).json({
           status: 'error',
-          message: 'academicYear must be a non-empty string.'
+          message: academicYearError
         });
       }
       term.academicYear = body.academicYear.trim();

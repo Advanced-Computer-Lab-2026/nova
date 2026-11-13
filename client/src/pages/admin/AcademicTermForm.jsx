@@ -1,141 +1,27 @@
-import React, { useState } from 'react';
-import { apiRequest } from '../../api/apiClient.js';
+import React from 'react';
+import { createAcademicTerm } from '../../api/academicTerms.js';
+import TermForm from './terms/TermForm.jsx';
+import { EMPTY_TERM } from './terms/termRules.js';
 
-const seasons = ['winter', 'spring', 'summer'];
-
-const initialState = {
-  academicYear: '',
-  season: 'winter',
-  startDate: '',
-  endDate: '',
-  teachingStartDate: '',
-  teachingEndDate: '',
-  advisingDeadline: '',
-  wholeScheduleSwapDeadline: ''
-};
-
-export default function AcademicTermForm({ session }) {
-  const [form, setForm] = useState(initialState);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-
-  function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage('');
-    setError('');
-
-    try {
-      const data = await apiRequest('/academic-terms', { method: 'POST', body: form, token: session.token });
-
-      setMessage(`Created ${data.data.academicYear} / ${data.data.season}.`);
-      setForm(initialState);
-    } catch (submitError) {
-      setError(submitError.message);
-    } finally {
-      setBusy(false);
-    }
+// Req 16: the Administrator creates an academic term and defines its registration and
+// advising-season dates (term start/end, teaching start/end, advising deadline and the
+// normal-student whole-schedule-swap deadline).
+export default function AcademicTermForm({ session, onCreated, onCancel }) {
+  async function create(form) {
+    const result = await createAcademicTerm(session.token, form);
+    onCreated(result.data);
   }
 
   return (
-    <article className="card">
-      <h2>16. Create academic term</h2>
-      <p className="note">
-        Only administrators can create terms. Dates define the term boundaries, teaching window,
-        advising deadline, and the normal-student whole-schedule-swap deadline.
-      </p>
-      {message && <div className="notice success" role="status">{message}</div>}
-      {error && <div className="notice error" role="alert">{error}</div>}
-      <form onSubmit={handleSubmit}>
-        <div className="form-grid">
-          <label className="label">
-            Academic year
-            <input
-              value={form.academicYear}
-              onChange={(event) => updateField('academicYear', event.target.value)}
-              placeholder="2025-2026"
-              required
-            />
-          </label>
-          <label className="label">
-            Season
-            <select
-              value={form.season}
-              onChange={(event) => updateField('season', event.target.value)}
-            >
-              {seasons.map((season) => (
-                <option key={season} value={season}>
-                  {season}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="label">
-            Term start
-            <input
-              type="date"
-              value={form.startDate}
-              onChange={(event) => updateField('startDate', event.target.value)}
-              required
-            />
-          </label>
-          <label className="label">
-            Term end
-            <input
-              type="date"
-              value={form.endDate}
-              onChange={(event) => updateField('endDate', event.target.value)}
-              required
-            />
-          </label>
-          <label className="label">
-            Teaching start
-            <input
-              type="date"
-              value={form.teachingStartDate}
-              onChange={(event) => updateField('teachingStartDate', event.target.value)}
-              required
-            />
-          </label>
-          <label className="label">
-            Teaching end
-            <input
-              type="date"
-              value={form.teachingEndDate}
-              onChange={(event) => updateField('teachingEndDate', event.target.value)}
-              required
-            />
-          </label>
-          <label className="label">
-            Advising deadline
-            <input
-              type="date"
-              value={form.advisingDeadline}
-              onChange={(event) => updateField('advisingDeadline', event.target.value)}
-              required
-            />
-          </label>
-          <label className="label">
-            Whole-schedule-swap deadline
-            <input
-              type="date"
-              value={form.wholeScheduleSwapDeadline}
-              onChange={(event) => updateField('wholeScheduleSwapDeadline', event.target.value)}
-              required
-            />
-          </label>
+    <section className="kit-card" aria-labelledby="create-term-title">
+      <div className="kit-card-heading">
+        <div>
+          <p className="eyebrow">New term</p>
+          <h2 id="create-term-title">Create academic term</h2>
         </div>
-        <div className="form-actions">
-          <button className="primary-button" type="submit" disabled={busy}>
-            {busy ? 'Creating…' : 'Create term'}
-          </button>
-        </div>
-      </form>
-    </article>
+        <p>All dates are required. Teaching dates and both deadlines must fall inside the term.</p>
+      </div>
+      <TermForm idPrefix="create-term" initial={EMPTY_TERM} submitLabel="Create term" busyLabel="Creating…" onSubmit={create} onCancel={onCancel} />
+    </section>
   );
 }

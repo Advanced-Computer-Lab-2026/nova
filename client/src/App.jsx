@@ -11,7 +11,7 @@ import AdvisorStudents from './AdvisorStudents.jsx';
 import SchedulingPreferences from './SchedulingPreferences.jsx';
 import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
 import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
-import AcademicTermForm from './pages/admin/AcademicTermForm.jsx';
+import AcademicTerms from './pages/admin/AcademicTerms.jsx';
 import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
@@ -481,10 +481,10 @@ function App() {
         )}
 
         {session?.user?.role === 'administrator' && activeSection === 'terms' && (
-          <section className="panel-grid">
-            <AcademicTermForm session={session} />
+          <>
+            <AcademicTerms session={session} />
             <AcademicTermUpdate session={session} />
-          </section>
+          </>
         )}
 
         {session?.user?.role === 'administrator' && activeSection === 'catalogue' && <CourseCatalogue session={session} />}
