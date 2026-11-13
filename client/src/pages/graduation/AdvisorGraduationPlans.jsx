@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { createGraduationPlan, deleteGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan, updateGraduationPlan } from '../../api/graduationPlans.js';
+import { createGraduationPlan, deleteGraduationPlan, getGraduationPlan, getPlanningData, saveDraftGraduationPlan, submitGraduationPlan, updateGraduationPlan } from '../../api/graduationPlans.js';
 import { BusyButton, ConfirmDialog, Skeleton } from '../pageKit.jsx';
 import GraduationPlanner from './GraduationPlanner.jsx';
 import GraduationPlanView from './GraduationPlanView.jsx';
@@ -44,6 +44,7 @@ export function PlanStudentHeader({ planning, onBack, backLabel = '← Choose an
 // Req 106: save an unfinished plan as a private draft; the Advisor's drafts are listed first.
 // Req 104: open an own draft and update it.
 // Req 105: delete an own draft (after confirmation).
+// Req 107: submit a finished draft; it becomes read-only while awaiting the Coordinator's decision.
 export default function AdvisorGraduationPlans({ session }) {
   const [view, setView] = useState({ name: 'home' });
   const [loadError, setLoadError] = useState('');
@@ -51,6 +52,9 @@ export default function AdvisorGraduationPlans({ session }) {
   const [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [submitting, setSubmitting] = useState(null);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
 
   async function openPlanner(student) {
     setNotice('');
@@ -72,6 +76,8 @@ export default function AdvisorGraduationPlans({ session }) {
 
   async function openPlan(planId) {
     setLoadError('');
+    setSubmitError(null);
+    setDeleteError('');
     setView({ name: 'loading' });
     try {
       const result = await getGraduationPlan(session.token, planId);
@@ -111,7 +117,22 @@ export default function AdvisorGraduationPlans({ session }) {
     }
   }
 
-  const backToStart = () => { setView({ name: 'home' }); setLoadError(''); };
+  async function confirmSubmit() {
+    setSubmitBusy(true);
+    setSubmitError(null);
+    try {
+      const result = await submitGraduationPlan(session.token, submitting.id);
+      setNotice(`Submitted. The plan for ${result.plan.student.fullName} is now read-only while it awaits the Coordinator's decision.`);
+      setView({ name: 'view', plan: result.plan });
+    } catch (error) {
+      setSubmitError({ message: error.message, issues: error.response?.issues ?? [] });
+    } finally {
+      setSubmitBusy(false);
+      setSubmitting(null);
+    }
+  }
+
+  const backToStart = () => { setView({ name: 'home' }); setLoadError(''); setSubmitError(null); setDeleteError(''); };
 
   return (
     <div className="kit-page">
@@ -175,10 +196,25 @@ export default function AdvisorGraduationPlans({ session }) {
           plan={view.plan}
           onBack={backToStart}
           backLabel="← Back to my plans"
-          notice={deleteError && <div className="notice error" role="alert"><strong>Not deleted.</strong> {deleteError}</div>}
+          notice={(
+            <>
+              {deleteError && <div className="notice error" role="alert"><strong>Not deleted.</strong> {deleteError}</div>}
+              {submitError && (
+                <div className="notice error" role="alert">
+                  <strong>Not submitted.</strong> {submitError.message}
+                  {submitError.issues.length > 0 && (
+                    <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>{submitError.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul>
+                  )}
+                  <div style={{ marginTop: 8 }}>Use “Edit plan” to fix these, then submit again.</div>
+                </div>
+              )}
+              {view.plan.status !== 'draft' && <div className="notice" role="status">This plan has been submitted and is read-only.</div>}
+            </>
+          )}
           actions={view.plan.status === 'draft' && (
             <>
-              <button type="button" className="primary-button" onClick={() => editPlan(view.plan)}>Edit plan</button>
+              <button type="button" className="primary-button" onClick={() => { setSubmitError(null); setSubmitting(view.plan); }}>Submit plan</button>
+              <button type="button" className="secondary-button" onClick={() => editPlan(view.plan)}>Edit plan</button>
               <span className="kit-actions-spacer" />
               <button type="button" className="danger-button" onClick={() => { setDeleteError(''); setDeleting(view.plan); }}>Delete draft</button>
             </>
@@ -196,6 +232,20 @@ export default function AdvisorGraduationPlans({ session }) {
           onCancel={() => setDeleting(null)}
         >
           The draft graduation plan for {deleting.student.fullName} will be permanently deleted. This cannot be undone.
+        </ConfirmDialog>
+      )}
+
+      {submitting && (
+        <ConfirmDialog
+          title="Submit this graduation plan?"
+          tone="primary"
+          confirmLabel="Submit plan"
+          busyLabel="Submitting…"
+          busy={submitBusy}
+          onConfirm={confirmSubmit}
+          onCancel={() => setSubmitting(null)}
+        >
+          The plan for {submitting.student.fullName} becomes visible to the Coordinator and read-only: you can no longer update or delete it while it awaits a decision.
         </ConfirmDialog>
       )}
 

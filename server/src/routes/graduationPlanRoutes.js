@@ -7,6 +7,7 @@ import {
   getPlanningData,
   listMyGraduationPlans,
   saveDraftGraduationPlan,
+  submitGraduationPlan,
   updateGraduationPlan
 } from '../controllers/graduationPlanController.js';
 import requireAdvisor from '../middleware/requireAdvisor.js';
@@ -32,5 +33,8 @@ router.patch('/:id', requireAdvisor, updateGraduationPlan);
 
 // Req 105: delete an own draft.
 router.delete('/:id', requireAdvisor, deleteGraduationPlan);
+
+// Req 107: submit a finalized plan (read-only afterwards).
+router.post('/:id/submit', requireAdvisor, submitGraduationPlan);
 
 export default router;

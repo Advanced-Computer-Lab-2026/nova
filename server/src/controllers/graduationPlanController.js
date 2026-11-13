@@ -211,6 +211,37 @@ export async function deleteGraduationPlan(req, res, next) {
   }
 }
 
+// Req 107: the Advisor submits a finalized graduation plan. Allowed only when every remaining
+// course is assigned to one of the next Winter, Spring or Summer terms (or the only unassigned
+// course is the failed course with an approved exit exam, reqs 108/109) and every rule passes.
+// The submitted plan becomes read-only while awaiting the Coordinator's decision.
+export async function submitGraduationPlan(req, res, next) {
+  try {
+    const plan = await findOwnPlan(req);
+    if (plan.status !== 'draft') {
+      throw new GraduationPlanError(409, 'This graduation plan has already been submitted.');
+    }
+
+    // Re-checked against the student's current record, which may have changed since saving.
+    const context = await loadPlanningContext(String(plan.student));
+    const terms = plan.terms.map((term) => ({ academicYear: term.academicYear, season: term.season, courses: term.courses.map(String) }));
+    const result = checkPlan(context, terms, { requireComplete: true });
+    if (result.issues.length > 0) {
+      throw new GraduationPlanError(400, 'The plan cannot be submitted until every remaining course is assigned and all rules pass.', { issues: result.issues });
+    }
+
+    plan.status = 'submitted';
+    plan.submittedAt = new Date();
+    plan.exitExamCourse = result.usesExitExam ? context.exitExamCourse.courseId : undefined;
+    plan.creditHourLimit = context.creditHourLimit.hours ?? undefined;
+    await plan.save();
+    await plan.populate(PLAN_POPULATE);
+    return res.status(200).json({ status: 'success', plan: await presentPlan(plan) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
 // One plan. In this requirement only its creating Advisor can open it.
 export async function getGraduationPlan(req, res, next) {
   try {
