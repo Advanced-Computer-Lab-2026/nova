@@ -39,3 +39,13 @@ export function deleteCourseOffering(token, offeringId) {
 export function deleteCourseOfferingSlot(token, offeringId, slotId) {
   return apiRequest(`/course-offerings/${offeringId}/slots/${slotId}`, { method: 'DELETE', token });
 }
+
+// Req 24: duplicate a previous term's offerings into a target term as unpublished drafts.
+// With dryRun: true nothing is saved and the response previews what would be copied/skipped.
+export function duplicateCourseOfferings(token, { sourceAcademicYear, sourceSeason, targetTermId, dryRun = false }) {
+  return apiRequest('/course-offerings/duplicate', {
+    method: 'POST',
+    body: { sourceAcademicYear, sourceSeason, targetTermId, dryRun },
+    token
+  });
+}

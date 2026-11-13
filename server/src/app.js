@@ -14,6 +14,7 @@ import academicHistoryRoutes from './routes/academicHistoryRoutes.js';
 import advisingOverviewRoutes from './routes/advisingOverviewRoutes.js';
 import exitExamRoutes from './routes/exitExamRoutes.js';
 import courseOfferingRoutes from './routes/courseOfferingRoutes.js';
+import courseOfferingDuplicationRoutes from './routes/courseOfferingDuplicationRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
 import advisorRoutes from './routes/advisorRoutes.js';
 import schedulingPreferenceRoutes from './routes/schedulingPreferenceRoutes.js';
@@ -51,6 +52,7 @@ app.get('/api/coordinator/pending-work', requireAuthenticated, requireCoordinato
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
+app.use('/api/course-offerings', courseOfferingDuplicationRoutes);
 app.use('/api/course-offerings', courseOfferingPublicationRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);
 app.use('/api/course-offerings', courseOfferingViewRoutes);
