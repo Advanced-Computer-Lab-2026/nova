@@ -5,6 +5,7 @@ export { default as ScheduleActivity } from './ScheduleActivity.js';
 export { default as AcademicTerm } from './AcademicTerm.js';
 export { default as AdvisorAssignment } from './AdvisorAssignment.js';
 export { default as Course } from './Course.js';
+export { default as GraduationPlan } from './GraduationPlan.js';
 export { default as CourseOffering } from './CourseOffering.js';
 export { default as Notification } from './Notification.js';
 export { default as MandatoryCourseRemoval } from './MandatoryCourseRemoval.js';

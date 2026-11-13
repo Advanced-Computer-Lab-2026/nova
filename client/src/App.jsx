@@ -26,6 +26,7 @@ import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
+import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 
 const NAV_ICONS = {
   dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -39,7 +40,8 @@ const NAV_ICONS = {
   terms: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M14 13h3M8 17h3"/></>,
   catalogue: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></>,
   offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
-  'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>
+  'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
+  graduation: <><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></>
 };
 
 function NavIcon({ name }) {
@@ -109,6 +111,7 @@ function App() {
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
+    if (sessionRole === 'advisor') items.push({ id: 'graduation', label: 'Graduation Plans' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -450,6 +453,7 @@ function App() {
         {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
         {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
         {['advisor', 'coordinator'].includes(session?.user?.role) && activeSection === 'slot-changes' && <StaffSlotChangeRequests session={session} />}
+        {session?.user?.role === 'advisor' && activeSection === 'graduation' && <AdvisorGraduationPlans session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}

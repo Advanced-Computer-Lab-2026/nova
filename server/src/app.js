@@ -31,6 +31,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import { getPendingWork } from './controllers/pendingWorkController.js';
 import requireAuthenticated from './middleware/requireAuthenticated.js';
 import requireCoordinator from './middleware/requireCoordinator.js';
+import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
 
 const app = express();
 
@@ -67,6 +68,7 @@ app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/slot-change-requests', slotChangeRequestRoutes);
 app.use('/api', selfServiceRoutes);
 app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
+app.use('/api/graduation-plans', graduationPlanRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
