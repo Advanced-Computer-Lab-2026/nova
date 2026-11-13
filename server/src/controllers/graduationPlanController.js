@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import GraduationPlan from '../models/GraduationPlan.js';
+import GraduationPlan, { GRADUATION_PLAN_STATUSES } from '../models/GraduationPlan.js';
 import {
   GraduationPlanError,
   checkPlan,
@@ -105,6 +105,63 @@ export async function createGraduationPlan(req, res, next) {
     });
     await plan.populate(PLAN_POPULATE);
     return res.status(201).json({ status: 'success', plan: await presentPlan(plan) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
+// Problems that make a plan unusable even as a draft (wrong term, a course that is not remaining,
+// a course or term listed twice). Rule problems such as seasons or credit hours may stay in a draft.
+const STRUCTURAL_ISSUES = ['invalid_term', 'duplicate_term', 'not_remaining', 'duplicate_course'];
+
+// Req 106: the Advisor saves an unfinished graduation plan as a private draft. Not every course
+// needs a term yet and rule issues may remain; they must all be fixed before submitting (req 107).
+// A draft is visible only to the Advisor who created it.
+export async function saveDraftGraduationPlan(req, res, next) {
+  try {
+    checkBody(req.body, ['studentId', 'terms']);
+    const context = await loadPlanningContext(req.body.studentId);
+    const terms = orderTerms(context, normalizePlanTerms(req.body.terms));
+
+    const existing = await findOpenPlan(req.user._id, context.student._id);
+    if (existing) {
+      throw new GraduationPlanError(409, 'You already have an open graduation plan for this student. Open it from your plans instead of creating another.', { planId: String(existing._id) });
+    }
+
+    const result = checkPlan(context, terms);
+    const structural = result.issues.filter((issue) => STRUCTURAL_ISSUES.includes(issue.code));
+    if (structural.length > 0) {
+      throw new GraduationPlanError(400, 'The draft could not be saved.', { issues: structural });
+    }
+
+    const plan = await GraduationPlan.create({
+      student: context.student._id,
+      advisor: req.user._id,
+      status: 'draft',
+      terms,
+      creditHourLimit: context.creditHourLimit.hours
+    });
+    await plan.populate(PLAN_POPULATE);
+    return res.status(201).json({ status: 'success', plan: await presentPlan(plan), check: checkPlan(context, terms, { requireComplete: true }) });
+  } catch (error) {
+    return sendError(error, res, next);
+  }
+}
+
+// The signed-in Advisor's own plans, newest first. ?status=draft limits the list.
+// Drafts are private, so an Advisor only ever sees drafts they created.
+export async function listMyGraduationPlans(req, res, next) {
+  try {
+    const query = { advisor: req.user._id };
+    const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+    if (status) {
+      if (!GRADUATION_PLAN_STATUSES.includes(status)) {
+        throw new GraduationPlanError(400, `status must be one of: ${GRADUATION_PLAN_STATUSES.join(', ')}.`);
+      }
+      query.status = status;
+    }
+    const plans = await GraduationPlan.find(query).populate(PLAN_POPULATE).sort({ updatedAt: -1 });
+    return res.status(200).json({ plans: await Promise.all(plans.map(presentPlan)) });
   } catch (error) {
     return sendError(error, res, next);
   }
