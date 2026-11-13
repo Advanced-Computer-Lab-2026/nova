@@ -10,7 +10,6 @@ import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
 import SchedulingPreferences from './SchedulingPreferences.jsx';
 import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
-import AcademicTermUpdate from './pages/admin/AcademicTermUpdate.jsx';
 import AcademicTerms from './pages/admin/AcademicTerms.jsx';
 import CourseOfferingsView from './pages/admin/CourseOfferingsView.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
@@ -481,10 +480,7 @@ function App() {
         )}
 
         {session?.user?.role === 'administrator' && activeSection === 'terms' && (
-          <>
-            <AcademicTerms session={session} />
-            <AcademicTermUpdate session={session} />
-          </>
+          <AcademicTerms session={session} />
         )}
 
         {session?.user?.role === 'administrator' && activeSection === 'catalogue' && <CourseCatalogue session={session} />}
