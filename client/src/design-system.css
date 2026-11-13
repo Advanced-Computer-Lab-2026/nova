@@ -100,6 +100,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid var(--nova-border); border-left: 3px solid var(--nova-cobalt); border-radius: 6px; color: var(--nova-ink); background: #f4f6fc; font-size: 13px; }
 .nova-theme .notice.success { border-left-color: var(--nova-sage); color: #405a39; background: #f1f5ed; }
 .nova-theme .notice.error { border-left-color: var(--nova-danger); color: #7f302b; background: #fff2ee; }
+.draft-action { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--nova-border); }
+.draft-action h3 { margin: 0 0 8px; }
+.draft-action .section-hint { margin: 0 0 16px; }
+.draft-action .notice { max-width: 640px; }
+.nova-theme .draft-action-button { min-width: 190px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.draft-action-spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: draft-spin .7s linear infinite; }
+@keyframes draft-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .draft-action-spinner { animation: none; } }
+@media (max-width: 480px) { .nova-theme .draft-action-button { width: 100%; } }
 .nova-theme input:not([type="checkbox"]):not([type="radio"]), .nova-theme select, .nova-theme textarea { min-height: 42px; border: 1px solid #c9c7c0; border-radius: 6px; color: var(--nova-ink); background: #fff; }
 .nova-theme input::placeholder, .nova-theme textarea::placeholder { color: #7a8288; }
 .nova-theme .field { color: #39434d; font-size: 12px; font-weight: 650; }
