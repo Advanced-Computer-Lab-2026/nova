@@ -1,0 +1,30 @@
+/* Whole-schedule swap pages (reqs 35-39). Colours come from the --nova-* tokens only. */
+
+.swap-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.swap-tabs button { min-height: 40px; padding: 0 16px; border: 1px solid var(--nova-border); border-radius: 8px; color: var(--nova-ink); background: var(--nova-surface); font-size: 13px; font-weight: 650; }
+.swap-tabs button:hover { border-color: var(--nova-ink); }
+.swap-tabs button[aria-selected='true'] { color: #fff; border-color: var(--nova-ink); background: var(--nova-ink); }
+
+.swap-list { display: grid; gap: 16px; }
+.swap-card { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--nova-border); border-radius: 10px; background: var(--nova-surface); }
+.swap-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.swap-card h3 { margin: 0; font-size: 16px; }
+.swap-card small, .swap-muted { color: var(--nova-muted); font-size: 12px; }
+
+.swap-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.swap-group { display: grid; gap: 8px; align-content: start; padding: 12px 14px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-soft); }
+.swap-group.is-yours { border-color: var(--nova-cobalt); background: #f4f6fc; }
+.swap-group h4 { margin: 0; font-size: 13px; }
+.swap-course { display: grid; gap: 4px; font-size: 13px; }
+.swap-course strong { font-size: 13px; }
+.swap-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.swap-slot { padding: 2px 8px; border: 1px solid var(--nova-border); border-radius: 6px; background: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
+
+.swap-choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-surface); cursor: pointer; }
+.swap-choice:hover { border-color: var(--nova-ink); }
+.swap-choice.is-selected { border-color: var(--nova-cobalt); background: #f4f6fc; }
+.swap-choice input { width: 18px; height: 18px; margin-top: 2px; flex: 0 0 18px; }
+.swap-choice .swap-group { flex: 1; padding: 0; border: 0; background: transparent; }
+
+.swap-note { margin: 0; color: var(--nova-muted); font-size: 13px; }
+.swap-notice-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
