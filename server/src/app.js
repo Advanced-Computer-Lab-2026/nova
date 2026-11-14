@@ -7,6 +7,7 @@ import healthRoutes from './routes/health.js';
 import coordinatorRoutes from './routes/coordinatorRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
 import scheduleViewRoutes from './routes/scheduleViewRoutes.js';
+import advisingDraftWorkflowRoutes from './routes/advisingDraftWorkflowRoutes.js';
 import courseOfferingPublicationRoutes from './routes/courseOfferingPublicationRoutes.js';
 import advisingStudentRoutes from './routes/advisingStudentRoutes.js';
 import studentDirectoryRoutes from './routes/studentDirectoryRoutes.js';
@@ -55,6 +56,7 @@ app.get('/api/coordinator/pending-work', requireAuthenticated, requireCoordinato
 app.use('/api/coordinator', coordinatorRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/schedules', scheduleViewRoutes);
+app.use('/api/schedules', advisingDraftWorkflowRoutes);
 app.use('/api/course-offerings', courseOfferingDuplicationRoutes);
 app.use('/api/course-offerings', courseOfferingPublicationRoutes);
 app.use('/api/course-offerings', courseOfferingRoutes);

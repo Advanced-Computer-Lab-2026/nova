@@ -1,0 +1,18 @@
+/* Draft actions: saving, validation issues and Ready for Student Review. Tokens only. */
+.draft-panel { display: grid; gap: 14px; margin-top: 20px; padding: 18px; border: 1px solid var(--nova-border); border-radius: 10px; background: var(--nova-surface); }
+.draft-panel header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.draft-panel h3 { margin: 0; font-size: 16px; }
+.draft-panel .draft-muted { color: var(--nova-muted); font-size: 13px; margin: 0; }
+.draft-groups { display: grid; gap: 10px; }
+.draft-group { padding: 12px 14px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-soft); }
+.draft-group h4 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; }
+.draft-group ul { margin: 0; padding-left: 18px; font-size: 13px; }
+.draft-group li + li { margin-top: 4px; }
+.draft-hours { font-size: 13px; font-variant-numeric: tabular-nums; }
+.draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.saved-drafts { margin-bottom: 24px; }
+.saved-drafts table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.saved-drafts th, .saved-drafts td { padding: 10px 8px; border-bottom: 1px solid var(--nova-border); text-align: left; }
+.saved-drafts th { color: var(--nova-muted); font-size: 12px; font-weight: 650; }
+.saved-drafts .draft-scroll { overflow-x: auto; }

@@ -1,0 +1,137 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { getScheduleValidation, markScheduleReady, saveDraft } from '../../api/advisingDrafts.js';
+import { BusyButton, ConfirmDialog, Pill, Skeleton } from '../pageKit.jsx';
+import '../pageKit.css';
+import './draftWorkflow.css';
+
+// Shown to Advisors and Coordinators under an advising student's draft or review-ready schedule:
+// the validation issues, saving an unfinished draft, and marking a valid schedule Ready for Student Review.
+export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }) {
+  const studentId = schedule.student.studentId;
+  const isDraft = schedule.status === 'draft';
+  const [state, setState] = useState({ loading: true, error: '', data: null });
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [marking, setMarking] = useState(false);
+  const [result, setResult] = useState({ message: '', error: '' });
+
+  // The schedule object is replaced after every edit, so the issues are re-checked after each one.
+  const check = useCallback(async () => {
+    setState((current) => ({ ...current, loading: true, error: '' }));
+    try {
+      setState({ loading: false, error: '', data: await getScheduleValidation(token, studentId, schedule.id) });
+    } catch (error) {
+      setState({ loading: false, error: error.message, data: null });
+    }
+  }, [token, studentId, schedule]);
+
+  useEffect(() => { check(); }, [check]);
+
+  async function save() {
+    setSaving(true);
+    setResult({ message: '', error: '' });
+    try {
+      const response = await saveDraft(token, studentId, schedule.id);
+      setResult({ message: response.message, error: '' });
+      onSaved?.();
+      await check();
+    } catch (error) {
+      setResult({ message: '', error: error.message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function markReady() {
+    setMarking(true);
+    setResult({ message: '', error: '' });
+    try {
+      const response = await markScheduleReady(token, studentId, schedule.id);
+      setConfirming(false);
+      onReady(response.message);
+    } catch (error) {
+      setConfirming(false);
+      setResult({ message: '', error: error.message });
+      await check();
+    } finally {
+      setMarking(false);
+    }
+  }
+
+  const data = state.data;
+  const hours = data?.creditHours;
+  const byCategory = data ? data.summary.map((entry) => ({ ...entry, items: data.issues.filter((item) => item.category === entry.category) })) : [];
+
+  return (
+    <section className="draft-panel" aria-label="Draft schedule checks">
+      <header>
+        <div>
+          <h3>{isDraft ? 'Draft checks' : 'Schedule checks'}</h3>
+          <p className="draft-muted">
+            {isDraft
+              ? 'Save your progress at any time. The student cannot see the schedule until you mark it Ready for Student Review.'
+              : 'This schedule is Ready for Student Review. Issues found after later edits are listed here.'}
+          </p>
+        </div>
+        {data && <Pill tone={data.isValid ? 'success' : 'warning'}>{data.isValid ? 'No issues' : `${data.issueCount} issue${data.issueCount === 1 ? '' : 's'}`}</Pill>}
+      </header>
+
+      {result.message && <div className="notice success" role="status">{result.message}</div>}
+      {result.error && <div className="notice error" role="alert">{result.error}</div>}
+
+      {state.loading && !data && <Skeleton lines={3} label="Checking the schedule" />}
+      {state.error && (
+        <div className="notice error" role="alert">
+          {state.error} <button type="button" className="text-button" onClick={check}>Retry</button>
+        </div>
+      )}
+
+      {data && (
+        <>
+          {hours && (
+            <p className="draft-hours">
+              Credit hours: <strong>{hours.selected}</strong>
+              {hours.limit !== null ? ` of ${hours.limit} allowed` : ' (no limit applies to first-year students)'}
+            </p>
+          )}
+          {data.isValid ? (
+            <p className="draft-muted">Every course, lecture, tutorial and lab slot is assigned and nothing blocks this schedule.</p>
+          ) : (
+            <div className="draft-groups">
+              {byCategory.map((group) => (
+                <section className="draft-group" key={group.category}>
+                  <h4><span>{group.label}</span><span>{group.count}</span></h4>
+                  <ul>{group.items.map((item) => <li key={item.message}>{item.message}</li>)}</ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="draft-actions">
+        <button type="button" className="secondary-button" onClick={check} disabled={state.loading || saving}>
+          {state.loading ? 'Checking…' : 'Check again'}
+        </button>
+        {isDraft && (
+          <>
+            <BusyButton type="button" className="secondary-button" busy={saving} busyLabel="Saving…" disabled={marking} onClick={save}>
+              Save draft
+            </BusyButton>
+            <BusyButton type="button" busy={marking} busyLabel="Marking…" disabled={!data?.isValid || saving} onClick={() => setConfirming(true)}>
+              Mark Ready for Student Review
+            </BusyButton>
+          </>
+        )}
+        {isDraft && data && !data.isValid && <span className="draft-muted">Resolve every issue to mark this schedule ready.</span>}
+      </div>
+
+      {confirming && (
+        <ConfirmDialog title="Mark this schedule ready?" confirmLabel="Mark ready" busyLabel="Marking…" busy={marking} tone="primary" onConfirm={markReady} onCancel={() => setConfirming(false)}>
+          {schedule.student.fullName} will be able to view this schedule (read-only) and send slot-change requests. You can still edit it afterwards.
+        </ConfirmDialog>
+      )}
+    </section>
+  );
+}
+
