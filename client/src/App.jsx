@@ -24,6 +24,7 @@ import CalendarSettings from './pages/advising/CalendarSettings.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
 import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
 import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
+import WholeScheduleSwap from './pages/swap/WholeScheduleSwap.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
@@ -42,6 +43,7 @@ const NAV_ICONS = {
   catalogue: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></>,
   offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
   'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
+  swaps: <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
   graduation: <><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></>
 };
 
@@ -106,6 +108,7 @@ function App() {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
     if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student Schedule' : 'My Schedule' });
+    if (sessionRole === 'normal_student') items.push({ id: 'swaps', label: 'Schedule Swaps' });
     if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' }, { id: 'exit-exams', label: 'Exit Exams' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
@@ -450,6 +453,7 @@ function App() {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+        {sessionRole === 'normal_student' && activeSection === 'swaps' && <WholeScheduleSwap session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
         {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
         {session?.user?.role === 'advising_student' && activeSection === 'slot-changes' && <MySlotChangeRequests session={session} />}
