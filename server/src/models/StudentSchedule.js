@@ -29,6 +29,9 @@ const studentScheduleSchema = new Schema(
     status: { type: String, enum: ['draft', 'ready_for_student_review', 'processed'], default: 'draft' },
     scheduleVersion: { type: Number, default: 0, min: 0 },
     reopeningReason: { type: String, trim: true, maxlength: 1000 },
+    // Req 74: when and by whom an incomplete draft was last saved to continue later.
+    draftSavedAt: Date,
+    draftSavedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     courses: [scheduledCourseSchema],
     processedAt: Date
   },

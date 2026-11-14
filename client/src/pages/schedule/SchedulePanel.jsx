@@ -7,6 +7,8 @@ import ScheduleView from './ScheduleView.jsx';
 import EligibleCoursesPanel from './EligibleCoursesPanel.jsx';
 import ScheduleSlotAssignment from './ScheduleSlotAssignment.jsx';
 import ScheduleSlotChange from './ScheduleSlotChange.jsx';
+import DraftWorkflowPanel from './DraftWorkflowPanel.jsx';
+import SavedDrafts from './SavedDrafts.jsx';
 import './schedule.css';
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
@@ -132,6 +134,7 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
   const [mandatoryCourseError, setMandatoryCourseError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
+  const [draftsRevision, setDraftsRevision] = useState(0);
 
   useEffect(() => {
     if (!schedule || schedule.student.role !== 'advising_student') {
@@ -159,16 +162,21 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    await lookUp(studentId.trim());
+  }
+
+  // Loads a student's schedule: from the form, from "Continue editing" (req 74) and after a draft is marked ready.
+  async function lookUp(id, message = '') {
     setBusy(true);
     setError('');
-    setActionMessage('');
+    setActionMessage(message);
     setActionError('');
     setMandatoryCourseIds(null);
     setMandatoryCourseError('');
     setCourseRemoval(null);
     setSchedule(null);
     try {
-      const result = await getStudentSchedule(token, studentId.trim());
+      const result = await getStudentSchedule(token, id);
       setSchedule(result.schedule);
     } catch (lookupError) {
       setError(lookupError.message);
@@ -219,6 +227,11 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
 
   return (
     <>
+      {['advisor', 'coordinator'].includes(role) && <SavedDrafts
+        token={token}
+        refreshKey={draftsRevision}
+        onContinue={(id) => { setStudentId(id); lookUp(id); }}
+      />}
       <h2>Student weekly schedule</h2>
       <p className="section-hint">
         {role === 'advisor'
@@ -264,6 +277,13 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           ? (course, slot) => { setSlotChange({ course, slot }); setActionError(''); setActionMessage(''); }
           : undefined}
       />}
+      {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <DraftWorkflowPanel
+          token={token}
+          schedule={schedule}
+          onSaved={() => setDraftsRevision((revision) => revision + 1)}
+          onReady={(message) => { setDraftsRevision((revision) => revision + 1); lookUp(schedule.student.studentId, message); }}
+        />}
       {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
         && ['advisor', 'coordinator'].includes(role) && <ScheduleSlotAssignment
           token={token}
