@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import StudentPreferencesView from './StudentPreferencesView.jsx';
+import StudentPreferencesView, { CreateAdvisingDraft } from './StudentPreferencesView.jsx';
 import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 import AdvisingOverview from './pages/advisingOverview/AdvisingOverview.jsx';
 
@@ -91,6 +91,7 @@ function AdvisorStudents({ token, request }) {
         <AdvisingOverview token={token} studentId={selected.id} />
         <h2 className="subsection-title">Scheduling preferences</h2>
         <StudentPreferencesView studentId={selected.id} token={token} request={request} />
+        <CreateAdvisingDraft studentId={selected.id} token={token} request={request} />
         <h2 className="subsection-title">Academic history</h2>
         <AcademicRecordPanel token={token} studentId={selected.id} />
       </section>

@@ -42,6 +42,36 @@ function StudentPreferencesView({ studentId, token, request, showStudent = false
   );
 }
 
+export function CreateAdvisingDraft({ studentId, token, request }) {
+  const [feedback, setFeedback] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function createDraft() {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const result = await request(`/schedules/students/${encodeURIComponent(studentId)}/draft`, token, { method: 'POST' });
+      setFeedback({ type: 'success', message: result.message });
+    } catch (error) {
+      setFeedback({ type: 'error', message: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section className="draft-action" aria-labelledby="draft-action-title">
+    <h3 id="draft-action-title">Draft schedule</h3>
+    <p className="section-hint">Create a draft for the advising term. The preferences above are optional.</p>
+    {feedback && <div className={`notice ${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>
+      <strong>{feedback.type === 'error' ? 'Draft not confirmed' : 'Draft created'}</strong>
+      <div>{feedback.message}</div>
+      {feedback.type === 'error' && <div>Check the student’s schedule before retrying if the connection was interrupted.</div>}
+    </div>}
+    <button className="primary-button draft-action-button" type="button" disabled={busy || feedback?.type === 'success'} onClick={createDraft}>
+      {busy && <span className="draft-action-spinner" aria-hidden="true" />}
+      {busy ? 'Creating…' : feedback?.type === 'success' ? 'Draft created' : 'Create draft schedule'}
+    </button>
+  </section>;
+}
+
 // Coordinators have no student list, so they look a student up by GUC student ID.
 export function CoordinatorPreferenceLookup({ token, request }) {
   const [input, setInput] = useState('');
@@ -55,7 +85,7 @@ export function CoordinatorPreferenceLookup({ token, request }) {
         <input aria-label="Student ID" value={input} onChange={e => setInput(e.target.value)} placeholder="e.g. 61-1001" required />
         <button className="primary-button" type="submit">View preferences</button>
       </form>
-      {studentId && <div className="candidate-results"><StudentPreferencesView studentId={studentId} token={token} request={request} showStudent /></div>}
+      {studentId && <div className="candidate-results"><StudentPreferencesView studentId={studentId} token={token} request={request} showStudent /><CreateAdvisingDraft key={studentId} studentId={studentId} token={token} request={request} /></div>}
     </section>
   );
 }

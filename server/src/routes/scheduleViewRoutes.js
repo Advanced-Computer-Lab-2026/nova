@@ -17,6 +17,7 @@ import {
   assignDraftCourseSlotsController,
   getDraftCourseSlotOptionsController
 } from '../controllers/scheduleSlotAssignmentController.js';
+import { createAdvisingDraft } from '../controllers/advisingDraftController.js';
 
 const router = express.Router();
 
@@ -30,6 +31,7 @@ router.get('/me/courses', requireStudent, getMyRegisteredCourses); // req 32
 router.get('/me/courses/:courseId', requireStudent, getMyRegisteredCourse); // req 33
 router.get('/me/download', requireStudent, downloadMySchedule); // req 49
 router.get('/students/:studentId', requireStaff, getStudentSchedule); // req 31
+router.post('/students/:studentId/draft', requireAdvisorOrCoordinator, createAdvisingDraft); // req 62
 router.get(
   '/students/:studentId/:scheduleId/courses/:courseId/slot-options',
   requireAdvisorOrCoordinator,
