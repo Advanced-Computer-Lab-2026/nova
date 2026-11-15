@@ -33,7 +33,14 @@ const studentScheduleSchema = new Schema(
     draftSavedAt: Date,
     draftSavedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     courses: [scheduledCourseSchema],
-    processedAt: Date
+    processedAt: Date,
+    // Req 60: the bachelor project on this schedule (optional) and whether it is taken in Winter or
+    // Spring. On such a schedule every course counts as extra hours (at most 2 core + 2 humanities).
+    bachelorProject: {
+      season: { type: String, enum: ['winter', 'spring'] },
+      addedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      addedAt: Date
+    }
   },
   { timestamps: true }
 );

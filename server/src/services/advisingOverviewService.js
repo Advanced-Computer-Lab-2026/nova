@@ -242,6 +242,14 @@ async function determineBachelorProjectEligibility(student, history, hasRecords)
   return { eligible, reason, missingCourses, missingEnglishCourses };
 }
 
+// Req 60: the same bachelor-project eligibility as the overview (req 59), for one student.
+// A thin wrapper so other features reuse the rule instead of repeating it.
+export async function getBachelorProjectEligibility(student) {
+  const records = await findAcademicRecords(student._id);
+  const history = buildAcademicHistory(student, records);
+  return determineBachelorProjectEligibility(student, history, records.length > 0);
+}
+
 // Req 59: builds the advising overview of one advising student (loaded by findAdvisingStudent).
 export async function buildAdvisingOverview(student) {
   const profile = student.student ?? {};

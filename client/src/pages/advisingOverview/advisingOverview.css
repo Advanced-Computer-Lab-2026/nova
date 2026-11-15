@@ -267,3 +267,20 @@
 @media (max-width: 600px) {
   .exit-confirm-dialog { width: 100%; max-width: 100%; }
 }
+
+/* ---- Req 60: the bachelor project dialog (Winter / Spring, the courses next to it) ---- */
+.bp-seasons { grid-auto-flow: column; justify-content: start; gap: 24px; }
+.bp-courses { display: grid; gap: 4px; }
+.bp-counts { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; font-weight: 650; line-height: 1.5; }
+.bp-course-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
+.bp-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+.bp-category { color: var(--nova-muted, #65717d); }
+.bp-course-list li.is-not-allowed .bp-category { color: #7f302b; font-weight: 650; }
+.bp-muted { margin: 0; color: var(--nova-muted, #65717d); font-size: 14px; }
+.bp-problems { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; color: #7f302b; font-size: 13px; font-weight: 600; list-style: none; }
+/* "Remove project" sits apart on the left; Cancel and the primary action stay on the right. */
+.bp-actions .bp-remove { margin-right: auto; }
+@media (max-width: 600px) {
+  .bp-seasons { grid-auto-flow: row; gap: 8px; }
+  .bp-actions .bp-remove { margin-right: 0; }
+}
