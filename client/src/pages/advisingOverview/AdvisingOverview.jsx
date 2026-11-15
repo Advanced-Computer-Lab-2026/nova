@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { getAdvisingOverview } from '../../api/advisingOverview.js';
+import BachelorProjectFact from './BachelorProjectFact.jsx';
 import ExitExamSection from './ExitExamSection.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
 import './advisingOverview.css';
@@ -498,13 +499,18 @@ function AdvisingOverview({ token, studentId }) {
             allowance={overview.creditHourAllowance}
             probation={overview.probation}
           />
-          <Fact
-            label="Bachelor project"
-            {...bachelor}
-            // The line ("15 courses missing") opens the list of those courses.
-            onLineClick={missingCourses.length ? () => setCoursesOpen(true) : undefined}
-            lineRef={coursesLinkRef}
-          />
+          {overview.bachelorProject.eligible ? (
+            // Req 60: eligible students: the box adds the project to the draft schedule.
+            <BachelorProjectFact token={token} studentId={studentId} summary={bachelor} />
+          ) : (
+            <Fact
+              label="Bachelor project"
+              {...bachelor}
+              // The line ("15 courses missing") opens the list of those courses.
+              onLineClick={missingCourses.length ? () => setCoursesOpen(true) : undefined}
+              lineRef={coursesLinkRef}
+            />
+          )}
           {/* Req 108: the third box (hidden for Coordinators / Administrators without a request). */}
           <ExitExamSection token={token} studentId={studentId} />
         </dl>
