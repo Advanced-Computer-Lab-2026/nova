@@ -23,7 +23,7 @@ async function getAdvisingScheduleForStaff(req, res) {
     return null;
   }
   if (req.user.role === Role.ADVISOR && String(schedule.student.student?.assignedAdvisor) !== String(req.user._id)) {
-    res.status(403).json({ message: 'Advisors may process only schedules for their assigned students.' });
+    res.status(403).json({ message: 'Advisors may process or reopen only schedules for their assigned students.' });
     return null;
   }
   return schedule;
@@ -60,6 +60,8 @@ export async function processAdvisingSchedule(req, res, next) {
   } catch (error) { return next(error); }
 }
 
+// Req 82: reopen a processed advising schedule with a required reason. It goes back to Draft, so the
+// student cannot see it until it is completed, validated and marked Ready for Student Review again.
 export async function reopenAdvisingSchedule(req, res, next) {
   try {
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
@@ -68,11 +70,18 @@ export async function reopenAdvisingSchedule(req, res, next) {
     const schedule = await getAdvisingScheduleForStaff(req, res);
     if (!schedule) return;
     if (schedule.status !== 'processed') return res.status(409).json({ message: 'Only a processed schedule can be reopened.' });
-    schedule.status = 'draft';
-    schedule.processedAt = undefined;
-    schedule.reopeningReason = reason;
-    await schedule.save();
-    return res.json({ message: 'Advising schedule reopened.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+    // Conditional write: if two staff members reopen at the same time, only the first one succeeds,
+    // so the history records one reopening.
+    const reopened = await StudentSchedule.findOneAndUpdate(
+      { _id: schedule._id, status: 'processed' },
+      { $set: { status: 'draft', reopeningReason: reason }, $unset: { processedAt: 1 } }
+    );
+    if (!reopened) return res.status(409).json({ message: 'This schedule was already reopened. Look it up again to see its current status.' });
+    return res.json({
+      message: `${schedule.student.fullName}'s schedule is reopened and back to Draft. They cannot see it until you mark it Ready for Student Review again.`,
+      scheduleId: String(reopened._id),
+      scheduleVersion: reopened.scheduleVersion
+    });
   } catch (error) { return next(error); }
 }
 

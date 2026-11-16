@@ -8,6 +8,7 @@ import EligibleCoursesPanel from './EligibleCoursesPanel.jsx';
 import ScheduleSlotAssignment from './ScheduleSlotAssignment.jsx';
 import ScheduleSlotChange from './ScheduleSlotChange.jsx';
 import DraftWorkflowPanel from './DraftWorkflowPanel.jsx';
+import ReopenSchedulePanel from './ReopenSchedulePanel.jsx';
 import SavedDrafts from './SavedDrafts.jsx';
 import './schedule.css';
 
@@ -283,6 +284,12 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           schedule={schedule}
           onSaved={() => setDraftsRevision((revision) => revision + 1)}
           onReady={(message) => { setDraftsRevision((revision) => revision + 1); lookUp(schedule.student.studentId, message); }}
+        />}
+      {schedule?.status === 'processed' && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <ReopenSchedulePanel
+          token={token}
+          schedule={schedule}
+          onReopened={(message) => { setDraftsRevision((revision) => revision + 1); lookUp(schedule.student.studentId, message); }}
         />}
       {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
         && ['advisor', 'coordinator'].includes(role) && <ScheduleSlotAssignment

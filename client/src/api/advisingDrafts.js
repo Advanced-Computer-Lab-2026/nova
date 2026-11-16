@@ -21,3 +21,7 @@ export const markScheduleReady = (token, studentId, scheduleId) =>
 // Req 81: process (finalize) a reviewed, valid advising schedule.
 export const processSchedule = (token, scheduleId) =>
   apiRequest(`/schedule-activity/${encodeURIComponent(scheduleId)}/process`, { method: 'POST', body: {}, token });
+
+// Req 82: reopen a processed advising schedule; the reason is required.
+export const reopenSchedule = (token, scheduleId, reason) =>
+  apiRequest(`/schedule-activity/${encodeURIComponent(scheduleId)}/reopen`, { method: 'POST', body: { reason }, token });
