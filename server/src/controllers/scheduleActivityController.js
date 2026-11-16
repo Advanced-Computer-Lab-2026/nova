@@ -3,6 +3,7 @@ import Role from '../data/enums/role.enum.js';
 import ScheduleActivity from '../models/ScheduleActivity.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
+import { findProcessingBlockers, validateSchedule } from './advisingDraftWorkflowController.js';
 
 async function getAdvisingScheduleForStaff(req, res) {
   if (![Role.ADVISOR, Role.COORDINATOR].includes(req.user.role)) {
@@ -28,16 +29,34 @@ async function getAdvisingScheduleForStaff(req, res) {
   return schedule;
 }
 
+// Req 81: process a valid advising schedule. Processing finalizes it; it is blocked until the
+// schedule was reviewed, has no validation issues, and no slot-change request or approval is pending.
 export async function processAdvisingSchedule(req, res, next) {
   try {
     const schedule = await getAdvisingScheduleForStaff(req, res);
     if (!schedule) return;
     if (schedule.status === 'processed') return res.status(409).json({ message: 'This schedule is already processed.' });
-    schedule.status = 'processed';
-    schedule.processedAt = new Date();
-    schedule.reopeningReason = undefined;
-    await schedule.save();
-    return res.json({ message: 'Advising schedule processed.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+    const student = await User.findById(schedule.student._id).select('fullName email role student').lean();
+    const { issues } = await validateSchedule(schedule, student);
+    const blockers = await findProcessingBlockers(schedule, student, issues);
+    if (blockers.length > 0) {
+      return res.status(409).json({
+        message: blockers.length === 1 ? `This schedule cannot be processed yet. ${blockers[0].message}` : `This schedule cannot be processed yet. ${blockers.length} things still need attention.`,
+        blockers
+      });
+    }
+    // One conditional write: if anyone edited the schedule or changed its status since it was checked,
+    // nothing changes and the staff member is asked to check again.
+    const processed = await StudentSchedule.findOneAndUpdate(
+      { _id: schedule._id, status: 'ready_for_student_review', updatedAt: schedule.updatedAt },
+      { $set: { status: 'processed', processedAt: new Date() }, $unset: { reopeningReason: 1 } }
+    );
+    if (!processed) return res.status(409).json({ message: 'The schedule changed while it was being checked. Check it again before processing it.' });
+    return res.json({
+      message: `${student.fullName}'s schedule is processed. They can now view and download the final schedule.`,
+      scheduleId: String(processed._id),
+      scheduleVersion: processed.scheduleVersion
+    });
   } catch (error) { return next(error); }
 }
 
