@@ -1,0 +1,10 @@
+import express from 'express';
+import requireAuthenticated from '../middleware/requireAuthenticated.js';
+import requireCoordinator from '../middleware/requireCoordinator.js';
+import { listRemovalRequests, getRemovalRequest, reviewRemovalRequest } from '../controllers/removalReviewController.js';
+const router = express.Router();
+router.use(requireAuthenticated, requireCoordinator);
+router.get('/', listRemovalRequests);
+router.get('/:id', getRemovalRequest);
+router.patch('/:id/decision', reviewRemovalRequest);
+export default router;
