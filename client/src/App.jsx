@@ -11,6 +11,7 @@ import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
 import SchedulingPreferences from './SchedulingPreferences.jsx';
 import { CoordinatorPreferenceLookup } from './StudentPreferencesView.jsx';
+import MandatoryRemovalRequests from './pages/coordinator/MandatoryRemovalRequests.jsx';
 import AcademicTerms from './pages/admin/AcademicTerms.jsx';
 import CreateCourseOfferingPage from './pages/admin/CreateCourseOfferingPage.jsx';
 import EditCourseOfferingPage from './pages/admin/EditCourseOfferingPage.jsx';
@@ -111,6 +112,7 @@ function App() {
     if (sessionRole === 'normal_student') items.push({ id: 'swaps', label: 'Schedule Swaps' });
     if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
     if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' }, { id: 'exit-exams', label: 'Exit Exams' });
+    if (sessionRole === 'coordinator') items.push({ id: 'mandatory-removals', label: 'Course Removals' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
@@ -463,6 +465,7 @@ function App() {
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
+        {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
         {session?.user?.role === 'advising_student' && (
           <StudentWallet token={session.token} />

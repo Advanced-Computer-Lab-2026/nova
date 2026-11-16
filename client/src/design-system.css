@@ -102,6 +102,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .notice.error { border-left-color: var(--nova-danger); color: #7f302b; background: #fff2ee; }
 .draft-action { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--nova-border); }
 .draft-action h3 { margin: 0 0 8px; }
+.schedule-advising-workspace { margin: 32px 0; padding: 24px 0; border-top: 2px solid var(--nova-cobalt); border-bottom: 1px solid var(--nova-border); }
+.schedule-advising-workspace header { margin-bottom: 24px; }
+.schedule-advising-workspace summary { cursor: pointer; font-weight: 700; padding: 16px 0; }
+.nova-theme .schedule-student-lookup { display: grid; grid-template-columns: minmax(180px, 420px) auto; justify-content: start; align-items: end; gap: 8px 16px; margin: 24px 0; }
+.nova-theme .schedule-student-lookup label { grid-column: 1 / -1; font-size: 13px; font-weight: 650; }
+.nova-theme .schedule-student-lookup input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--nova-border); border-radius: 7px; }
+.nova-theme .schedule-student-lookup .primary-button { width: auto; min-width: 144px; min-height: 44px; }
+.draft-editor-target, .schedule-result-target, .mandatory-removal-form { scroll-margin-top: 96px; }
+@media (max-width: 600px) { .nova-theme .schedule-student-lookup { grid-template-columns: 1fr; } .nova-theme .schedule-student-lookup .primary-button { width: 100%; } }
+.mandatory-draft-label, .mandatory-removal-form label { display: grid; gap: 8px; margin: 16px 0; max-width: 640px; }
+.mandatory-course-list { list-style: none; margin: 16px 0; padding: 0; }
+.mandatory-course-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--nova-border); }
+.mandatory-course-list label { display: flex; align-items: center; gap: 16px; }
+.mandatory-course-list input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+.mandatory-course-list small { display: block; margin-top: 8px; color: var(--nova-muted); }
+.mandatory-removal-form { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--nova-border); }
+@media (max-width: 600px) { .mandatory-course-list li { align-items: flex-start; flex-direction: column; } }
 .draft-action .section-hint { margin: 0 0 16px; }
 .draft-action .notice { max-width: 640px; }
 .nova-theme .draft-action-button { min-width: 190px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

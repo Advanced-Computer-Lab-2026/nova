@@ -8,11 +8,14 @@ const mandatoryCourseRemovalSchema = new Schema({
   course: { type: Schema.Types.ObjectId, ref: 'Course', required: true, index: true },
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', required: true },
   requestedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  reason: { type: String, trim: true, maxlength: 1000 },
   reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  reviewedAt: Date,
   responseNote: { type: String, trim: true, maxlength: 1000 }
 }, { timestamps: true });
 
 mandatoryCourseRemovalSchema.index({ student: 1, course: 1, status: 1 });
+mandatoryCourseRemovalSchema.index({ student: 1, course: 1 }, { unique: true, partialFilterExpression: { status: 'pending' }, name: 'one_pending_removal_per_course' });
 
 mandatoryCourseRemovalSchema.pre('save', async function detectNewPendingRequest() {
   const previous = this.isNew ? null : await this.constructor.findById(this._id).select('status').lean();

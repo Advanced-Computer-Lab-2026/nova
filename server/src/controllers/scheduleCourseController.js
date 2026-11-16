@@ -3,6 +3,7 @@ import Role from '../data/enums/role.enum.js';
 import CourseOffering from '../models/CourseOffering.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
+import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
 import { buildAcademicHistory, findAcademicRecords } from '../services/academicHistoryService.js';
 import { buildScheduleView } from '../services/scheduleViewService.js';
 import { releaseReservedSlots } from '../services/scheduleCapacityService.js';
@@ -56,7 +57,8 @@ export async function removeStudentScheduleCourse(req, res, next) {
       const mandatory = history.remaining.some((course) =>
         String(course.courseId) === courseId && ['failed', 'unattended'].includes(course.status)
       );
-      if (mandatory) {
+      const approvedRemoval = mandatory && await MandatoryCourseRemoval.exists({ student: student._id, course: courseId, status: 'approved' }).session(session);
+      if (mandatory && !approvedRemoval) {
         throw conflict('This course is mandatory because it was failed or unattended and cannot be removed.');
       }
 
