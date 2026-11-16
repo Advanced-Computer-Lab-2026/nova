@@ -27,6 +27,7 @@ import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 import WholeScheduleSwap from './pages/swap/WholeScheduleSwap.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
+import ExtraHours from './pages/extraHours/ExtraHours.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
 
@@ -44,6 +45,7 @@ const NAV_ICONS = {
   offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
   'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
   swaps: <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
+  'extra-hours': <><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></>,
   graduation: <><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></>
 };
 
@@ -116,6 +118,7 @@ function App() {
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation Plans' });
+    if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra Hours' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -463,6 +466,7 @@ function App() {
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
+        {['advisor', 'coordinator', 'advising_student'].includes(session?.user?.role) && activeSection === 'extra-hours' && <ExtraHours session={session} />}
 
         {session?.user?.role === 'advising_student' && (
           <StudentWallet token={session.token} />
