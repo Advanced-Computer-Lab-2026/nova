@@ -1,4 +1,5 @@
 import express from 'express';
+import removalReviewRoutes from './routes/removalReviewRoutes.js';
 import cors from 'cors';
 
 import authRoutes from './routes/authRoutes.js';
@@ -42,6 +43,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(requestContext);
+app.use('/api/mandatory-removal-requests', removalReviewRoutes);
 
 // Routes
 app.use('/api', healthRoutes);

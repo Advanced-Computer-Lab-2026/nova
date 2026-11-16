@@ -4,11 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "seed:mandatory": "node src/scripts/seedMandatoryTestData.js",
     "test": "node --test tests/unit/*.test.js",
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed:advisor": "node src/scripts/seedAdvisorTestData.js",
     "seed:advisor:remove": "node src/scripts/removeAdvisorTestData.js",
+    "seed:activity": "node src/scripts/seedActivityTestData.js",
+    "seed:activity:remove": "node src/scripts/removeActivityTestData.js",
     "seed:test-notifications": "node src/data/seedTestNotifications.js",
     "test:schedule": "node --env-file=.env --test tests/scheduleRequirements.test.js"
   },
