@@ -69,6 +69,21 @@ export async function listScheduleActivity(req, res, next) {
       studentIds = await User.find({ role: Role.ADVISING_STUDENT }).distinct('_id');
     }
     const filter = { student: { $in: studentIds } };
+    // Req 124: filter by action type and date range.
+    if (req.query.action) {
+      const action = String(req.query.action).trim();
+      if (!['processed', 'reopened'].includes(action)) return res.status(400).json({ message: 'Action type must be processed or reopened.' });
+      filter.action = action;
+    }
+    if (req.query.from || req.query.to) {
+      const from = req.query.from ? new Date(String(req.query.from)) : null;
+      const to = req.query.to ? new Date(String(req.query.to)) : null;
+      if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return res.status(400).json({ message: 'The date range is invalid.' });
+      if (from && to && from > to) return res.status(400).json({ message: 'The start date must be on or before the end date.' });
+      filter.occurredAt = {};
+      if (from) filter.occurredAt.$gte = from;
+      if (to) filter.occurredAt.$lte = to;
+    }
     if (req.query.cursor) {
       let cursor;
       try { cursor = JSON.parse(Buffer.from(String(req.query.cursor), 'base64url').toString('utf8')); }
