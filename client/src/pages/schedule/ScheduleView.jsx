@@ -104,7 +104,7 @@ function ScheduleView({ schedule, showStudent = false, printStudent = false, onR
           )}
         </>
       ) : (
-        <p className="empty-state">No courses have been added to this schedule yet.</p>
+        <><p className="empty-state">Your draft is empty. Add courses and assign their slots to fill this calendar.</p><WeeklyCalendar days={schedule.days.map(day => ({ ...day, isDayOff: false }))} /></>
       )}
     </div>
   );
