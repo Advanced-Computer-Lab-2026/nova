@@ -201,15 +201,24 @@ footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
 .schedule-activity-list p { margin: .45rem 0 0; }
 .activity-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: start; margin-top: 1rem; }
 .activity-filters ~ .empty-state, .activity-filters ~ .notice { margin-top: 1rem; }
+.schedule-activity-history .activity-count { margin: 1.25rem 0 0; color: #617078; font-size: .9rem; }
+.activity-count strong { color: var(--ink); }
 .activity-filters .field input, .activity-filters .field select { box-sizing: border-box; height: 46px; }
 .activity-filters .field { margin: 0; }
-.activity-filters .activity-search { grid-column: 1 / -1; }
-.activity-filters .field-hint { margin: -2px 0 0; color: #617078; font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+.activity-search-form { margin-top: 1rem; }
+.activity-search-form .field { margin: 0; }
+.activity-search-row { display: flex; gap: 9px; }
+.activity-search-row input { flex: 1; min-width: 0; box-sizing: border-box; height: 46px; font-weight: 400; }
+.activity-search-row .primary-button, .activity-search-row .secondary-button { min-width: 120px; min-height: 46px; margin: 0; }
+@media (max-width: 480px) { .activity-search-row { flex-wrap: wrap; } .activity-search-row input { flex-basis: 100%; } .activity-search-row button { flex: 1; } }
+.activity-search-form .field-hint, .activity-filters .field-hint { margin: -2px 0 0; color: #617078; font-size: 12.5px; font-weight: 400; line-height: 1.45; }
 .activity-filters .field select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--border); border-radius: 7px; color: var(--ink); background: white; font: inherit; font-weight: 400; }
 .activity-filters .field input { font-weight: 400; }
 .activity-filter-actions { grid-column: 1 / -1; display: flex; gap: 9px; justify-content: flex-start; }
 .activity-filter-actions .primary-button, .activity-filter-actions .secondary-button { min-width: 140px; min-height: 46px; margin: 0; }
-@media (max-width: 480px) { .activity-filter-actions .primary-button, .activity-filter-actions .secondary-button { flex: 1; min-width: 0; } }
+.activity-filter-actions .activity-export { margin-left: auto; }
+.activity-filter-actions .secondary-button:disabled { cursor: not-allowed; }
+@media (max-width: 480px) { .activity-filter-actions { flex-wrap: wrap; } .activity-filter-actions .activity-export { margin-left: 0; flex-basis: 100%; } .activity-filter-actions .primary-button, .activity-filter-actions .secondary-button { flex: 1; min-width: 0; } }
 
 .calendar-settings { max-width: 760px; margin: 0 auto 1.25rem; }
 .calendar-connected { display: inline-flex; align-items: center; gap: .5rem; margin: .5rem 0 1rem; color: #385848; font-weight: 600; }

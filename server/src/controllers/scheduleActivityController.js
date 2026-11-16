@@ -57,40 +57,94 @@ export async function reopenAdvisingSchedule(req, res, next) {
   } catch (error) { return next(error); }
 }
 
+// Builds the history filter from the query (student, req 124 filters, req 125 search).
+// Returns { filter } or { status, message } when the query is not allowed or invalid.
+async function buildActivityFilter(req) {
+  if (![Role.COORDINATOR, Role.ADMINISTRATOR].includes(req.user.role)) return { status: 403, message: 'Coordinator or Administrator access is required.' };
+  let studentIds;
+  if (req.query.studentId) {
+    const student = await User.findOne({ role: Role.ADVISING_STUDENT, 'student.studentId': String(req.query.studentId).trim() }).select('_id');
+    if (!student) return { status: 404, message: 'Advising student was not found.' };
+    studentIds = [student._id];
+  } else {
+    studentIds = await User.find({ role: Role.ADVISING_STUDENT }).distinct('_id');
+  }
+  const filter = { student: { $in: studentIds } };
+  // Req 124: filter by action type and date range.
+  if (req.query.action) {
+    const action = String(req.query.action).trim();
+    if (!['processed', 'reopened'].includes(action)) return { status: 400, message: 'Action type must be processed or reopened.' };
+    filter.action = action;
+  }
+  if (req.query.from || req.query.to) {
+    const from = req.query.from ? new Date(String(req.query.from)) : null;
+    const to = req.query.to ? new Date(String(req.query.to)) : null;
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return { status: 400, message: 'The date range is invalid.' };
+    if (from && to && from > to) return { status: 400, message: 'The start date must be on or before the end date.' };
+    filter.occurredAt = {};
+    if (from) filter.occurredAt.$gte = from;
+    if (to) filter.occurredAt.$lte = to;
+  }
+  // Req 125: search by student ID or staff member's name or GUC email (case-insensitive, partial match).
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (search) {
+    if (search.length > 100) return { status: 400, message: 'The search text must be 100 characters or fewer.' };
+    const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$and = [{ $or: [{ studentId: pattern }, { staffFullName: pattern }, { staffEmail: pattern }] }];
+  }
+  return { filter, studentFilter: { student: { $in: studentIds } } };
+}
+
+const EXPORT_COLUMNS = ['Student ID', 'Action', 'Schedule version', 'Staff full name', 'Staff GUC email', 'Staff role', 'Date and time', 'Reopening reason'];
+
+// One CSV cell: quoted, inner quotes doubled, and a leading = + - @ neutralised so
+// spreadsheet apps do not run it as a formula. Student IDs like 64-12345 start with a digit, so they are unaffected.
+function csvCell(value) {
+  let text = value === undefined || value === null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function formatActivityDate(date) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+  }).format(new Date(date));
+}
+
+export function scheduleActivityToCsv(activities) {
+  const rows = activities.map((item) => [
+    item.studentId,
+    item.action === 'processed' ? 'Schedule processed' : 'Schedule reopened',
+    item.scheduleVersion,
+    item.staffFullName,
+    item.staffEmail,
+    String(item.staffRole || '').replaceAll('_', ' '),
+    formatActivityDate(item.occurredAt),
+    item.reopeningReason
+  ]);
+  // The byte-order mark lets Excel read Arabic names correctly.
+  return `﻿${[EXPORT_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+}
+
+// Req 126: export the displayed history (every entry matching the current filters and search) as a CSV file.
+export async function exportScheduleActivity(req, res, next) {
+  try {
+    const built = await buildActivityFilter(req);
+    if (!built.filter) return res.status(built.status).json({ message: built.message });
+    const activities = await ScheduleActivity.find(built.filter).sort({ occurredAt: -1, _id: -1 }).lean();
+    const date = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="schedule-activity-history-${date}.csv"`);
+    return res.send(scheduleActivityToCsv(activities));
+  } catch (error) { return next(error); }
+}
+
 export async function listScheduleActivity(req, res, next) {
   try {
-    if (![Role.COORDINATOR, Role.ADMINISTRATOR].includes(req.user.role)) return res.status(403).json({ message: 'Coordinator or Administrator access is required.' });
-    let studentIds;
-    if (req.query.studentId) {
-      const student = await User.findOne({ role: Role.ADVISING_STUDENT, 'student.studentId': String(req.query.studentId).trim() }).select('_id');
-      if (!student) return res.status(404).json({ message: 'Advising student was not found.' });
-      studentIds = [student._id];
-    } else {
-      studentIds = await User.find({ role: Role.ADVISING_STUDENT }).distinct('_id');
-    }
-    const filter = { student: { $in: studentIds } };
-    // Req 124: filter by action type and date range.
-    if (req.query.action) {
-      const action = String(req.query.action).trim();
-      if (!['processed', 'reopened'].includes(action)) return res.status(400).json({ message: 'Action type must be processed or reopened.' });
-      filter.action = action;
-    }
-    if (req.query.from || req.query.to) {
-      const from = req.query.from ? new Date(String(req.query.from)) : null;
-      const to = req.query.to ? new Date(String(req.query.to)) : null;
-      if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return res.status(400).json({ message: 'The date range is invalid.' });
-      if (from && to && from > to) return res.status(400).json({ message: 'The start date must be on or before the end date.' });
-      filter.occurredAt = {};
-      if (from) filter.occurredAt.$gte = from;
-      if (to) filter.occurredAt.$lte = to;
-    }
-    // Req 125: search by student ID or staff member's name or GUC email (case-insensitive, partial match).
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    if (search) {
-      if (search.length > 100) return res.status(400).json({ message: 'The search text must be 100 characters or fewer.' });
-      const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$and = [{ $or: [{ studentId: pattern }, { staffFullName: pattern }, { staffEmail: pattern }] }];
-    }
+    const built = await buildActivityFilter(req);
+    if (!built.filter) return res.status(built.status).json({ message: built.message });
+    const { filter } = built;
     if (req.query.cursor) {
       let cursor;
       try { cursor = JSON.parse(Buffer.from(String(req.query.cursor), 'base64url').toString('utf8')); }
@@ -101,14 +155,16 @@ export async function listScheduleActivity(req, res, next) {
     }
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
     const pageSize = Math.min(250, Math.max(1, Number.parseInt(req.query.pageSize, 10) || 100));
-    const [activities, total] = await Promise.all([
+    const [activities, total, overallTotal] = await Promise.all([
       ScheduleActivity.find(filter).sort({ occurredAt: -1, _id: -1 }).skip(req.query.cursor ? 0 : (page - 1) * pageSize).limit(pageSize).lean(),
-      ScheduleActivity.countDocuments(filter)
+      ScheduleActivity.countDocuments(filter),
+      // How many entries exist before the filters and search are applied, for "Showing X of Y".
+      ScheduleActivity.countDocuments(built.studentFilter)
     ]);
     const last = activities.at(-1);
     const nextCursor = activities.length === pageSize && last
       ? Buffer.from(JSON.stringify({ occurredAt: last.occurredAt, id: String(last._id) })).toString('base64url')
       : null;
-    return res.json({ activities, page, pageSize, total, hasMore: req.query.cursor ? activities.length === pageSize : page * pageSize < total, nextCursor });
+    return res.json({ activities, page, pageSize, total, overallTotal, hasMore: req.query.cursor ? activities.length === pageSize : page * pageSize < total, nextCursor });
   } catch (error) { return next(error); }
 }
