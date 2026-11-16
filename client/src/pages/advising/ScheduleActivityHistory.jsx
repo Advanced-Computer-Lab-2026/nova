@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../api/apiClient.js';
 
-const EMPTY_FILTERS = { studentId: '', action: '', from: '', to: '' };
+const EMPTY_FILTERS = { search: '', action: '', from: '', to: '' };
 
 // Turns the chosen filters into query parameters. Dates are whole local days:
 // "from" starts at 00:00 and "to" ends at 23:59:59.999 on the chosen day.
 function filterParams(filters) {
   const params = new URLSearchParams();
-  if (filters.studentId.trim()) params.set('studentId', filters.studentId.trim());
+  if (filters.search.trim()) params.set('search', filters.search.trim());
   if (filters.action) params.set('action', filters.action);
   if (filters.from) params.set('from', new Date(`${filters.from}T00:00:00`).toISOString());
   if (filters.to) params.set('to', new Date(`${filters.to}T23:59:59.999`).toISOString());
@@ -53,7 +53,7 @@ export default function ScheduleActivityHistory({ token }) {
     <p className="requirement-label">Audit history</p><h2 id="schedule-activity-title">Schedule activity history</h2>
     <p>Review processing and reopening history across advising schedules.</p>
     <form className="activity-filters" onSubmit={applyFilters}>
-      <div className="field"><label htmlFor="history-student-id">Advising student ID</label><input id="history-student-id" value={filters.studentId} onChange={e => updateFilter('studentId', e.target.value)} placeholder="e.g. 64-12345"/></div>
+      <div className="field activity-search"><label htmlFor="history-search">Search</label><p className="field-hint" id="history-search-hint">Student ID (e.g. 61-27272), staff name or staff email (e.g. name@guc.edu.eg)</p><input id="history-search" aria-describedby="history-search-hint" type="search" maxLength={100} value={filters.search} onChange={e => updateFilter('search', e.target.value)} placeholder="Student ID, staff name or GUC email"/></div>
       <div className="field"><label htmlFor="history-action">Action type</label><select id="history-action" value={filters.action} onChange={e => updateFilter('action', e.target.value)}><option value="">All actions</option><option value="processed">Schedule processed</option><option value="reopened">Schedule reopened</option></select></div>
       <div className="field"><label htmlFor="history-from">From</label><input id="history-from" type="date" value={filters.from} max={filters.to || undefined} onChange={e => updateFilter('from', e.target.value)}/></div>
       <div className="field"><label htmlFor="history-to">To</label><input id="history-to" type="date" value={filters.to} min={filters.from || undefined} onChange={e => updateFilter('to', e.target.value)}/></div>

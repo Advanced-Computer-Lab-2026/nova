@@ -84,6 +84,13 @@ export async function listScheduleActivity(req, res, next) {
       if (from) filter.occurredAt.$gte = from;
       if (to) filter.occurredAt.$lte = to;
     }
+    // Req 125: search by student ID or staff member's name or GUC email (case-insensitive, partial match).
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    if (search) {
+      if (search.length > 100) return res.status(400).json({ message: 'The search text must be 100 characters or fewer.' });
+      const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$and = [{ $or: [{ studentId: pattern }, { staffFullName: pattern }, { staffEmail: pattern }] }];
+    }
     if (req.query.cursor) {
       let cursor;
       try { cursor = JSON.parse(Buffer.from(String(req.query.cursor), 'base64url').toString('utf8')); }
