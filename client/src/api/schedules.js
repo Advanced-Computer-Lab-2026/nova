@@ -23,6 +23,13 @@ export const removeStudentScheduleCourse = (token, studentId, scheduleId, course
     { method: 'DELETE', token }
   );
 
+// Req 71: add an eligible non-mandatory course to an advising student's draft.
+export const addEligibleStudentScheduleCourse = (token, studentId, scheduleId, courseId) =>
+  apiRequest(
+    `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses`,
+    { method: 'POST', body: { courseId }, token }
+  );
+
 // Req 76: view slot options for a course already in an advising student's draft.
 export const getDraftCourseSlotOptions = (token, studentId, scheduleId, courseId) =>
   get(`/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slot-options`, token);

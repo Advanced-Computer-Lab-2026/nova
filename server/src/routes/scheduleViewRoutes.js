@@ -12,7 +12,7 @@ import requireAdvisorOrCoordinator from '../middleware/requireAdvisorOrCoordinat
 import requireRole from '../middleware/requireRole.js';
 import { removeStudentScheduleSlot } from '../controllers/scheduleSlotController.js';
 import { changeStudentScheduleSlotController } from '../controllers/scheduleSlotChangeController.js';
-import { removeStudentScheduleCourse } from '../controllers/scheduleCourseController.js';
+import { addEligibleStudentScheduleCourse, removeStudentScheduleCourse } from '../controllers/scheduleCourseController.js';
 import {
   assignDraftCourseSlotsController,
   getDraftCourseSlotOptionsController
@@ -32,6 +32,7 @@ router.get('/me/courses/:courseId', requireStudent, getMyRegisteredCourse); // r
 router.get('/me/download', requireStudent, downloadMySchedule); // req 49
 router.get('/students/:studentId', requireStaff, getStudentSchedule); // req 31
 router.post('/students/:studentId/draft', requireAdvisorOrCoordinator, createAdvisingDraft); // req 62
+router.post('/students/:studentId/:scheduleId/courses', requireAdvisorOrCoordinator, addEligibleStudentScheduleCourse); // req 71
 router.get(
   '/students/:studentId/:scheduleId/courses/:courseId/slot-options',
   requireAdvisorOrCoordinator,

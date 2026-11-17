@@ -10,6 +10,7 @@ import { advisingStudentQuery } from '../services/advisingStudentLookup.js';
 import { buildMandatoryCourseCandidates } from '../services/mandatoryCourseCandidates.js';
 import { findDraftValidationIssues, summarizeIssues } from '../services/scheduleValidationService.js';
 import { buildScheduleView, ScheduleStatus } from '../services/scheduleViewService.js';
+import { getActivatedExtraHours } from '../services/scheduleCreditHoursService.js';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const editable = [ScheduleStatus.DRAFT, ScheduleStatus.READY_FOR_STUDENT_REVIEW];
@@ -71,12 +72,16 @@ async function validateSchedule(schedule, student) {
       : null
   }));
 
+  const allowance = calculateAllowance(student);
+  const activatedExtra = allowance.canReceiveIncrease
+    ? await getActivatedExtraHours(student._id, schedule.term)
+    : 0;
   const { issues, creditHours } = findDraftValidationIssues({
     courses,
     mandatoryCourses: mandatory,
     completedCourseIds: new Set(history.completed.map((course) => String(course.courseId))),
-    allowance: calculateAllowance(student),
-    approvedExtraHours: 0,
+    allowance,
+    approvedExtraHours: activatedExtra,
     termId: String(schedule.term)
   });
   return { issues, creditHours };

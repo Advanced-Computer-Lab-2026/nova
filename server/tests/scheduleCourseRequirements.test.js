@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { applyMongoDnsServers } from '../src/config/db.js';
 import AcademicRecord from '../src/models/AcademicRecord.js';
+import MandatoryCourseRemoval from '../src/models/MandatoryCourseRemoval.js';
 import CourseOffering from '../src/models/CourseOffering.js';
 import StudentSchedule from '../src/models/StudentSchedule.js';
 import User from '../src/models/User.js';
@@ -35,6 +36,8 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   let administrator;
   let fixture;
   let temporaryRecordId;
+  let temporaryRemovalId;
+  let scheduleSnapshots = [];
   let academicRecordSnapshots = [];
 
   before(async () => {
@@ -107,6 +110,10 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   });
 
   afterEach(async () => {
+    if (temporaryRemovalId) {
+      await MandatoryCourseRemoval.deleteOne({ _id: temporaryRemovalId });
+      temporaryRemovalId = null;
+    }
     if (temporaryRecordId) {
       await AcademicRecord.deleteOne({ _id: temporaryRecordId });
       temporaryRecordId = null;
@@ -121,6 +128,10 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
       { _id: fixture.schedule.id },
       { $set: { courses: fixture.mongoSchedule.courses, status: fixture.mongoSchedule.status } }
     );
+    for (const schedule of scheduleSnapshots) {
+      await StudentSchedule.updateOne({ _id: schedule._id }, { $set: { courses: schedule.courses, status: schedule.status } });
+    }
+    scheduleSnapshots = [];
     for (const original of fixture.capacitySnapshots) {
       await CourseOffering.updateOne(
         { _id: original.offeringId, slots: { $elemMatch: { _id: original.slotId } } },
@@ -135,6 +146,106 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
 
   const path = () => `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.course.courseId}`;
   const remove = (token, target = path()) => call('DELETE', target, { token });
+
+  it('Req71 adds an eligible course without reserving capacity and makes it removable', async () => {
+    const termId = fixture.schedule.term?.id ?? fixture.schedule.term?._id;
+    const eligibility = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
+    assert.equal(eligibility.status, 200, JSON.stringify(eligibility.data));
+    const candidate = eligibility.data.courses.find((item) => !fixture.mongoSchedule.courses.some((entry) => String(entry.course) === item.courseId));
+    assert.ok(candidate, 'Seed data must include an eligible non-mandatory course not already selected.');
+    const beforeOffering = await CourseOffering.findById(candidate.offeringId).lean();
+    const target = `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses`;
+    const added = await call('POST', target, { token: advisor, body: { courseId: candidate.courseId } });
+    assert.equal(added.status, 200, JSON.stringify(added.data));
+    assert.ok(added.data.schedule.courses.some((entry) => String(entry.courseId) === candidate.courseId));
+    assert.deepEqual(added.data.schedule.courses.find((entry) => String(entry.courseId) === candidate.courseId).slots, []);
+    const validation = await call('GET', `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/validation`, { token: advisor });
+    assert.equal(validation.status, 200, JSON.stringify(validation.data));
+    const initialHours = fixture.schedule.courses.reduce((sum, entry) => sum + entry.creditHours, 0);
+    assert.equal(validation.data.creditHours.selected, initialHours + candidate.creditHours);
+    const afterOffering = await CourseOffering.findById(candidate.offeringId).lean();
+    assert.deepEqual(afterOffering.slots.map((slot) => slot.assignedStudentCount), beforeOffering.slots.map((slot) => slot.assignedStudentCount));
+
+    const duplicate = await call('POST', target, { token: coordinator, body: { courseId: candidate.courseId } });
+    assert.equal(duplicate.status, 409);
+    const slotOptions = await call('GET', `${target}/${candidate.courseId}/slot-options`, { token: advisor });
+    assert.equal(slotOptions.status, 200, JSON.stringify(slotOptions.data));
+    const removed = await remove(advisor, `${target}/${candidate.courseId}`);
+    assert.equal(removed.status, 200, JSON.stringify(removed.data));
+    assert.ok(!removed.data.schedule.courses.some((entry) => String(entry.courseId) === candidate.courseId));
+
+    const coordinatorAdded = await call('POST', target, { token: coordinator, body: { courseId: candidate.courseId } });
+    assert.equal(coordinatorAdded.status, 200, JSON.stringify(coordinatorAdded.data));
+    await remove(coordinator, `${target}/${candidate.courseId}`);
+    const concurrent = await Promise.all([
+      call('POST', target, { token: advisor, body: { courseId: candidate.courseId } }),
+      call('POST', target, { token: coordinator, body: { courseId: candidate.courseId } })
+    ]);
+    assert.deepEqual(concurrent.map((result) => result.status).sort(), [200, 409]);
+    const finalSchedule = await call('GET', `/schedules/students/${encodeURIComponent(fixture.studentId)}`, { token: advisor });
+    assert.equal(finalSchedule.data.schedule.courses.filter((entry) => String(entry.courseId) === candidate.courseId).length, 1);
+  });
+
+  it('applies Req69 approval in Req70 and lets Req71 add only after other eligibility checks pass', async () => {
+    const termId = fixture.schedule.term?.id ?? fixture.schedule.term?._id;
+    const profile = await User.findOne({ 'student.studentId': fixture.studentId }).select('_id').lean();
+    const records = await AcademicRecord.find({ student: profile._id }).lean();
+    const previouslyReviewed = new Set((await MandatoryCourseRemoval.distinct('course', { student: profile._id })).map(String));
+    const initial = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
+    const candidate = initial.data.courses.find((course) => !previouslyReviewed.has(course.courseId));
+    assert.ok(candidate, 'Seed data must include an otherwise-eligible course without a prior Req69 review.');
+
+    for (const record of records.filter((item) => item.courses.some((attempt) => String(attempt.course) === candidate.courseId))) {
+      academicRecordSnapshots.push({ _id: record._id, courses: record.courses });
+      await AcademicRecord.updateOne({ _id: record._id }, { $pull: { courses: { course: candidate.courseId } } });
+    }
+    if (records.length) {
+      if (!academicRecordSnapshots.some((item) => String(item._id) === String(records[0]._id))) {
+        academicRecordSnapshots.push({ _id: records[0]._id, courses: records[0].courses });
+      }
+      await AcademicRecord.updateOne({ _id: records[0]._id }, { $push: { courses: { course: candidate.courseId, creditHours: candidate.creditHours, status: 'failed', season: 'winter', grade: 'F' } } });
+    } else {
+      const record = await AcademicRecord.create({ student: profile._id, academicYear: '2026/2027', courses: [{ course: candidate.courseId, creditHours: candidate.creditHours, status: 'failed', season: 'winter', grade: 'F' }] });
+      temporaryRecordId = record._id;
+    }
+
+    const unprocessedSchedules = await StudentSchedule.find({ student: profile._id, status: { $in: ['draft', 'ready_for_student_review'] } }).lean();
+    for (const schedule of unprocessedSchedules.filter((item) => item.courses.some((entry) => String(entry.course) === candidate.courseId))) {
+      const matching = schedule.courses.filter((entry) => String(entry.course) === candidate.courseId);
+      assert.equal(matching.length, 1, 'The candidate must not have duplicate schedule assignments.');
+      scheduleSnapshots.push({ _id: schedule._id, courses: schedule.courses, status: schedule.status });
+      const withoutReservation = schedule.courses.map((entry) => String(entry.course) === candidate.courseId
+        ? { ...entry, slots: [], reservedSlots: [] }
+        : entry);
+      await StudentSchedule.updateOne({ _id: schedule._id }, { $set: { courses: withoutReservation } });
+    }
+
+    const pendingLookup = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
+    assert.ok(!pendingLookup.data.courses.some((course) => course.courseId === candidate.courseId), 'A failed course remains ineligible before coordinator approval.');
+    const mandatoryBefore = await call('GET', `/advising-students/${encodeURIComponent(fixture.studentId)}/mandatory-course-candidates`, { token: advisor });
+    assert.ok(mandatoryBefore.data.candidates.some((item) => String(item.course._id) === candidate.courseId), 'The failed course initially appears as a mandatory candidate.');
+    const requested = await call('POST', `/advising-students/${encodeURIComponent(fixture.studentId)}/mandatory-removal-requests`, {
+      token: advisor, body: { courseId: candidate.courseId, reason: 'Req71 integration verification' }
+    });
+    assert.equal(requested.status, 201, JSON.stringify(requested.data));
+    temporaryRemovalId = requested.data.requestId;
+    const mandatoryPending = await call('GET', `/advising-students/${encodeURIComponent(fixture.studentId)}/mandatory-course-candidates`, { token: advisor });
+    assert.ok(mandatoryPending.data.candidates.some((item) => String(item.course._id) === candidate.courseId), 'A pending removal request does not change mandatory status.');
+    const approved = await call('PATCH', `/mandatory-removal-requests/${temporaryRemovalId}/decision`, {
+      token: coordinator, body: { status: 'approved', responseNote: 'Approved for integration verification.' }
+    });
+    assert.equal(approved.status, 200, JSON.stringify(approved.data));
+
+    const mandatoryAfter = await call('GET', `/advising-students/${encodeURIComponent(fixture.studentId)}/mandatory-course-candidates`, { token: advisor });
+    assert.ok(!mandatoryAfter.data.candidates.some((item) => String(item.course._id) === candidate.courseId), 'Coordinator approval removes the course from the mandatory candidate list.');
+    const approvedLookup = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
+    assert.ok(approvedLookup.data.courses.some((course) => course.courseId === candidate.courseId), 'Approval lifts mandatory exclusion but preserves the other Req70 checks.');
+    const added = await call('POST', `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses`, { token: advisor, body: { courseId: candidate.courseId } });
+    assert.equal(added.status, 200, JSON.stringify(added.data));
+    assert.ok(added.data.schedule.courses.some((course) => String(course.courseId) === candidate.courseId));
+    const removed = await remove(advisor, `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${candidate.courseId}`);
+    assert.equal(removed.status, 200, JSON.stringify(removed.data));
+  });
 
   it('allows an Advisor to remove a non-mandatory draft course and releases only its reserved seats', async () => {
     const result = await remove(advisor);
