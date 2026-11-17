@@ -36,6 +36,8 @@ import requireAuthenticated from './middleware/requireAuthenticated.js';
 import requireCoordinator from './middleware/requireCoordinator.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
 import extraHoursRoutes from './routes/extraHoursRoutes.js';
+import extraHoursPaymentRoutes from './routes/extraHoursPaymentRoutes.js';
+import sandboxGatewayRoutes from './routes/sandboxGatewayRoutes.js';
 
 const app = express();
 
@@ -47,6 +49,9 @@ app.use('/api/mandatory-removal-requests', removalReviewRoutes);
 
 // Routes
 app.use('/api', healthRoutes);
+// The sandbox gateway's hosted checkout is public, so it is mounted before any router that
+// requires a Nova login for every /api path.
+app.use('/api/sandbox-gateway', sandboxGatewayRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/users', userAccountRoutes);
 app.use('/api', scheduleRoutes);
@@ -77,6 +82,7 @@ app.use('/api', selfServiceRoutes);
 app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
 app.use('/api/graduation-plans', graduationPlanRoutes);
 app.use('/api/extra-hours-requests', extraHoursRoutes);
+app.use('/api/extra-hours-finance', extraHoursPaymentRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
