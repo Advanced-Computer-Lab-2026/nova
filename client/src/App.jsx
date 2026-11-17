@@ -29,6 +29,8 @@ import WholeScheduleSwap from './pages/swap/WholeScheduleSwap.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
 import ExtraHours from './pages/extraHours/ExtraHours.jsx';
+import MyPayments, { RETURN_PARAM as PAYMENT_RETURN_PARAM } from './pages/extraHoursFinance/MyPayments.jsx';
+import FinanceRecords from './pages/extraHoursFinance/FinanceRecords.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
 
@@ -121,6 +123,8 @@ function App() {
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation Plans' });
     if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra Hours' });
+    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My Payments' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-Hours Finance' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -186,7 +190,8 @@ function App() {
 
   useEffect(() => {
     if (!session?.user) return;
-    setActiveSection('dashboard');
+    // Returning from the payment gateway (Reqs 91 and 93) opens My Payments with the result.
+    setActiveSection(session.user.role === 'advising_student' && new URLSearchParams(window.location.search).has(PAYMENT_RETURN_PARAM) ? 'payments' : 'dashboard');
     setProfile(session.user);
     setNotifications([]);
     setProfileLoading(true);
@@ -470,6 +475,8 @@ function App() {
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
 
         {['advisor', 'coordinator', 'advising_student'].includes(session?.user?.role) && activeSection === 'extra-hours' && <ExtraHours session={session} />}
+        {sessionRole === 'advising_student' && activeSection === 'payments' && <MyPayments session={session} onNavigate={setActiveSection} />}
+        {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'extra-hours-finance' && <FinanceRecords session={session} />}
 
         {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
