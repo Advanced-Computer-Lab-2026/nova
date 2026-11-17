@@ -4,12 +4,15 @@ import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import './extraHours.css';
+import SettlementPanel from '../extraHoursFinance/SettlementPanel.jsx';
 
 const labels = {
   pending: 'Pending approval', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn',
   none: 'Not chosen', pay_now: 'Pay now', next_installment: 'Next university installment',
   not_available: 'Not available', awaiting_payment_choice: 'Awaiting Payment Choice', paid: 'Paid',
-  deferred_to_next_installment: 'Deferred to Next Installment', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded', submitted: 'Submitted'
+  deferred_to_next_installment: 'Deferred to Next Installment', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded', submitted: 'Submitted',
+  // Settlement events added by Reqs 90-93.
+  deferred: 'Added to next installment', payment_failed: 'Card payment failed', payment_cancelled: 'Card payment cancelled'
 };
 const money = value => new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(value);
 const date = value => value ? new Date(value).toLocaleString() : '—';
@@ -79,7 +82,7 @@ function CreateRequest({ token, onCreated }) {
   </section>;
 }
 
-function Details({ request, role, busy, onAction }) {
+function Details({ request, role, busy, onAction, token, onSettled, focusSettlement }) {
   const id = useId();
   const [note, setNote] = useState('');
   const [decision, setDecision] = useState('approved');
@@ -92,6 +95,7 @@ function Details({ request, role, busy, onAction }) {
     {request.responseNote && <p><strong>Coordinator response:</strong> {request.responseNote} — {request.decidedBy?.fullName}, {date(request.decidedAt)}</p>}
     <ItemTable request={request} /><h3>Eligibility checks</h3><Eligibility value={request.eligibility} />
     {request.decision === 'approved' && <p>Approval confirms eligibility and cost. Extra hours become usable only after settlement is confirmed.</p>}
+    {role === 'advising_student' && request.decision === 'approved' && <SettlementPanel token={token} requestId={request._id} onSettled={onSettled} scrollIntoView={focusSettlement} />}
     {role === 'coordinator' && request.decision === 'pending' && <form onSubmit={event => { event.preventDefault(); onAction('decision', { decision, note }); }}>
       <fieldset disabled={busy} className="eh-fields"><legend>Coordinator decision</legend>
         <label htmlFor={`${id}-decision`}>Decision<select id={`${id}-decision`} value={decision} onChange={event => setDecision(event.target.value)}><option value="approved">Approve</option><option value="rejected">Reject</option></select></label>
@@ -118,6 +122,8 @@ export default function ExtraHours({ session }) {
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const returnFocusTo = useRef(null);
+  // Reqs 90-93: "Pay or defer" opens the request at its payment panel.
+  const [focusSettlement, setFocusSettlement] = useState(false);
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError(''); setSelected(null);
     listExtraHours(token, filters, controller.signal).then(result => { if (!controller.signal.aborted) setData(result); }).catch(err => { if (!controller.signal.aborted) setError(err.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -137,6 +143,14 @@ export default function ExtraHours({ session }) {
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
+  // Reqs 90-93: after the student settles a request, show its new status here and in the list.
+  async function refreshSelected() {
+    try {
+      const { request } = await extraHoursRequest(token, `/${selected._id}`);
+      setSelected(request);
+      setData(previous => previous && { ...previous, requests: previous.requests.map(item => (item._id === request._id ? request : item)) });
+    } catch { /* the list refresh button still works */ }
+  }
   return <div className="kit-page eh-page"><header><h1>Extra-hours requests</h1><p>{user.role === 'advising_student' ? 'Review your requested courses, Coordinator decisions and settlement history.' : 'Manage extra-hours requests and track their decisions and settlement status.'}</p></header>
     {user.role === 'advisor' && <CreateRequest token={token} onCreated={() => { setMessage('Request submitted to the Coordinator.'); setRevision(value => value + 1); }} />}
     <section className="kit-panel eh-panel"><h2>{user.role === 'advising_student' ? 'My requests' : 'Requests'}</h2>
@@ -152,14 +166,14 @@ export default function ExtraHours({ session }) {
         <button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>
       </div>
       {loading ? <p role="status">Loading requests…</p> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p><div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
-        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><button disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setSelected(request); }}>View request</button></td></tr>)}
+        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
         {!data.requests.length && <tr><td colSpan="7">No requests match these filters.</td></tr>}
       </tbody></table></div><div className="eh-filters"><button disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page}</span><button disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div></>}
     </section>
     {!selected && <>{message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}</>}
     <OverviewDialog open={Boolean(selected) && !loading} title="Extra-hours request" onClose={() => setSelected(null)} returnFocusTo={returnFocusTo} busy={busy}>
       <div className="eh-request-dialog">
-        {selected && <Details request={selected} role={user.role} busy={busy} onAction={action} />}
+        {selected && <Details request={selected} role={user.role} busy={busy} onAction={action} token={token} onSettled={refreshSelected} focusSettlement={focusSettlement} />}
         {message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}
       </div>
     </OverviewDialog>
