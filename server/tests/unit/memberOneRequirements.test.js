@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { emailMatchesRole } from '../../src/controllers/authController.js';
 import Role from '../../src/data/enums/role.enum.js';
 import { buildMandatoryCourseCandidates } from '../../src/services/mandatoryCourseCandidates.js';
-import { studentEventCopy } from '../../src/services/notificationService.js';
+import { coordinatorEventCopy, studentEventCopy } from '../../src/services/notificationService.js';
 import { buildCalendarEvent } from '../../src/controllers/calendarController.js';
 
 describe('Member 1 requirement logic', () => {
@@ -36,6 +36,14 @@ describe('Member 1 requirement logic', () => {
     assert.ok(studentEventCopy.advising_student.slot_change_decision);
     assert.ok(studentEventCopy.advising_student.extra_hours_decision);
     assert.ok(studentEventCopy.advising_student.graduation_plan_decision);
+  });
+
+  it('defines coordinator notifications for submitted graduation plans and pending requests', () => {
+    assert.ok(coordinatorEventCopy.graduation_plan_submitted);
+    assert.ok(coordinatorEventCopy.exit_exam_pending);
+    assert.ok(coordinatorEventCopy.mandatory_course_removal_pending);
+    assert.ok(coordinatorEventCopy.extra_hours_pending);
+    assert.ok(coordinatorEventCopy.financial_reversal_pending);
   });
 
   it('creates a weekly calendar event within the term using the university timezone', () => {
