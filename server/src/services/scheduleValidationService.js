@@ -1,4 +1,5 @@
 import { SLOT_TYPES, toMinutes } from './scheduleViewService.js';
+import { summarizeScheduleCreditHours } from './scheduleCreditHoursService.js';
 
 // Req 79: every problem that stops a draft advising schedule from being processed.
 // Each issue has a category, so the screen can group them, and is blocking: Req 80 refuses
@@ -37,7 +38,7 @@ const sessionsOverlap = (a, b) =>
 //  - mandatoryCourses: [{ courseId, code }] failed or unattended courses with no approved removal
 //  - completedCourseIds: courses the student has passed
 //  - allowance: result of calculateAllowance (allowedHours is null for first-year students)
-//  - approvedExtraHours: hours added by an approved extra-hours request (0 until that feature exists)
+//  - approvedExtraHours: hours from an approved request with a paid or confirmed deferred settlement
 export function findDraftValidationIssues({
   courses,
   mandatoryCourses = [],
@@ -107,20 +108,21 @@ export function findDraftValidationIssues({
     });
   });
 
-  const selectedHours = courses.reduce((total, course) => total + (course.creditHours ?? 0), 0);
-  const allowedHours = allowance?.allowedHours ?? null;
+  const creditHours = summarizeScheduleCreditHours({ courses, allowance, extra: approvedExtraHours });
+  const selectedHours = creditHours.selected;
+  const allowedHours = creditHours.allowed;
   // First-year students follow a fixed curriculum load, so there is no limit to compare with.
-  const limit = allowedHours === null ? null : allowedHours + Math.max(0, approvedExtraHours);
+  const limit = creditHours.limit;
   if (limit !== null && selectedHours > limit) {
     issues.push(issue(
       IssueCategory.CREDIT_HOURS,
-      `The schedule has ${selectedHours} credit hours, which is more than the ${limit} allowed (${allowedHours} allowed${approvedExtraHours > 0 ? ` plus ${approvedExtraHours} approved extra` : ''}).`
+      `The schedule has ${selectedHours} credit hours, which is more than the ${limit} allowed (${allowedHours} allowed${approvedExtraHours > 0 ? ` plus ${approvedExtraHours} activated extra` : ''}).`
     ));
   }
 
   return {
     issues,
-    creditHours: { selected: selectedHours, allowed: allowedHours, approvedExtra: Math.max(0, approvedExtraHours), limit }
+    creditHours
   };
 }
 
