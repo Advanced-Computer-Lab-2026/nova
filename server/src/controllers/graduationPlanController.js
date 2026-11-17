@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import GraduationPlan, { GRADUATION_PLAN_STATUSES } from '../models/GraduationPlan.js';
 import Role from '../data/enums/role.enum.js';
 import User from '../models/User.js';
+import { notifyCoordinatorEvent } from '../services/notificationService.js';
 import {
   GraduationPlanError,
   checkPlan,
@@ -237,6 +238,15 @@ export async function submitGraduationPlan(req, res, next) {
     plan.exitExamCourse = result.usesExitExam ? context.exitExamCourse.courseId : undefined;
     plan.creditHourLimit = context.creditHourLimit.hours ?? undefined;
     await plan.save();
+    try {
+      await notifyCoordinatorEvent({
+        studentId: plan.student,
+        event: 'graduation_plan_submitted',
+        relatedEntity: { model: 'GraduationPlan', id: plan._id }
+      });
+    } catch (notificationError) {
+      console.error('Graduation-plan submission notification failed:', notificationError.message);
+    }
     await plan.populate(PLAN_POPULATE);
     return res.status(200).json({ status: 'success', plan: await presentPlan(plan) });
   } catch (error) {

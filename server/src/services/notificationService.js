@@ -61,7 +61,7 @@ export async function notifyCoordinators({ title, message, type, relatedEntity }
   return Promise.all(coordinators.map(coordinator => createNotification({ recipient: coordinator._id, title, message, type, relatedEntity })));
 }
 
-const coordinatorEventCopy = {
+export const coordinatorEventCopy = {
   graduation_plan_submitted: ['Graduation plan needs review', 'A student submitted a graduation plan for your decision.'],
   exit_exam_pending: ['Exit-exam request needs review', 'An exit-exam request is awaiting your decision.'],
   mandatory_course_removal_pending: ['Mandatory-course removal needs review', 'A request to remove a mandatory course is awaiting your decision.'],
