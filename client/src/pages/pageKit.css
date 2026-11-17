@@ -105,6 +105,10 @@
 .kit-dialog h2 { margin: 0 0 8px; font-size: 18px; }
 .kit-dialog p { margin: 0; color: var(--nova-muted); font-size: 14px; }
 .kit-dialog .kit-actions { justify-content: flex-end; }
+/* Cancel and the confirm button side by side, the same size and font. The old global App.css gives
+   .secondary-button block display, an auto/1rem margin and another font, which pushed Cancel out
+   of line. */
+.kit-dialog .kit-actions > button { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 42px; margin: 0; font-family: inherit; }
 
 @media (max-width: 600px) {
   .kit-card { padding: 18px 16px; }

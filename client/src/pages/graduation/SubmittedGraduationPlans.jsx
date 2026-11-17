@@ -42,7 +42,7 @@ export default function SubmittedGraduationPlans({ session, showAdvisor, params 
       {error && <div className="notice error" role="alert">{error} <button type="button" className="kit-link-button" onClick={load}>Retry</button></div>}
       {!loading && !error && plans.length === 0 && (
         isFiltering
-          ? <EmptyState title="No plans match these filters" action={<button type="button" className="secondary-button" onClick={onClearFilters}>Clear filters</button>} />
+          ? <EmptyState title="No plans match these filters">Change the search or filters above, or use “Clear filters”.</EmptyState>
           : <EmptyState title="No submitted plans yet">{showAdvisor ? 'Plans appear here once an Advisor submits them.' : 'Plans you submit appear here with their status.'}</EmptyState>
       )}
       {plans.length > 0 && (

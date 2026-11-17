@@ -307,6 +307,18 @@ export async function listSubmittedGraduationPlans(req, res, next) {
       }
     }
 
+    // Req 112: ?search= matches the student ID, or the Advisor's name or GUC email (case-insensitive).
+    // It combines with the req 111 filters above.
+    const search = queryText(req, 'search').slice(0, 100);
+    if (search) {
+      const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const [studentIds, advisorIds] = await Promise.all([
+        User.find({ 'student.studentId': pattern }).distinct('_id'),
+        User.find({ role: Role.ADVISOR, $or: [{ fullName: pattern }, { email: pattern }] }).distinct('_id')
+      ]);
+      query.$or = [{ student: { $in: studentIds } }, { advisor: { $in: advisorIds } }];
+    }
+
     const plans = await GraduationPlan.find(query).populate(PLAN_POPULATE).sort({ submittedAt: -1 });
     return res.status(200).json({ count: plans.length, plans: await Promise.all(plans.map(presentPlan)) });
   } catch (error) {
