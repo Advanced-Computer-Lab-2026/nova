@@ -136,7 +136,7 @@ function csvCell(value) {
 function formatActivityDate(date) {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
   }).format(new Date(date));
 }
 
