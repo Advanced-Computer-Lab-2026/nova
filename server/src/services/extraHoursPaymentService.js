@@ -91,11 +91,11 @@ async function withTransaction(work) {
   }
 }
 
-async function notifyPayment(record) {
+async function notifyPayment(record, event = 'payment') {
   try {
-    await notifyStudentEvent({ studentId: record.student, event: 'payment', relatedEntity: { model: 'ExtraHoursFinancialRecord', id: record._id } });
+    await notifyStudentEvent({ studentId: record.student, event, relatedEntity: { model: 'ExtraHoursFinancialRecord', id: record._id } });
   } catch (error) {
-    console.error('Payment notification failed:', error.message);
+    console.error('Financial notification failed:', error.message);
   }
 }
 
@@ -320,7 +320,7 @@ export async function deferToNextInstallment(requestId, user, { confirm } = {}) 
     }, session);
     return created.toObject();
   });
-  await notifyPayment(record);
+  await notifyPayment(record, 'deferred_charge');
   return formatRecord(record);
 }
 
