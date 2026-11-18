@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import AcademicRecord from '../models/AcademicRecord.js';
 import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import ScheduleActivity from '../models/ScheduleActivity.js';
 import SlotChangeRequest, { SlotChangeStatus } from '../models/SlotChangeRequest.js';
 import StudentSchedule from '../models/StudentSchedule.js';
@@ -118,9 +119,16 @@ export async function findProcessingBlockers(schedule, student, issues) {
   if (issues.length > 0) {
     blockers.push({ code: 'validation_issues', message: `The schedule has ${plural(issues.length, 'validation issue')}. Resolve ${issues.length === 1 ? 'it' : 'them'} first.` });
   }
-  const [pendingSlotChanges, pendingRemovals] = await Promise.all([
+  // Extra-hours requests of this student for this schedule's term (reqs 83-92). Only active requests
+  // count: withdrawn, rejected, refunded or cancelled ones no longer hold anything up.
+  const extraHours = { student: student._id, term: schedule.term, active: true };
+  const [pendingSlotChanges, pendingRemovals, pendingExtraHours, awaitingPayment] = await Promise.all([
     SlotChangeRequest.countDocuments({ schedule: schedule._id, status: SlotChangeStatus.PENDING }),
-    MandatoryCourseRemoval.countDocuments({ student: student._id, status: 'pending' })
+    MandatoryCourseRemoval.countDocuments({ student: student._id, status: 'pending' }),
+    ExtraHoursRequest.countDocuments({ ...extraHours, decision: 'pending' }),
+    // Approved, but the student has not paid or chosen the installment yet (a failed or cancelled
+    // card payment also still waits for the student's choice).
+    ExtraHoursRequest.countDocuments({ ...extraHours, decision: 'approved', settlementStatus: { $in: ['awaiting_payment_choice', 'failed', 'cancelled'] } })
   ]);
   if (pendingSlotChanges > 0) {
     blockers.push({ code: 'pending_slot_change', message: `${plural(pendingSlotChanges, 'slot-change request')} ${pendingSlotChanges === 1 ? 'is' : 'are'} still Pending. Approve or reject ${pendingSlotChanges === 1 ? 'it' : 'them'} first.` });
@@ -128,7 +136,12 @@ export async function findProcessingBlockers(schedule, student, issues) {
   if (pendingRemovals > 0) {
     blockers.push({ code: 'pending_approval', message: `${plural(pendingRemovals, 'mandatory-course removal request')} ${pendingRemovals === 1 ? 'is' : 'are'} still waiting for Coordinator approval.` });
   }
-  // Extra-hours approvals and payment choices (reqs 83-92) belong here once that feature exists.
+  if (pendingExtraHours > 0) {
+    blockers.push({ code: 'pending_extra_hours_approval', message: 'An extra-hours request for this term is still waiting for Coordinator approval. Approve or reject it first.' });
+  }
+  if (awaitingPayment > 0) {
+    blockers.push({ code: 'awaiting_payment_choice', message: 'An approved extra-hours request is still waiting for the student to pay or add it to the next installment.' });
+  }
   return blockers;
 }
 
