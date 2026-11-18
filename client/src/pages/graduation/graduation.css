@@ -27,6 +27,11 @@
 
 .plan-side .kit-actions { flex-direction: column; align-items: stretch; }
 .plan-side .kit-actions .kit-actions-spacer { display: none; }
+/* The plan view's buttons (e.g. "Submit plan", "Edit plan"): the old global App.css gives
+   .secondary-button block display, a 1rem top margin and another font, which pushed it lower
+   and made it a different size. Keep both on one line, the same height and font. */
+.plan-view .kit-actions .primary-button,
+.plan-view .kit-actions .secondary-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin: 0; font-family: inherit; }
 
 /* Read-only plan */
 .plan-view-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }

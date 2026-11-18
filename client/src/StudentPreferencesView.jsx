@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { kindLabel, valueLabel } from './SchedulingPreferences.jsx';
+import MandatoryCourses from './pages/advising/MandatoryCourses.jsx';
 
 // Req 58: an Advisor or Coordinator views a student's latest submitted preferences while preparing the draft schedule.
 function StudentPreferencesView({ studentId, token, request, showStudent = false }) {
@@ -42,7 +43,12 @@ function StudentPreferencesView({ studentId, token, request, showStudent = false
   );
 }
 
-export function CreateAdvisingDraft({ studentId, token, request }) {
+export function CreateAdvisingDraft({ studentId, token, request, onChanged, existingDraft = false }) {
+  const editorRef = useRef(null);
+  const continueEditing = () => {
+    editorRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    editorRef.current?.focus({ preventScroll: true });
+  };
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
   async function createDraft() {
@@ -51,25 +57,27 @@ export function CreateAdvisingDraft({ studentId, token, request }) {
     try {
       const result = await request(`/schedules/students/${encodeURIComponent(studentId)}/draft`, token, { method: 'POST' });
       setFeedback({ type: 'success', message: result.message });
+      await onChanged?.();
+      requestAnimationFrame(continueEditing);
     } catch (error) {
       setFeedback({ type: 'error', message: error.message });
     } finally {
       setBusy(false);
     }
   }
-  return <section className="draft-action" aria-labelledby="draft-action-title">
+  return <><section className="draft-action" aria-labelledby="draft-action-title">
     <h3 id="draft-action-title">Draft schedule</h3>
-    <p className="section-hint">Create a draft for the advising term. The preferences above are optional.</p>
+    <p className="section-hint">{existingDraft || feedback?.type === 'success' ? 'Continue selecting courses for this student’s draft.' : 'Create a draft for the advising term. The preferences above are optional.'}</p>
     {feedback && <div className={`notice ${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>
       <strong>{feedback.type === 'error' ? 'Draft not confirmed' : 'Draft created'}</strong>
       <div>{feedback.message}</div>
       {feedback.type === 'error' && <div>Check the student’s schedule before retrying if the connection was interrupted.</div>}
     </div>}
-    <button className="primary-button draft-action-button" type="button" disabled={busy || feedback?.type === 'success'} onClick={createDraft}>
+    <button className="primary-button draft-action-button" type="button" disabled={busy} onClick={existingDraft || feedback?.type === 'success' ? continueEditing : createDraft}>
       {busy && <span className="draft-action-spinner" aria-hidden="true" />}
-      {busy ? 'Creating…' : feedback?.type === 'success' ? 'Draft created' : 'Create draft schedule'}
+      {busy ? 'Creating…' : existingDraft || feedback?.type === 'success' ? 'Continue editing' : 'Create draft schedule'}
     </button>
-  </section>;
+  </section><div ref={editorRef} tabIndex={-1} className="draft-editor-target"><MandatoryCourses key={studentId} studentId={studentId} token={token} request={request} onChanged={onChanged} revision={feedback?.type === 'success' ? 1 : 0} /></div></>;
 }
 
 // Coordinators have no student list, so they look a student up by GUC student ID.

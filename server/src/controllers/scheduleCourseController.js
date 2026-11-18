@@ -3,9 +3,53 @@ import Role from '../data/enums/role.enum.js';
 import CourseOffering from '../models/CourseOffering.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
+import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
 import { buildAcademicHistory, findAcademicRecords } from '../services/academicHistoryService.js';
 import { buildScheduleView } from '../services/scheduleViewService.js';
 import { releaseReservedSlots } from '../services/scheduleCapacityService.js';
+import { findEligibleCourses } from '../services/eligibleCourseService.js';
+
+// Req 71: add one Req 70 eligible non-mandatory course without reserving any slots.
+export async function addEligibleStudentScheduleCourse(req, res, next) {
+  const { studentId, scheduleId } = req.params;
+  const courseId = String(req.body?.courseId ?? '');
+  if (!mongoose.isValidObjectId(scheduleId) || !mongoose.isValidObjectId(courseId)) {
+    return res.status(400).json({ message: 'Valid schedule and course IDs are required.' });
+  }
+  try {
+    const student = await User.findOne({ 'student.studentId': String(studentId).trim(), role: Role.ADVISING_STUDENT })
+      .select('_id fullName email role student').lean();
+    if (!student) throw notFound('Advising student not found.');
+    if (req.user.role === Role.ADVISOR && String(student.student?.assignedAdvisor ?? '') !== String(req.user._id)) {
+      return res.status(403).json({ message: 'Advisors may work only on schedules for their assigned students.' });
+    }
+    const schedule = await StudentSchedule.findOne({ _id: scheduleId, student: student._id });
+    if (!schedule) throw notFound('Student schedule not found.');
+    if (schedule.status !== 'draft') throw conflict('A course can only be added to a draft schedule.');
+    const eligibility = await findEligibleCourses({ studentIdentifier: student.student.studentId, termId: String(schedule.term) });
+    const eligible = eligibility.courses.find((course) => course.courseId === courseId);
+    if (!eligible) throw conflict('This course is not eligible for the selected student and term, or is mandatory.');
+
+    // MongoDB applies this conditional push atomically on the schedule document. Concurrent
+    // requests for the same course cannot both append an entry.
+    const updated = await StudentSchedule.findOneAndUpdate(
+      { _id: schedule._id, student: student._id, status: 'draft', 'courses.course': { $ne: courseId } },
+      { $push: { courses: { course: courseId, offering: eligible.offeringId, slots: [], reservedSlots: [] } } },
+      { returnDocument: 'after', runValidators: true }
+    );
+    if (!updated) throw conflict('The course is already in the schedule or the schedule is no longer a draft.');
+    await updated.populate([
+      { path: 'term', select: 'academicYear season' },
+      { path: 'courses.course', select: 'code name creditHours courseType' },
+      { path: 'courses.offering', select: 'instructors slots' }
+    ]);
+    const { view, issues } = buildScheduleView(updated, student);
+    return res.status(200).json({ message: 'Course added to the draft schedule.', schedule: { ...view, isComplete: issues.length === 0, issues } });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    return next(error);
+  }
+}
 
 function conflict(message) {
   const error = new Error(message);
@@ -56,7 +100,8 @@ export async function removeStudentScheduleCourse(req, res, next) {
       const mandatory = history.remaining.some((course) =>
         String(course.courseId) === courseId && ['failed', 'unattended'].includes(course.status)
       );
-      if (mandatory) {
+      const approvedRemoval = mandatory && await MandatoryCourseRemoval.exists({ student: student._id, course: courseId, status: 'approved' }).session(session);
+      if (mandatory && !approvedRemoval) {
         throw conflict('This course is mandatory because it was failed or unattended and cannot be removed.');
       }
 

@@ -1,4 +1,5 @@
 import express from 'express';
+import removalReviewRoutes from './routes/removalReviewRoutes.js';
 import cors from 'cors';
 
 import authRoutes from './routes/authRoutes.js';
@@ -34,6 +35,10 @@ import { getPendingWork } from './controllers/pendingWorkController.js';
 import requireAuthenticated from './middleware/requireAuthenticated.js';
 import requireCoordinator from './middleware/requireCoordinator.js';
 import graduationPlanRoutes from './routes/graduationPlanRoutes.js';
+import graduationPlanDecisionRoutes from './routes/graduationPlanDecisionRoutes.js';
+import extraHoursRoutes from './routes/extraHoursRoutes.js';
+import extraHoursPaymentRoutes from './routes/extraHoursPaymentRoutes.js';
+import sandboxGatewayRoutes from './routes/sandboxGatewayRoutes.js';
 
 const app = express();
 
@@ -41,9 +46,13 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(requestContext);
+app.use('/api/mandatory-removal-requests', removalReviewRoutes);
 
 // Routes
 app.use('/api', healthRoutes);
+// The sandbox gateway's hosted checkout is public, so it is mounted before any router that
+// requires a Nova login for every /api path.
+app.use('/api/sandbox-gateway', sandboxGatewayRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/users', userAccountRoutes);
 app.use('/api', scheduleRoutes);
@@ -72,7 +81,10 @@ app.use('/api/academic-terms', academicTermRoutes);
 app.use('/api/slot-change-requests', slotChangeRequestRoutes);
 app.use('/api', selfServiceRoutes);
 app.use('/api/advising-course-eligibility', eligibleCourseRoutes);
+app.use('/api/graduation-plans', graduationPlanDecisionRoutes);
 app.use('/api/graduation-plans', graduationPlanRoutes);
+app.use('/api/extra-hours-requests', extraHoursRoutes);
+app.use('/api/extra-hours-finance', extraHoursPaymentRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

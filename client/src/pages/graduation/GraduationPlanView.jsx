@@ -11,7 +11,7 @@ export default function GraduationPlanView({ plan, onBack, backLabel = '← Back
   const lastDecision = plan.decisions?.at(-1);
 
   return (
-    <section className="kit-card" aria-labelledby="plan-view-title">
+    <section className="kit-card plan-view" aria-labelledby="plan-view-title">
       {onBack && <button type="button" className="kit-back" onClick={onBack}>{backLabel}</button>}
       <div className="kit-card-heading" style={{ marginTop: onBack ? 16 : 0 }}>
         <div>

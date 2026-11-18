@@ -108,12 +108,12 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
 
       {data && (
         <>
-          {hours && (
-            <p className="draft-hours">
-              Credit hours: <strong>{hours.selected}</strong>
-              {hours.limit !== null ? ` of ${hours.limit} allowed` : ' (no limit applies to first-year students)'}
-            </p>
-          )}
+          {hours && <dl className="draft-hours" aria-label="Credit hour summary">
+            <div><dt>Selected hours</dt><dd>{hours.selected}</dd></div>
+            <div><dt>Allowed hours</dt><dd>{hours.allowed ?? '—'}</dd></div>
+            <div><dt>Extra hours</dt><dd>{hours.approvedExtra ?? 0}</dd></div>
+            <div><dt>Remaining hours</dt><dd>{hours.remaining ?? '—'}</dd></div>
+          </dl>}
           {data.isValid ? (
             <p className="draft-muted">Every course, lecture, tutorial and lab slot is assigned and nothing blocks this schedule.</p>
           ) : (

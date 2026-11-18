@@ -1,0 +1,37 @@
+/* Req 114: the student's accepted graduation plan. Same look as the advising overview and the
+   exit-exam box: soft box with a thin terracotta accent, uppercase label, value, one line; then
+   the terms as plain lists (no cards). NOVA tokens only, 8px rhythm. */
+
+.gp-my { display: grid; gap: 4px; margin: 0 0 24px; padding: 16px; border: 1px solid var(--nova-border, #dedbd3); border-top: 2px solid var(--nova-terracotta, #d65b36); border-radius: 8px; background: var(--nova-soft, #f1efe8); }
+.gp-my .gp-my-label { margin: 0 0 4px; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1.4; text-transform: uppercase; }
+.gp-my-value { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--nova-ink, #18212b); font-size: 21px; font-weight: 740; line-height: 1.3; letter-spacing: -.02em; }
+.gp-my-value span { color: #405a39; }
+.gp-my-line { margin: 0; color: var(--nova-muted, #65717d); font-size: 14px; line-height: 1.45; }
+
+/* The terms, in order, separated by a thin line. */
+.gp-my-terms { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.gp-my-term { padding: 8px 0; border-top: 1px solid var(--nova-border, #dedbd3); }
+.gp-my-term-title { margin: 0 0 4px; color: var(--nova-ink, #18212b); font-size: 14px; font-weight: 700; }
+.gp-my-courses { display: grid; gap: 2px; margin: 0; padding: 0; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; list-style: none; }
+.gp-my-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+.gp-my-hours { color: var(--nova-muted, #65717d); font-weight: 400; }
+
+.gp-my-exit { margin: 4px 0 0; padding: 8px 12px; border-left: 3px solid var(--nova-border, #dedbd3); color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; }
+.gp-my-note { margin-top: 4px; padding: 8px 12px; border-left: 3px solid var(--nova-border, #dedbd3); border-radius: 6px; background: var(--nova-surface, #fffefa); }
+.gp-my-note-label { margin: 0 0 2px; color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.gp-my-note-text { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* Loading and error. */
+.gp-my-skeleton { display: block; height: 12px; border-radius: 4px; background: #e6e2d8; animation: gp-my-pulse 1.2s ease-in-out infinite; }
+.gp-my-skeleton.is-value { width: 140px; height: 22px; margin: 4px 0; }
+.gp-my-skeleton.is-line { width: 60%; }
+@keyframes gp-my-pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .gp-my-skeleton { animation: none; } }
+.gp-my-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
+.gp-my-error .secondary-button { display: inline-flex; align-items: center; margin: 0; font-family: inherit; }
+.gp-my-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .gp-my-value { font-size: 18px; }
+  .gp-my-error .secondary-button { width: 100%; justify-content: center; }
+}

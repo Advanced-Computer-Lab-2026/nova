@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import StudentPreferencesView, { CreateAdvisingDraft } from '../../StudentPreferencesView.jsx';
+import { apiRequest } from '../../api/apiClient.js';
+
+const advisingRequest = (path, token, options = {}) => apiRequest(path, { ...options, token });
 import { downloadMySchedulePdf, getMySchedule, getStudentSchedule, removeStudentScheduleCourse, removeStudentScheduleSlot } from '../../api/schedules.js';
-import { getAcademicHistory } from '../../api/academicHistory.js';
 import EligibleGroups from './EligibleGroups.jsx';
 import RegisteredCourses from './RegisteredCourses.jsx';
 import ScheduleView from './ScheduleView.jsx';
@@ -9,6 +12,7 @@ import ScheduleSlotAssignment from './ScheduleSlotAssignment.jsx';
 import ScheduleSlotChange from './ScheduleSlotChange.jsx';
 import DraftWorkflowPanel from './DraftWorkflowPanel.jsx';
 import ReopenSchedulePanel from './ReopenSchedulePanel.jsx';
+import AddEligibleCoursePanel from './AddEligibleCoursePanel.jsx';
 import SavedDrafts from './SavedDrafts.jsx';
 import './schedule.css';
 
@@ -122,6 +126,8 @@ function MySchedule({ token }) {
 
 // Req 31 for advisors, coordinators and administrators: look a student up by student ID.
 function StudentScheduleLookup({ token, role, onScheduleMutation }) {
+  const resultRef = useRef(null);
+  const [advisingStudent, setAdvisingStudent] = useState(null);
   const [studentId, setStudentId] = useState('');
   const [schedule, setSchedule] = useState(null);
   const [error, setError] = useState('');
@@ -136,6 +142,12 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [draftsRevision, setDraftsRevision] = useState(0);
+  useEffect(() => {
+    if (!busy && (schedule || advisingStudent)) {
+      resultRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      resultRef.current?.focus({ preventScroll: true });
+    }
+  }, [busy, schedule?.id, advisingStudent?.studentId]);
 
   useEffect(() => {
     if (!schedule || schedule.student.role !== 'advising_student') {
@@ -147,12 +159,10 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
     let cancelled = false;
     setMandatoryCourseIds(null);
     setMandatoryCourseError('');
-    getAcademicHistory(token, schedule.student.studentId)
-      .then((history) => {
+    advisingRequest(`/advising-students/${encodeURIComponent(schedule.student.studentId)}/mandatory-course-candidates`, token)
+      .then((result) => {
         if (!cancelled) {
-          setMandatoryCourseIds((history.remaining || [])
-            .filter((course) => ['failed', 'unattended'].includes(course.status))
-            .map((course) => String(course.courseId)));
+          setMandatoryCourseIds((result.candidates || []).map(candidate => String(candidate.course._id)));
         }
       })
       .catch((error) => {
@@ -176,11 +186,19 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
     setMandatoryCourseError('');
     setCourseRemoval(null);
     setSchedule(null);
+    setAdvisingStudent(null);
     try {
       const result = await getStudentSchedule(token, id);
       setSchedule(result.schedule);
     } catch (lookupError) {
+      if (lookupError.status === 404 && ['advisor', 'coordinator'].includes(role)) {
+        try {
+          const result = await advisingRequest(`/scheduling-preferences/students/${encodeURIComponent(id)}`, token);
+          setAdvisingStudent(result.student);
+        } catch (studentError) { setError(studentError.message); }
+      } else {
       setError(lookupError.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -240,8 +258,10 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           : 'Enter a student’s ID to view their current schedule.'}
         {role === 'administrator' && ' Administrators have read-only access.'}
       </p>
-      <form className="lookup-form" onSubmit={handleSubmit}>
+      <form className="lookup-form schedule-student-lookup" onSubmit={handleSubmit}>
+        <label htmlFor="schedule-student-id">Student ID</label>
         <input
+          id="schedule-student-id"
           aria-label="Student ID"
           value={studentId}
           onChange={(event) => setStudentId(event.target.value)}
@@ -252,6 +272,13 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           {busy ? 'Loading…' : 'View schedule'}
         </button>
       </form>
+      <div ref={resultRef} tabIndex={-1} className="schedule-result-target" />
+      {advisingStudent && !schedule && <section className="schedule-advising-workspace">
+        <h2>{advisingStudent.fullName}</h2>
+        <p className="section-hint">No schedule yet. Review this student’s preferences and create a draft to begin.</p>
+        <StudentPreferencesView studentId={advisingStudent.studentId} token={token} request={advisingRequest} />
+        <CreateAdvisingDraft studentId={advisingStudent.studentId} token={token} request={advisingRequest} onChanged={() => { setDraftsRevision(n => n + 1); return lookUp(advisingStudent.studentId); }} />
+      </section>}
       {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
       {actionMessage && <div className="notice success schedule-notice" role="status">{actionMessage}</div>}
       {actionError && <div className="notice error schedule-notice" role="alert">{actionError}</div>}
@@ -278,6 +305,26 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           ? (course, slot) => { setSlotChange({ course, slot }); setActionError(''); setActionMessage(''); }
           : undefined}
       />}
+      {schedule?.status === 'draft' && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <AddEligibleCoursePanel
+          token={token}
+          schedule={schedule}
+          onAdded={(updatedSchedule) => { setSchedule(updatedSchedule); onScheduleMutation(); }}
+        />}
+      {schedule?.student.role === 'advising_student' && ['advisor', 'coordinator'].includes(role) && (
+        <section className="schedule-advising-workspace">
+          <header><h2>Plan this student’s draft</h2><p className="section-hint">Review preferences, select mandatory courses and request exceptions here. Use the schedule controls below to save, validate and assign slots.</p></header>
+          <details open><summary>Scheduling preferences</summary><StudentPreferencesView key={schedule.student.studentId} studentId={schedule.student.studentId} token={token} request={advisingRequest} /></details>
+          <CreateAdvisingDraft key={schedule.student.studentId} studentId={schedule.student.studentId} token={token} request={advisingRequest} existingDraft={schedule.status === 'draft'} onChanged={async () => {
+            try {
+            const result = await getStudentSchedule(token, schedule.student.studentId);
+            setSchedule(result.schedule);
+            setDraftsRevision(n => n + 1);
+            onScheduleMutation();
+            } catch (refreshError) { setActionError(`Saved, but the schedule could not refresh: ${refreshError.message}`); }
+          }} />
+        </section>
+      )}
       {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
         && ['advisor', 'coordinator'].includes(role) && <DraftWorkflowPanel
           token={token}

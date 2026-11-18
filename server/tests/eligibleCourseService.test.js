@@ -7,6 +7,23 @@ const history = { completed: [{ courseId: 'done' }, { courseId: 'pre' }], remain
 function offering({ id, published = true, season = 'winter', semester = 5, major = 'CSEN', prerequisites = [], termId = 'term-1' } = {}) { return { _id: 'off-' + id, term: termId, isPublished: published, eligibleGroups: [{ major, semester }], course: { _id: id, code: id.toUpperCase(), name: id, creditHours: 3, courseType: 'core', recommendedSemester: semester, offeringSeasons: [season], prerequisites } }; }
 describe('Req70 eligible course filtering', () => {
  it('excludes completed and failed or unattended mandatory candidates', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'done' }), offering({ id: 'failed' }), offering({ id: 'away' })], term, student, history }); assert.deepEqual(result, []); });
+ it('only lifts mandatory exclusion for courses with an approved Req69 removal', () => {
+  const result = filterEligibleOfferings({
+   offerings: [offering({ id: 'failed' }), offering({ id: 'away' }), offering({ id: 'unapproved' })],
+   term, student,
+   history: { ...history, remaining: [...history.remaining, { courseId: 'unapproved', status: 'failed' }] },
+   approvedRemovalCourseIds: new Set(['failed', 'away'])
+  });
+  assert.deepEqual(result.map((course) => course.courseId), ['away', 'failed']);
+ });
+ it('keeps every other Req70 eligibility rule after an approved mandatory removal', () => {
+  const result = filterEligibleOfferings({
+   offerings: [offering({ id: 'failed', prerequisites: [{ _id: 'missing' }] }), offering({ id: 'failed', season: 'spring' }), offering({ id: 'failed', published: false }), offering({ id: 'failed', termId: 'term-2' }), offering({ id: 'failed', semester: 6 })],
+   term, student, history,
+   approvedRemovalCourseIds: new Set(['failed'])
+  });
+  assert.deepEqual(result, []);
+ });
  it('excludes unmet prerequisites and includes satisfied prerequisites', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'unmet', prerequisites: [{ _id: 'missing' }] }), offering({ id: 'satisfied', prerequisites: [{ _id: 'pre', code: 'PRE' }] })], term, student, history }); assert.deepEqual(result.map((c) => c.code), ['SATISFIED']); assert.equal(result[0].prerequisites[0].code, 'PRE'); });
  it('filters by selected season, published state and term', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'spring', season: 'spring' }), offering({ id: 'hidden', published: false }), offering({ id: 'wrong', termId: 'term-2' }), offering({ id: 'winter' })], term, student, history }); assert.deepEqual(result.map((c) => c.code), ['WINTER']); });
  it('uses exact eligible major and semester progression', () => { const result = filterEligibleOfferings({ offerings: [offering({ id: 'right' }), offering({ id: 'next', semester: 6 }), offering({ id: 'other', major: 'DMET' })], term, student, history }); assert.deepEqual(result.map((c) => c.code), ['RIGHT']); });
