@@ -26,3 +26,5 @@
 .reopen-dialog textarea:focus { outline: 0; border-color: var(--nova-cobalt); box-shadow: 0 0 0 3px rgba(49,86,216,.12); }
 .reopen-dialog .reopen-count { justify-self: end; color: var(--nova-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .reopen-dialog .notice { margin: 0; }
+.reopened-note { border-left: 3px solid var(--nova-terracotta); }
+.reopened-note p { margin: 0; font-size: 13px; }

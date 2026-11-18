@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getSavedDrafts } from '../../api/advisingDrafts.js';
-import { EmptyState, formatDateTime, Skeleton } from '../pageKit.jsx';
+import { EmptyState, formatDateTime, Pill, Skeleton } from '../pageKit.jsx';
 import '../pageKit.css';
 import './draftWorkflow.css';
 
@@ -36,12 +36,14 @@ export default function SavedDrafts({ token, refreshKey = 0, onContinue }) {
         <div className="draft-scroll">
           <table>
             <thead>
-              <tr><th>Student</th><th>Term</th><th>Courses</th><th>Slots</th><th>Hours</th><th>Last saved</th><th /></tr>
+              <tr><th>Student</th><th>Draft type</th><th>Term</th><th>Courses</th><th>Slots</th><th>Hours</th><th>Last saved</th><th /></tr>
             </thead>
             <tbody>
               {state.drafts.map((draft) => (
                 <tr key={draft.scheduleId}>
                   <td>{draft.student.fullName}<br /><small className="draft-muted">{draft.student.studentId}</small></td>
+                  {/* Req 82: a reopened schedule is told apart from a first draft; its reason shows under Draft checks. */}
+                  <td>{draft.reopened ? <Pill tone="warning">Reopened</Pill> : <Pill>First draft</Pill>}</td>
                   <td>{draft.term ? `${SEASONS[draft.term.season] ?? draft.term.season} ${draft.term.academicYear}` : '—'}</td>
                   <td>{draft.courseCount}</td>
                   <td>{draft.assignedSlotCount}</td>

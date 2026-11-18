@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getScheduleValidation, markScheduleReady, processSchedule, saveDraft } from '../../api/advisingDrafts.js';
-import { BusyButton, ConfirmDialog, Pill, Skeleton } from '../pageKit.jsx';
+import { BusyButton, ConfirmDialog, formatDateTime, Pill, Skeleton } from '../pageKit.jsx';
 import '../pageKit.css';
 import './draftWorkflow.css';
 
@@ -98,6 +98,14 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
 
       {result.message && <div className="notice success" role="status">{result.message}</div>}
       {result.error && <div className="notice error" role="alert">{result.error}</div>}
+
+      {data?.reopened && (
+        // Req 82: why this processed schedule was reopened, until it is processed again.
+        <div className="draft-group reopened-note" role="note">
+          <h4><span>Reopened after processing</span>{data.reopened.at && <span className="draft-muted">{formatDateTime(data.reopened.at)}{data.reopened.by ? ` · ${data.reopened.by}` : ''}</span>}</h4>
+          <p>Reason: {data.reopened.reason}</p>
+        </div>
+      )}
 
       {state.loading && !data && <Skeleton lines={3} label="Checking the schedule" />}
       {state.error && (
