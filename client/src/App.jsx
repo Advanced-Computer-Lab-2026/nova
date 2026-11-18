@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest as authenticatedRequest } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
@@ -64,6 +64,11 @@ async function request(path, token, options = {}) {
 
 const post = (path, body, token) => request(path, token, { method: 'POST', body });
 
+// The open page is kept in the address (for example localhost:5173/#schedule-history), so refreshing
+// stays on the same page and the browser's back and forward buttons move between pages.
+const sectionFromAddress = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'dashboard';
+const userKey = (user) => user?.id ?? user?._id ?? user?.email ?? null;
+
 function App() {
   const [accountStatusVersion, setAccountStatusVersion] = useState(0);
   const [session, setSession] = useState(() => {
@@ -71,7 +76,9 @@ function App() {
     catch { return null; }
   });
   const [view, setView] = useState('login');
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const [activeSection, setActiveSection] = useState(sectionFromAddress);
+  // Whose pages are open: a different user signing in starts on the dashboard, a refresh does not.
+  const sectionUser = useRef(userKey(session?.user));
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [email, setEmail] = useState('');
@@ -188,10 +195,40 @@ function App() {
     return () => window.removeEventListener('nova:unauthorized', handleUnauthorized);
   }, []);
 
+  // A page this user cannot open (an old link, or a page of another role) falls back to the dashboard.
+  useEffect(() => {
+    if (session?.user && !navigation.some((item) => item.id === activeSection)) setActiveSection('dashboard');
+  }, [session, navigation, activeSection]);
+
+  // Keep the address in step with the open page; signed out, the address has no page in it.
+  useEffect(() => {
+    const base = `${window.location.pathname}${window.location.search}`;
+    if (!session?.user) {
+      sectionUser.current = null;
+      if (window.location.hash) window.history.replaceState(null, '', base);
+      return;
+    }
+    const target = activeSection === 'dashboard' ? '' : `#${activeSection}`;
+    if (window.location.hash !== target) window.history.pushState(null, '', `${base}${target}`);
+  }, [session, activeSection]);
+
+  useEffect(() => {
+    const followAddress = () => setActiveSection(sectionFromAddress());
+    window.addEventListener('popstate', followAddress);
+    return () => window.removeEventListener('popstate', followAddress);
+  }, []);
+
   useEffect(() => {
     if (!session?.user) return;
     // Returning from the payment gateway (Reqs 91 and 93) opens My Payments with the result.
-    setActiveSection(session.user.role === 'advising_student' && new URLSearchParams(window.location.search).has(PAYMENT_RETURN_PARAM) ? 'payments' : 'dashboard');
+    // Otherwise a different user signing in starts on the dashboard, while a refresh stays on the open page.
+    if (session.user.role === 'advising_student' && new URLSearchParams(window.location.search).has(PAYMENT_RETURN_PARAM)) {
+      sectionUser.current = userKey(session.user);
+      setActiveSection('payments');
+    } else if (sectionUser.current !== userKey(session.user)) {
+      sectionUser.current = userKey(session.user);
+      setActiveSection('dashboard');
+    }
     setProfile(session.user);
     setNotifications([]);
     setProfileLoading(true);

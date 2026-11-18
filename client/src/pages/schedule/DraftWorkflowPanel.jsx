@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { getScheduleValidation, markScheduleReady, saveDraft } from '../../api/advisingDrafts.js';
-import { BusyButton, ConfirmDialog, Pill, Skeleton } from '../pageKit.jsx';
+import { getScheduleValidation, markScheduleReady, processSchedule, saveDraft } from '../../api/advisingDrafts.js';
+import { BusyButton, ConfirmDialog, formatDateTime, Pill, Skeleton } from '../pageKit.jsx';
 import '../pageKit.css';
 import './draftWorkflow.css';
 
@@ -13,6 +13,8 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [marking, setMarking] = useState(false);
+  const [confirmingProcess, setConfirmingProcess] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState({ message: '', error: '' });
 
   // The schedule object is replaced after every edit, so the issues are re-checked after each one.
@@ -58,7 +60,25 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
     }
   }
 
+  // Req 81: finalize the reviewed schedule. The server re-checks everything before processing.
+  async function processNow() {
+    setProcessing(true);
+    setResult({ message: '', error: '' });
+    try {
+      const response = await processSchedule(token, schedule.id);
+      setConfirmingProcess(false);
+      onReady(response.message);
+    } catch (error) {
+      setConfirmingProcess(false);
+      setResult({ message: '', error: error.message });
+      await check();
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   const data = state.data;
+  const blockers = data?.processing?.blockers ?? [];
   const hours = data?.creditHours;
   const byCategory = data ? data.summary.map((entry) => ({ ...entry, items: data.issues.filter((item) => item.category === entry.category) })) : [];
 
@@ -78,6 +98,14 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
 
       {result.message && <div className="notice success" role="status">{result.message}</div>}
       {result.error && <div className="notice error" role="alert">{result.error}</div>}
+
+      {data?.reopened && (
+        // Req 82: why this processed schedule was reopened, until it is processed again.
+        <div className="draft-group reopened-note" role="note">
+          <h4><span>Reopened after processing</span>{data.reopened.at && <span className="draft-muted">{formatDateTime(data.reopened.at)}{data.reopened.by ? ` · ${data.reopened.by}` : ''}</span>}</h4>
+          <p>Reason: {data.reopened.reason}</p>
+        </div>
+      )}
 
       {state.loading && !data && <Skeleton lines={3} label="Checking the schedule" />}
       {state.error && (
@@ -124,7 +152,25 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
           </>
         )}
         {isDraft && data && !data.isValid && <span className="draft-muted">Resolve every issue to mark this schedule ready.</span>}
+        {!isDraft && (
+          <BusyButton type="button" busy={processing} busyLabel="Processing…" disabled={!data?.processing?.canProcess || state.loading} onClick={() => setConfirmingProcess(true)}>
+            Process schedule
+          </BusyButton>
+        )}
       </div>
+
+      {!isDraft && blockers.length > 0 && (
+        <section className="draft-group process-blockers" aria-label="What stops processing">
+          <h4><span>Before you can process this schedule</span><span>{blockers.length}</span></h4>
+          <ul>{blockers.map((blocker) => <li key={blocker.code}>{blocker.message}</li>)}</ul>
+        </section>
+      )}
+
+      {confirmingProcess && (
+        <ConfirmDialog title="Process this schedule?" confirmLabel="Process schedule" busyLabel="Processing…" busy={processing} tone="primary" onConfirm={processNow} onCancel={() => setConfirmingProcess(false)}>
+          This makes the schedule final. {schedule.student.fullName} can view and download it but can no longer send slot-change requests. To change it later, it has to be reopened with a reason.
+        </ConfirmDialog>
+      )}
 
       {confirming && (
         <ConfirmDialog title="Mark this schedule ready?" confirmLabel="Mark ready" busyLabel="Marking…" busy={marking} tone="primary" onConfirm={markReady} onCancel={() => setConfirming(false)}>

@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
 import AcademicRecord from '../models/AcademicRecord.js';
 import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
+import ScheduleActivity from '../models/ScheduleActivity.js';
+import SlotChangeRequest, { SlotChangeStatus } from '../models/SlotChangeRequest.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { buildAcademicHistory } from '../services/academicHistoryService.js';
@@ -13,6 +15,23 @@ import { buildScheduleView, ScheduleStatus } from '../services/scheduleViewServi
 import { getActivatedExtraHours } from '../services/scheduleCreditHoursService.js';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
+
+// Req 82: for schedules that were reopened and not processed again since, the reason plus when and
+// by whom (from the req 123 history). Returns a Map of schedule ID -> { reason, at, by }.
+async function findReopenings(schedules) {
+  const reopened = schedules.filter((schedule) => schedule.reopeningReason);
+  if (!reopened.length) return new Map();
+  const latest = await ScheduleActivity.aggregate([
+    { $match: { schedule: { $in: reopened.map((schedule) => schedule._id) }, action: 'reopened' } },
+    { $sort: { occurredAt: -1 } },
+    { $group: { _id: '$schedule', at: { $first: '$occurredAt' }, by: { $first: '$staffFullName' } } }
+  ]);
+  const byId = new Map(latest.map((entry) => [String(entry._id), entry]));
+  return new Map(reopened.map((schedule) => {
+    const entry = byId.get(String(schedule._id));
+    return [String(schedule._id), { reason: schedule.reopeningReason, at: entry?.at ?? null, by: entry?.by ?? null }];
+  }));
+}
 const editable = [ScheduleStatus.DRAFT, ScheduleStatus.READY_FOR_STUDENT_REVIEW];
 
 function sendError(error, res, next) {
@@ -37,8 +56,8 @@ async function loadStaffSchedule(req) {
   return { student, schedule };
 }
 
-// Runs every Req 79 check against the schedule as it is now.
-async function validateSchedule(schedule, student) {
+// Runs every Req 79 check against the schedule as it is now. Also used when processing (req 81).
+export async function validateSchedule(schedule, student) {
   await schedule.populate([
     { path: 'courses.course', select: 'code name creditHours prerequisites', populate: { path: 'prerequisites', select: 'code' } },
     { path: 'courses.offering', select: 'isPublished term slots' }
@@ -87,13 +106,44 @@ async function validateSchedule(schedule, student) {
   return { issues, creditHours };
 }
 
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// Req 81: everything that stops a schedule from being processed; an empty list means it can be processed.
+// Pass the issues from validateSchedule so the schedule is not checked twice.
+export async function findProcessingBlockers(schedule, student, issues) {
+  const blockers = [];
+  if (schedule.status === ScheduleStatus.DRAFT) {
+    blockers.push({ code: 'not_ready_for_review', message: 'Mark the schedule Ready for Student Review first, so the student can review it before it is final.' });
+  }
+  if (issues.length > 0) {
+    blockers.push({ code: 'validation_issues', message: `The schedule has ${plural(issues.length, 'validation issue')}. Resolve ${issues.length === 1 ? 'it' : 'them'} first.` });
+  }
+  const [pendingSlotChanges, pendingRemovals] = await Promise.all([
+    SlotChangeRequest.countDocuments({ schedule: schedule._id, status: SlotChangeStatus.PENDING }),
+    MandatoryCourseRemoval.countDocuments({ student: student._id, status: 'pending' })
+  ]);
+  if (pendingSlotChanges > 0) {
+    blockers.push({ code: 'pending_slot_change', message: `${plural(pendingSlotChanges, 'slot-change request')} ${pendingSlotChanges === 1 ? 'is' : 'are'} still Pending. Approve or reject ${pendingSlotChanges === 1 ? 'it' : 'them'} first.` });
+  }
+  if (pendingRemovals > 0) {
+    blockers.push({ code: 'pending_approval', message: `${plural(pendingRemovals, 'mandatory-course removal request')} ${pendingRemovals === 1 ? 'is' : 'are'} still waiting for Coordinator approval.` });
+  }
+  // Extra-hours approvals and payment choices (reqs 83-92) belong here once that feature exists.
+  return blockers;
+}
+
 // Req 79: all validation issues of a draft, before it is marked ready or processed.
 export async function getScheduleValidation(req, res, next) {
   try {
     const { student, schedule } = await loadStaffSchedule(req);
     if (!editable.includes(schedule.status)) throw fail(409, 'Only a draft or review-ready schedule can be validated.');
     const { issues, creditHours } = await validateSchedule(schedule, student);
+    // Req 81: what still stops a review-ready schedule from being processed.
+    const blockers = schedule.status === ScheduleStatus.READY_FOR_STUDENT_REVIEW ? await findProcessingBlockers(schedule, student, issues) : null;
+    const reopenings = await findReopenings([schedule]);
     return res.status(200).json({
+      reopened: reopenings.get(String(schedule._id)) ?? null,
+      processing: blockers ? { canProcess: blockers.length === 0, blockers } : null,
       scheduleId: String(schedule._id),
       status: schedule.status,
       isValid: issues.length === 0,
@@ -189,10 +239,12 @@ export async function listDrafts(req, res, next) {
       .populate('courses.offering', 'slots')
       .exec();
 
+    const reopenings = await findReopenings(schedules);
     return res.status(200).json({
       drafts: schedules.map((schedule) => {
         const student = byId.get(String(schedule.student));
         return {
+          reopened: reopenings.get(String(schedule._id)) ?? null,
           scheduleId: String(schedule._id),
           student: { studentId: student.student?.studentId ?? null, fullName: student.fullName, major: student.student?.major ?? null, semester: student.student?.currentSemester ?? null },
           term: schedule.term ? { academicYear: schedule.term.academicYear, season: schedule.term.season } : null,

@@ -14,6 +14,18 @@ function filterParams(filters) {
   return params;
 }
 
+// Dates read the same here and in the exported CSV, in Cairo time: "12 Nov 2026, 18:45".
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+});
+const formatDateTime = (value) => dateFormat.format(new Date(value));
+
+// Server or connection failures get a message that says what happened and what to do next.
+function friendlyError(error) {
+  if (!error.status || error.status >= 500) return "Couldn't reach the server. Please try again in a moment.";
+  return error.message;
+}
+
 export default function ScheduleActivityHistory({ token }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
@@ -22,6 +34,8 @@ export default function ScheduleActivityHistory({ token }) {
   const [hasMore, setHasMore] = useState(false);
   const [counts, setCounts] = useState({ matching: 0, overall: 0 });
   const [error, setError] = useState('');
+  // What to run again when the user presses "Try again" after a failure.
+  const [retry, setRetry] = useState(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const latestRequest = useRef(0);
@@ -29,7 +43,7 @@ export default function ScheduleActivityHistory({ token }) {
 
   // Req 126: downloads every entry matching the applied filters and search as a CSV file.
   async function exportHistory() {
-    setExporting(true); setError('');
+    setExporting(true); setError(''); setRetry(null);
     try {
       const blob = await apiRequest(`/schedule-activity/export?${filterParams(appliedFilters).toString()}`, { token, responseType: 'blob' });
       const url = URL.createObjectURL(blob);
@@ -39,7 +53,7 @@ export default function ScheduleActivityHistory({ token }) {
       document.body.appendChild(link); link.click(); link.remove();
       URL.revokeObjectURL(url);
     }
-    catch (exportError) { setError(exportError.message); } finally { setExporting(false); }
+    catch (exportError) { setError(friendlyError(exportError)); setRetry(() => exportHistory); } finally { setExporting(false); }
   }
 
   async function load(chosenFilters, requestedPage = 1, append = false) {
@@ -48,7 +62,7 @@ export default function ScheduleActivityHistory({ token }) {
       return;
     }
     const requestId = ++latestRequest.current;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setRetry(null);
     try {
       const params = filterParams(chosenFilters);
       params.set('page', String(requestedPage));
@@ -62,7 +76,12 @@ export default function ScheduleActivityHistory({ token }) {
       setCounts({ matching: result.total ?? 0, overall: result.overallTotal ?? result.total ?? 0 });
       setAppliedFilters(chosenFilters);
     }
-    catch (loadError) { if (requestId === latestRequest.current) setError(loadError.message); }
+    catch (loadError) {
+      if (requestId === latestRequest.current) {
+        setError(friendlyError(loadError));
+        setRetry(() => () => load(chosenFilters, requestedPage, append));
+      }
+    }
     finally { if (requestId === latestRequest.current) setLoading(false); }
   }
 
@@ -96,7 +115,8 @@ export default function ScheduleActivityHistory({ token }) {
       <div className="field"><label htmlFor="history-to">To</label><input id="history-to" type="date" value={filters.to} min={filters.from || undefined} onChange={e => updateFilter('to', e.target.value)}/></div>
       <div className="activity-filter-actions"><button className="primary-button" disabled={loading}>Apply filters</button><button className="secondary-button" type="button" disabled={loading} onClick={clearFilters}>Clear filters</button><button className="secondary-button activity-export" type="button" disabled={loading || exporting || !activities.length} title={activities.length ? 'Download the displayed history as a CSV file' : 'There is no history to export'} onClick={exportHistory}>{exporting ? 'Exporting…' : 'Export CSV'}</button></div>
     </form>
-    {error && <div className="notice error" role="alert">{error}</div>}
-    {activities.length ? <><p className="activity-count" aria-live="polite">Showing <strong>{activities.length}</strong> of <strong>{counts.overall}</strong> entries</p><div className="schedule-activity-list">{activities.map(item => <article key={item._id}><div><strong>{item.action === 'processed' ? 'Schedule processed' : 'Schedule reopened'}</strong><span>Student {item.studentId} · Version {item.scheduleVersion}</span></div><p>{item.staffFullName} · {item.staffEmail} · {item.staffRole.replaceAll('_', ' ')}</p><time dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString()}</time>{item.reopeningReason && <p>Reason: {item.reopeningReason}</p>}</article>)}</div>{hasMore && <button className="secondary-button" type="button" disabled={loading} onClick={() => load(appliedFilters, page + 1, true)}>{loading ? 'Loading…' : 'Load more history'}</button>}</> : !loading && <p className="empty-state">{isFiltered ? 'No schedule activity matches your search or filters.' : 'No schedule activity has been recorded yet.'}</p>}
+    {error && <div className="notice error activity-error" role="alert"><span>{error}</span>{retry && <button className="secondary-button" type="button" disabled={loading || exporting} onClick={retry}>Try again</button>}</div>}
+    {loading && <p className="activity-count" role="status">{filters.search.trim() ? 'Searching…' : 'Loading…'}</p>}
+    {activities.length ? <>{!loading && <p className="activity-count" aria-live="polite">Showing <strong>{activities.length}</strong> of <strong>{counts.overall}</strong> entries</p>}<div className={`schedule-activity-list${loading ? ' is-loading' : ''}`} aria-busy={loading}>{activities.map(item => <article key={item._id}><div><strong>{item.action === 'processed' ? 'Schedule processed' : 'Schedule reopened'}</strong><span>Student {item.studentId} · Version {item.scheduleVersion}</span></div><p>{item.staffFullName} · {item.staffEmail} · {item.staffRole.replaceAll('_', ' ')}</p><time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>{item.reopeningReason && <p>Reason: {item.reopeningReason}</p>}</article>)}</div>{hasMore && <button className="secondary-button" type="button" disabled={loading} onClick={() => load(appliedFilters, page + 1, true)}>{loading ? 'Loading…' : 'Load more history'}</button>}</> : !loading && !error && <p className="empty-state">{isFiltered ? 'No schedule activity matches your search or filters.' : 'No schedule activity has been recorded yet.'}</p>}
   </section>;
 }
