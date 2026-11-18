@@ -67,7 +67,7 @@ export const coordinatorEventCopy = {
   exit_exam_pending: ['Exit-exam request needs review', 'An exit-exam request is awaiting your decision.'],
   mandatory_course_removal_pending: ['Mandatory-course removal needs review', 'A request to remove a mandatory course is awaiting your decision.'],
   extra_hours_pending: ['Extra-hours request needs review', 'An extra-hours request is awaiting your decision.'],
-  financial_reversal_pending: ['Financial reversal needs review', 'A financial-reversal request is awaiting your decision.']
+  financial_reversal_pending: ['Financial reversal needs review', 'A financial reversal was processed and needs your review.']
 };
 
 export async function notifyCoordinatorEvent({ studentId, event, relatedEntity, details }) {

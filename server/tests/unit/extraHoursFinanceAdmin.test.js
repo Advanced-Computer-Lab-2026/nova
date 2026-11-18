@@ -4,6 +4,7 @@ import { afterEach, describe, it, mock } from 'node:test';
 import CourseOffering from '../../src/models/CourseOffering.js';
 import ExtraHoursFinancialRecord from '../../src/models/ExtraHoursFinancialRecord.js';
 import ExtraHoursRequest from '../../src/models/ExtraHoursRequest.js';
+import Notification from '../../src/models/Notification.js';
 import StudentSchedule from '../../src/models/StudentSchedule.js';
 import User from '../../src/models/User.js';
 import WalletTransaction from '../../src/models/WalletTransaction.js';
@@ -47,7 +48,7 @@ function mockDatabase({ recordStatus = 'paid', requestStatus, scheduleStatus = '
     _id: id(), status: scheduleStatus,
     courses: [{ course: courseA, offering: id(), slots: [slotId], reservedSlots: [slotId] }, { course: otherCourse, offering: id(), slots: [], reservedSlots: [] }]
   };
-  const calls = { recordUpdate: null, wallet: null, requestUpdate: null, schedulePull: null, released: [], reversal: null };
+  const calls = { recordUpdate: null, wallet: null, requestUpdate: null, schedulePull: null, released: [], reversal: null, notifications: [] };
 
   mock.method(mongoose, 'startSession', async () => ({ withTransaction: async (work) => work(), endSession: async () => {} }));
   mock.method(ExtraHoursFinancialRecord, 'findById', () => query(state.record));
@@ -68,7 +69,9 @@ function mockDatabase({ recordStatus = 'paid', requestStatus, scheduleStatus = '
   mock.method(StudentSchedule, 'findOneAndUpdate', async (filter, update) => { calls.schedulePull = { filter, update }; return schedule; });
   mock.method(CourseOffering, 'findOneAndUpdate', async (filter) => { calls.released.push(filter._id); return {}; });
   mock.method(User, 'updateOne', async () => ({}));
-  mock.method(User, 'findById', () => query(null));
+  mock.method(User, 'findById', () => query({ _id: studentId, fullName: 'Ziad Amer', role: 'advising_student' }));
+  mock.method(User, 'find', () => query([{ _id: coordinator._id }]));
+  mock.method(Notification, 'create', async (entry) => { calls.notifications.push(entry); return entry; });
   mock.method(WalletTransaction, 'findOne', () => query({ balanceAfter: walletBalance }));
   mock.method(WalletTransaction, 'create', async ([entry]) => { calls.wallet = entry; return [{ _id: id(), ...entry }]; });
   return { state, calls, request, schedule };
@@ -113,6 +116,8 @@ describe('Req 102 refund a paid charge or cancel a deferred charge', () => {
     assert.equal(calls.reversal.byName, 'Hany Mostafa');
     assert.deepEqual(calls.reversal.removedCourses, ['CSEN401']);
     assert.equal(details.record.status, 'refunded');
+    assert.ok(calls.notifications.some(({ recipient, type, message }) => String(recipient) === String(coordinator._id) && type === 'financial_reversal_pending' && /refund was processed/i.test(message)));
+    assert.ok(calls.notifications.some(({ recipient, type }) => String(recipient) === String(state.record.student._id) && type === 'refund'));
   });
 
   it('cancels an outstanding deferred charge without crediting the wallet', async () => {
@@ -123,6 +128,8 @@ describe('Req 102 refund a paid charge or cancel a deferred charge', () => {
     assert.equal(calls.requestUpdate.filter.settlementStatus, 'deferred_to_next_installment');
     assert.equal(calls.requestUpdate.update.$set.settlementStatus, 'cancelled');
     assert.equal(calls.requestUpdate.update.$push.history.action, 'deferred_charge_cancelled');
+    assert.ok(calls.notifications.some(({ type, message }) => type === 'financial_reversal_pending' && /deferred charge was cancelled/i.test(message)));
+    assert.ok(calls.notifications.some(({ type }) => type === 'deferred_charge_cancelled'));
   });
 
   it('never refunds the same payment twice', async () => {

@@ -6,7 +6,7 @@ import User from '../models/User.js';
 import WalletTransaction from '../models/WalletTransaction.js';
 import { formatCsvDate, toCsv } from '../utils/csv.js';
 import { buildFinancialRecordFilter, formatRecord, PaymentError, termLabel } from './extraHoursPaymentService.js';
-import { notifyStudentEvent } from './notificationService.js';
+import { notifyCoordinatorEvent, notifyStudentEvent } from './notificationService.js';
 import { releaseReservedSlots } from './scheduleCapacityService.js';
 
 // Reqs 101, 102 and 127: the Coordinator and Administrator side of extra-hours financial records.
@@ -215,6 +215,18 @@ export async function reverseFinancialRecord(recordId, user, { reason } = {}) {
     return { record: reversed, refund };
   });
 
+  try {
+    await notifyCoordinatorEvent({
+      studentId: result.record.student,
+      event: 'financial_reversal_pending',
+      relatedEntity: { model: 'ExtraHoursFinancialRecord', id: result.record._id },
+      details: result.refund
+        ? 'A refund was processed. Review the financial record history for its reason and audit details.'
+        : 'A deferred charge was cancelled. Review the financial record history for its reason and audit details.'
+    });
+  } catch (error) {
+    console.error('Coordinator financial-reversal notification failed:', error.message);
+  }
   try {
     await notifyStudentEvent({
       studentId: result.record.student,
