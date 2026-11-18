@@ -6,7 +6,8 @@ import mongoose from 'mongoose';
 // creates one outstanding deferred charge (Req 92). Card details are never stored here.
 export const RECORD_OPTIONS = ['pay_now', 'next_installment'];
 export const RECORD_METHODS = ['wallet', 'gateway'];
-export const RECORD_STATUSES = ['pending', 'paid', 'failed', 'cancelled', 'outstanding'];
+// Req 102: a paid record can become 'refunded' and an outstanding deferred charge 'charge_cancelled'.
+export const RECORD_STATUSES = ['pending', 'paid', 'failed', 'cancelled', 'outstanding', 'refunded', 'charge_cancelled'];
 
 const { Schema, model } = mongoose;
 
@@ -42,7 +43,19 @@ const schema = new Schema({
   cancelledAt: Date,
   // The relevant date of the record (paid, confirmed, failed, cancelled or started) used for
   // the date filter (Req 100) and shown in the record lists (Reqs 97 and 98).
-  recordDate: { type: Date, required: true, default: Date.now, index: true }
+  recordDate: { type: Date, required: true, default: Date.now, index: true },
+  // Req 102: the reversal history of a refunded payment or cancelled deferred charge. It is
+  // kept on the record; nothing about the original payment is deleted.
+  reversal: {
+    action: { type: String, enum: ['refunded', 'charge_cancelled'] },
+    reason: { type: String, trim: true, maxlength: 500 },
+    by: { type: Schema.Types.ObjectId, ref: 'User' },
+    byName: String,
+    byRole: String,
+    at: Date,
+    walletTransaction: { type: Schema.Types.ObjectId, ref: 'WalletTransaction' },
+    removedCourses: [String]
+  }
 }, { timestamps: true });
 
 schema.index({ transactionReference: 1 }, { unique: true, partialFilterExpression: { transactionReference: { $type: 'string' } } });

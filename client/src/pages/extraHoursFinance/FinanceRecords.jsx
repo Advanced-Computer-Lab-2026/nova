@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { listFinancialRecords } from '../../api/extraHoursFinance.js';
+import { exportFinancialRecords, listFinancialRecords } from '../../api/extraHoursFinance.js';
 import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
+import RecordDetails from './RecordDetails.jsx';
 import SettlementDocument from './SettlementDocument.jsx';
 import { dateOnly, documentLabel, money, optionLabels, RecordStatus, recordStatusLabels, timeOnly } from './financeFormat.jsx';
 import '../advisingOverview/advisingOverview.css';
@@ -10,7 +11,8 @@ import './extraHoursFinance.css';
 
 // Reqs 98, 99 and 100: Coordinators and Administrators list extra-hours financial records, search
 // them by student ID, request ID, transaction reference or deferred-charge reference, and filter
-// them by date, settlement option and status. Everything here is read-only.
+// them by date, settlement option and status. Req 101 opens a record's details, Req 102 refunds or
+// cancels its charge from there, and Req 127 exports the filtered records.
 const EMPTY = { search: '', from: '', to: '', settlementOption: '', status: '', page: 1 };
 
 // A reference or ID that copies itself when clicked, so it can be pasted into the search box.
@@ -34,7 +36,28 @@ export default function FinanceRecords({ session }) {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [documentRecord, setDocumentRecord] = useState(null);
+  const [detailsRecord, setDetailsRecord] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const returnFocusTo = useRef(null);
+
+  // Req 127: downloads every record matching the current search and filters, not just this page.
+  async function exportRecords() {
+    setExporting(true); setExportError('');
+    try {
+      const blob = await exportFinancialRecords(token, filters);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `extra-hours-financial-records-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setExportError(!err.status || err.status >= 500 ? "Couldn't reach the server. Please try again in a moment." : err.message);
+    } finally {
+      setExporting(false);
+    }
+  }
   const isFiltered = Object.entries(filters).some(([key, value]) => key !== 'page' && value);
 
   useEffect(() => {
@@ -56,7 +79,7 @@ export default function FinanceRecords({ session }) {
     <header className="kit-header">
       <div>
         <h1>Extra-hours financial records</h1>
-        <p className="kit-hint">Every payment, failed or cancelled attempt and deferred charge for approved extra-hours requests.{user.role === 'administrator' ? ' You have read-only access.' : ''}</p>
+        <p className="kit-hint">Every payment, failed or cancelled attempt and deferred charge for approved extra-hours requests. Open a record to see its details or to refund or cancel its charge.</p>
       </div>
       <div className="kit-header-actions"><button type="button" onClick={() => setRevision(value => value + 1)} disabled={loading}>Refresh</button></div>
     </header>
@@ -98,7 +121,12 @@ export default function FinanceRecords({ session }) {
         <h2 id={`${id}-results`}>Records</h2>
         {(isFiltered || searchText) && <button type="button" onClick={clearAll}>Clear search and filters</button>}
         {data && <p className="ehf-count" role="status">{data.total} record{data.total === 1 ? '' : 's'}{filters.search ? ` matching "${filters.search}"` : ''}{isFiltered && !filters.search ? ' match these filters' : ''}</p>}
+        <button type="button" className="ehf-export" onClick={exportRecords} disabled={exporting || loading || !data?.total || dateError}
+          title={data?.total ? `Download ${isFiltered ? 'the filtered' : 'all'} records as a CSV file` : 'There are no records to export'}>
+          {exporting ? 'Exporting…' : 'Export CSV'}
+        </button>
       </div>
+      {exportError && <p className="eh-error" role="alert">{exportError}</p>}
       {error && <p className="eh-error" role="alert">{error}</p>}
       {loading && !data && <p role="status">Loading records…</p>}
       {data && (data.records.length === 0 ? <div className="ehf-empty">
@@ -107,7 +135,7 @@ export default function FinanceRecords({ session }) {
         {isFiltered && <div className="kit-actions" style={{ justifyContent: 'center' }}><button type="button" onClick={clearAll}>Clear search and filters</button></div>}
       </div> : <>
         <div className="kit-table-wrap" style={{ opacity: loading ? 0.6 : 1 }}><table className="kit-table ehf-cards-on-phone">
-          <thead><tr><th>Student</th><th>Request</th><th className="is-num">Amount</th><th>Settlement</th><th>Reference</th><th>Date</th><th>Status</th></tr></thead>
+          <thead><tr><th>Student</th><th>Request</th><th className="is-num">Amount</th><th>Settlement</th><th>Reference</th><th>Date</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{data.records.map(record => <tr key={record.id}>
             <td data-label="Student">{record.student?.fullName}<small>{record.studentNumber}</small></td>
             <td data-label="Request"><CopyValue value={record.requestId} shown={`…${record.requestId.slice(-8)}`} label="request ID" /><small className="is-nowrap">{record.term}</small></td>
@@ -116,6 +144,7 @@ export default function FinanceRecords({ session }) {
             <td data-label="Reference">{record.reference ? <CopyValue value={record.reference} label={record.transactionReference ? 'transaction reference' : 'deferred-charge reference'} /> : <small className="ehf-wrap">{record.message ?? 'Not completed'}</small>}{record.reference && <small>{record.transactionReference ? 'Transaction' : 'Deferred charge'}</small>}</td>
             <td data-label="Date" className="is-nowrap">{dateOnly(record.date)}<small>{timeOnly(record.date)}</small></td>
             <td data-label="Status"><div className="ehf-status-cell"><RecordStatus status={record.status} />{record.hasDocument && <button type="button" className="kit-link-button" aria-haspopup="dialog" aria-label={`View ${documentLabel(record)} ${record.reference}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDocumentRecord(record); }}>View {record.status === 'paid' ? 'receipt' : 'confirmation'}</button>}</div></td>
+            <td data-label="Details"><button type="button" className="ehf-details-button" aria-haspopup="dialog" aria-label={`View details of ${record.student?.fullName ?? record.studentNumber}'s record ${record.reference ?? ''}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDetailsRecord(record); }}>View details</button></td>
           </tr>)}</tbody>
         </table></div>
         <div className="ehf-pager">
@@ -130,6 +159,10 @@ export default function FinanceRecords({ session }) {
 
     <OverviewDialog open={Boolean(documentRecord)} title={documentRecord?.status === 'outstanding' ? 'Deferred-payment confirmation' : 'Payment receipt'} onClose={() => setDocumentRecord(null)} returnFocusTo={returnFocusTo}>
       <div className="ehf-dialog">{documentRecord && <SettlementDocument token={token} recordId={documentRecord.id} />}</div>
+    </OverviewDialog>
+
+    <OverviewDialog open={Boolean(detailsRecord)} title={detailsRecord ? `Financial record · ${detailsRecord.student?.fullName ?? detailsRecord.studentNumber}` : 'Financial record'} onClose={() => setDetailsRecord(null)} returnFocusTo={returnFocusTo}>
+      <div className="ehf-dialog">{detailsRecord && <RecordDetails token={token} recordId={detailsRecord.id} onChanged={() => setRevision(value => value + 1)} />}</div>
     </OverviewDialog>
   </div>;
 }

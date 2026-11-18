@@ -31,6 +31,7 @@ export const studentEventCopy = {
     payment: ['Payment update', 'Your extra-hours payment status has changed.'],
     deferred_charge: ['Deferred charge confirmed', 'Your approved amount was added to your next university installment.'],
     refund: ['Refund issued', 'A refund was credited to your wallet.'],
+    deferred_charge_cancelled: ['Deferred charge cancelled', 'Your extra-hours charge was removed from your next university installment.'],
     graduation_plan_decision: ['Graduation plan updated', 'A decision has been made on your graduation plan.'],
     exit_exam_decision: ['Exit-exam request updated', 'A decision has been made on your exit-exam request.']
   }

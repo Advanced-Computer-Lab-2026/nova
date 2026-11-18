@@ -11,9 +11,17 @@ export const getPaymentResult = (token, recordId, signal) => finance(token, `/pa
 export const listMyFinancialRecords = (token, signal) => finance(token, '/me', { signal });
 export const getSettlementDocument = (token, recordId, signal) => finance(token, `/${recordId}/document`, { signal });
 export const downloadSettlementDocument = (token, recordId) => finance(token, `/${recordId}/document.pdf`, { responseType: 'blob' });
-export const listFinancialRecords = (token, filters, signal) => {
-  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value !== 'all' && value !== undefined));
-  return finance(token, `?${query}`, { signal });
+const filterQuery = filters => new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value !== 'all' && value !== undefined));
+export const listFinancialRecords = (token, filters, signal) => finance(token, `?${filterQuery(filters)}`, { signal });
+
+// Req 101: one record's full details. Req 102: refund it or cancel its deferred charge.
+export const getFinancialRecordDetails = (token, recordId, signal) => finance(token, `/${recordId}`, { signal });
+export const reverseFinancialRecord = (token, recordId, reason) => finance(token, `/${recordId}/reversal`, { method: 'POST', body: { reason } });
+
+// Req 127: the records matching the current search and filters (every page), as a CSV file.
+export const exportFinancialRecords = (token, filters) => {
+  const { page, ...rest } = filters;
+  return finance(token, `/export?${filterQuery(rest)}`, { responseType: 'blob' });
 };
 
 // The sandbox payment gateway's hosted checkout (public; the session ID is the credential).
