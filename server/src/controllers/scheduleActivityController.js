@@ -3,6 +3,7 @@ import Role from '../data/enums/role.enum.js';
 import ScheduleActivity from '../models/ScheduleActivity.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
+import { formatCsvDate, toCsv } from '../utils/csv.js';
 import { findProcessingBlockers, validateSchedule } from './advisingDraftWorkflowController.js';
 
 async function getAdvisingScheduleForStaff(req, res) {
@@ -125,21 +126,6 @@ async function buildActivityFilter(req) {
 
 const EXPORT_COLUMNS = ['Student ID', 'Action', 'Schedule version', 'Staff full name', 'Staff GUC email', 'Staff role', 'Date and time', 'Reopening reason'];
 
-// One CSV cell: quoted, inner quotes doubled, and a leading = + - @ neutralised so
-// spreadsheet apps do not run it as a formula. Student IDs like 64-12345 start with a digit, so they are unaffected.
-function csvCell(value) {
-  let text = value === undefined || value === null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-function formatActivityDate(date) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo',
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
-  }).format(new Date(date));
-}
-
 export function scheduleActivityToCsv(activities) {
   const rows = activities.map((item) => [
     item.studentId,
@@ -148,11 +134,10 @@ export function scheduleActivityToCsv(activities) {
     item.staffFullName,
     item.staffEmail,
     String(item.staffRole || '').replaceAll('_', ' '),
-    formatActivityDate(item.occurredAt),
+    formatCsvDate(item.occurredAt),
     item.reopeningReason
   ]);
-  // The byte-order mark lets Excel read Arabic names correctly.
-  return `﻿${[EXPORT_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  return toCsv(EXPORT_COLUMNS, rows);
 }
 
 // Req 126: export the displayed history (every entry matching the current filters and search) as a CSV file.

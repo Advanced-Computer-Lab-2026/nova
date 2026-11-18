@@ -194,3 +194,31 @@
   .ehf-cards-on-phone .kit-row-actions { justify-content: flex-start; }
   .ehf-cards-on-phone .ehf-chip { padding-left: 0 !important; }
 }
+
+/* Reqs 101, 102 and 127: record details, refund or cancellation, export. */
+.ehf-page .ehf-export { margin-left: auto; }
+.ehf-page .ehf-details-button { white-space: nowrap; }
+.ehf-details { display: grid; gap: 22px; }
+.ehf-details section { display: grid; gap: 12px; }
+.ehf-details h4 { margin: 0; font-size: 15px; }
+.ehf-details-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ehf-details .ehf-sub-line { display: block; margin-top: 2px; color: var(--nova-muted); font-size: 12.5px; font-weight: 500; }
+.ehf-details .ehf-sub { margin: 0; color: var(--nova-muted); font-size: 13px; }
+.ehf-details .kit-table tfoot th { border-top: 1px solid var(--nova-border); }
+.ehf-details .kit-table small { display: block; color: var(--nova-muted); font-size: 12px; }
+.ehf-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.ehf-timeline { display: grid; gap: 12px; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--nova-border); list-style: none; }
+.ehf-timeline li { display: grid; gap: 2px; font-size: 13px; }
+.ehf-timeline span { color: var(--nova-muted); font-size: 12.5px; }
+.ehf-timeline p { margin: 2px 0 0; }
+.ehf-reversal { padding: 16px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-soft); }
+.ehf-reversal-form { display: grid; gap: 8px; }
+.ehf-reversal-form label { font-size: 13px; font-weight: 650; }
+.ehf-reversal-form textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); font: inherit; resize: vertical; }
+.ehf-reversal-form textarea:focus-visible { outline: 2px solid var(--nova-cobalt); outline-offset: 2px; }
+.ehf-reversal-form small { justify-self: end; }
+.ehf-reversal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ehf-details .ehf-danger, .ehf-page .ehf-danger { min-height: 40px; padding: 8px 16px; border: 1px solid var(--nova-danger); border-radius: 7px; color: #fff; background: var(--nova-danger); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.ehf-details .ehf-danger:disabled { opacity: .6; cursor: wait; }
+.ehf-details .ehf-reversal-actions button:not(.ehf-danger) { min-height: 40px; padding: 8px 16px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.ehf-details .ehf-notice p { margin: 2px 0 0; }

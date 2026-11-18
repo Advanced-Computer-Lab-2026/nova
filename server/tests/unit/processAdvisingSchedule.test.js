@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { afterEach, describe, it, mock } from 'node:test';
 import AcademicRecord from '../../src/models/AcademicRecord.js';
+import ExtraHoursRequest from '../../src/models/ExtraHoursRequest.js';
 import MandatoryCourseRemoval from '../../src/models/MandatoryCourseRemoval.js';
 import SlotChangeRequest from '../../src/models/SlotChangeRequest.js';
 import StudentSchedule from '../../src/models/StudentSchedule.js';
@@ -21,7 +22,7 @@ function validCourse() {
 }
 
 // Replaces the database calls. Returns what the controller tried to write.
-function mockDatabase({ status = 'ready_for_student_review', courses = [validCourse()], pendingSlotChanges = 0, pendingRemovals = 0, advisor = staffId, written = true } = {}) {
+function mockDatabase({ status = 'ready_for_student_review', courses = [validCourse()], pendingSlotChanges = 0, pendingRemovals = 0, pendingExtraHours = 0, awaitingPayment = 0, advisor = staffId, written = true } = {}) {
   const student = { _id: id(), fullName: 'Test Student', role: 'advising_student', student: { studentId: '61-1001', currentSemester: 5, gpa: 2, assignedAdvisor: advisor } };
   const schedule = { _id: id(), student, term: 'T1', status, courses, updatedAt: new Date('2026-11-01'), populate: async () => schedule };
   const calls = { update: null };
@@ -31,6 +32,12 @@ function mockDatabase({ status = 'ready_for_student_review', courses = [validCou
   mock.method(MandatoryCourseRemoval, 'find', () => ({ distinct: async () => [] }));
   mock.method(MandatoryCourseRemoval, 'countDocuments', async () => pendingRemovals);
   mock.method(SlotChangeRequest, 'countDocuments', async () => pendingSlotChanges);
+  calls.extraHoursFilters = [];
+  mock.method(ExtraHoursRequest, 'countDocuments', async (filter) => {
+    calls.extraHoursFilters.push(filter);
+    return filter.decision === 'pending' ? pendingExtraHours : awaitingPayment;
+  });
+  mock.method(ExtraHoursRequest, 'find', () => ({ select: () => ({ lean: async () => [] }) }));
   mock.method(StudentSchedule, 'findOneAndUpdate', async (filter, change) => {
     calls.update = { filter, change };
     return written ? { _id: schedule._id, status: 'processed', scheduleVersion: 1 } : null;
@@ -86,10 +93,29 @@ describe('Req 81 process a valid advising schedule', () => {
     assert.deepEqual(codes(res), ['not_ready_for_review']);
   });
 
+  it('is blocked while an extra-hours request waits for Coordinator approval', async () => {
+    const { calls } = mockDatabase({ pendingExtraHours: 1 });
+    const res = await callProcess();
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(codes(res), ['pending_extra_hours_approval']);
+    assert.equal(calls.update, null);
+    // Only the student's active requests for this schedule's term count.
+    assert.ok(calls.extraHoursFilters.every((filter) => filter.term === 'T1' && filter.active === true));
+  });
+
+  it('is blocked while an approved extra-hours request waits for the payment choice', async () => {
+    const { calls } = mockDatabase({ awaitingPayment: 1 });
+    const res = await callProcess();
+    assert.equal(res.statusCode, 409);
+    assert.deepEqual(codes(res), ['awaiting_payment_choice']);
+    const paymentFilter = calls.extraHoursFilters.find((filter) => filter.decision === 'approved');
+    assert.deepEqual(paymentFilter.settlementStatus.$in, ['awaiting_payment_choice', 'failed', 'cancelled']);
+  });
+
   it('lists every blocker at once', async () => {
-    const res = (mockDatabase({ status: 'draft', courses: [], pendingSlotChanges: 1, pendingRemovals: 1 }), await callProcess());
-    assert.deepEqual(codes(res), ['not_ready_for_review', 'validation_issues', 'pending_slot_change', 'pending_approval']);
-    assert.match(res.body.message, /4 things still need attention/);
+    const res = (mockDatabase({ status: 'draft', courses: [], pendingSlotChanges: 1, pendingRemovals: 1, pendingExtraHours: 1, awaitingPayment: 1 }), await callProcess());
+    assert.deepEqual(codes(res), ['not_ready_for_review', 'validation_issues', 'pending_slot_change', 'pending_approval', 'pending_extra_hours_approval', 'awaiting_payment_choice']);
+    assert.match(res.body.message, /6 things still need attention/);
   });
 
   it('refuses a schedule that is already processed', async () => {

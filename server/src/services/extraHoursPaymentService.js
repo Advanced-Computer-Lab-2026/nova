@@ -351,7 +351,11 @@ export function formatRecord(record) {
     confirmedAt: record.confirmedAt ?? null,
     createdAt: record.createdAt,
     hasDocument: ['paid', 'outstanding'].includes(record.status),
-    gatewaySessionId: record.status === 'pending' ? record.gatewaySessionId : undefined
+    gatewaySessionId: record.status === 'pending' ? record.gatewaySessionId : undefined,
+    // Req 102: set once a paid charge was refunded or a deferred charge cancelled.
+    reversal: record.reversal?.action
+      ? { action: record.reversal.action, reason: record.reversal.reason, at: record.reversal.at, byName: record.reversal.byName ?? null, byRole: record.reversal.byRole ?? null, removedCourses: record.reversal.removedCourses ?? [] }
+      : null
   };
 }
 
@@ -421,8 +425,9 @@ export function buildSearchFilter(rawSearch) {
   return { $or: or };
 }
 
-// Reqs 98, 99 and 100: Coordinator and Administrator list with search and filters.
-export async function listFinancialRecords(query = {}) {
+// Reqs 99 and 100: the database filter for the search box and filters. Shared by the list
+// (Req 98) and the export of the filtered records (Req 127), so both always match.
+export function buildFinancialRecordFilter(query = {}) {
   const filter = {};
   const search = buildSearchFilter(query.search);
   if (search) Object.assign(filter, search);
@@ -442,6 +447,12 @@ export async function listFinancialRecords(query = {}) {
     if (from) filter.recordDate.$gte = zonedDayStart(from);
     if (to) filter.recordDate.$lt = zonedDayStart(nextDay(to));
   }
+  return filter;
+}
+
+// Reqs 98, 99 and 100: Coordinator and Administrator list with search and filters.
+export async function listFinancialRecords(query = {}) {
+  const filter = buildFinancialRecordFilter(query);
   const page = query.page === undefined ? 1 : Number(query.page);
   if (!Number.isInteger(page) || page < 1 || page > 100000) throw new PaymentError(400, 'Invalid page.');
   const limit = 20;

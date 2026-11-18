@@ -7,9 +7,13 @@ export const timeOnly = value => (value ? new Date(value).toLocaleTimeString(und
 export const optionLabels = { pay_now: 'Pay now', next_installment: 'Next university installment' };
 export const methodLabels = { wallet: 'Wallet', gateway: 'Card (payment gateway)' };
 export const recordStatusLabels = {
-  pending: 'Checkout open', paid: 'Paid', failed: 'Failed', cancelled: 'Cancelled', outstanding: 'Outstanding'
+  pending: 'Checkout open', paid: 'Paid', failed: 'Failed', cancelled: 'Cancelled', outstanding: 'Outstanding',
+  refunded: 'Refunded', charge_cancelled: 'Charge cancelled'
 };
-export const recordStatusTone = { pending: 'is-info', paid: 'is-success', failed: 'is-warning', cancelled: 'is-muted', outstanding: 'is-info' };
+export const recordStatusTone = {
+  pending: 'is-info', paid: 'is-success', failed: 'is-warning', cancelled: 'is-muted', outstanding: 'is-info',
+  refunded: 'is-warning', charge_cancelled: 'is-muted'
+};
 
 export function RecordStatus({ status }) {
   return <span className={`kit-pill ${recordStatusTone[status] ?? ''}`}>{recordStatusLabels[status] ?? status}</span>;

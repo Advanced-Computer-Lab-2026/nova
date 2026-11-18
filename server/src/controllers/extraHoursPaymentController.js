@@ -4,6 +4,7 @@ import {
 } from '../services/extraHoursPaymentService.js';
 import { renderSettlementDocumentPdf, settlementDocumentFileName } from '../services/extraHoursReceiptPdfService.js';
 import ExtraHoursFinancialRecord from '../models/ExtraHoursFinancialRecord.js';
+import { exportFinancialRecords, getFinancialRecordDetails, reverseFinancialRecord } from '../services/extraHoursFinanceAdminService.js';
 
 const handle = fn => async (req, res, next) => {
   try { await fn(req, res); } catch (error) { next(error); }
@@ -59,4 +60,23 @@ export const settlementDocumentPdf = handle(async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${settlementDocumentFileName(document)}"`);
   renderSettlementDocumentPdf(document).pipe(res);
+});
+
+// Req 101: one record's full details, opened from the list.
+export const financialRecordDetails = handle(async (req, res) => {
+  res.json(await getFinancialRecordDetails(req.params.recordId));
+});
+
+// Req 102: refund a paid charge to the wallet, or cancel an outstanding deferred charge.
+export const reverseRecord = handle(async (req, res) => {
+  res.json(await reverseFinancialRecord(req.params.recordId, req.user, req.body ?? {}));
+});
+
+// Req 127: the records matching the current search and filters, as a CSV file.
+export const exportRecords = handle(async (req, res) => {
+  const csv = await exportFinancialRecords(req.query);
+  const day = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="extra-hours-financial-records-${day}.csv"`);
+  res.send(csv);
 });
