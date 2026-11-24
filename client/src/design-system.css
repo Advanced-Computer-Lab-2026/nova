@@ -151,86 +151,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .slot-confirm-dialog { border-color: var(--nova-border); border-radius: 10px; color: var(--nova-ink); background: var(--nova-paper); }
 .nova-theme .schedule-issues { border: 1px solid #e5c88c; color: #6b4c19; background: #fff7e5; }
 
-/* GUC campus workspace: use the campus imagery as navigation context, not decoration. */
-.workspace-dashboard { --campus-rail-width: 190px; display: grid; grid-template-columns: var(--campus-rail-width) minmax(0, 1fr); gap: 26px; width: calc(100vw - var(--nova-sidebar-width) - 2 * clamp(24px, 4vw, 64px)); max-width: 1540px; margin: -34px 0 0 calc(-1 * clamp(24px, 4vw, 64px)); }
-.campus-photo-rail { position: sticky; top: 76px; align-self: start; height: calc(100vh - 76px); min-height: 420px; overflow: hidden; border-right: 1px solid rgba(24,33,43,.12); background: var(--nova-ink) url('/assets/guc-building.jpg') 52% 50% / auto 100% no-repeat; }
-.workspace-dashboard-content { min-width: 0; padding: 30px clamp(0px, 1vw, 14px) 45px 0; }
-.workspace-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 42%); gap: 32px; align-items: stretch; margin: 0 0 28px; padding: 4px 0 27px; border-bottom: 1px solid var(--nova-border); }
-.workspace-hero-copy { align-self: center; padding: 8px 0; }
-.workspace-hero-copy .eyebrow { margin: 0 0 14px; }
-.workspace-hero-copy .eyebrow span { padding: 0 5px; color: var(--nova-muted); }
-.workspace-hero h1 { margin: 0 0 12px; font-size: clamp(29px, 3.3vw, 43px); letter-spacing: -.045em; }
-.workspace-hero-copy > p:not(.eyebrow) { max-width: 510px; margin: 0; color: var(--nova-muted); font-size: 15px; }
-.hero-student-id { display: inline-block; margin-top: 20px; padding: 5px 10px; border-left: 2px solid var(--nova-terracotta); color: var(--nova-ink); font-size: 12px; font-weight: 650; }
-.campus-map-panel { position: relative; min-height: 180px; margin: 0; overflow: hidden; border: 1px solid var(--nova-border); border-radius: 9px; background: #e6e5dd; }
-.campus-map-panel::after { position: absolute; inset: 60% 0 0; content: ''; background: rgba(24,33,43,.72); pointer-events: none; }
-.campus-map-panel img { display: block; width: 100%; height: 100%; min-height: 180px; object-fit: cover; }
-.campus-map-panel figcaption { position: absolute; z-index: 1; inset: auto 16px 13px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; color: #fff; }
-.campus-map-panel figcaption > span { grid-row: span 2; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; font-size: 10px; font-weight: 800; }
-.campus-map-panel figcaption strong { font-size: 12px; }
-.campus-map-panel figcaption small { color: rgba(255,255,255,.78); font-size: 10px; }
-.workspace-columns { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(250px, .8fr); gap: 28px; align-items: start; }
-.week-overview { min-width: 0; padding: 23px 22px 18px; border: 1px solid var(--nova-border); border-radius: 9px; background: var(--nova-surface); }
-.dashboard-panel-heading, .dashboard-notifications header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dashboard-panel-heading .eyebrow, .quick-actions .eyebrow, .dashboard-notifications .eyebrow, .term-snapshot .eyebrow, .mandatory-candidates-panel .eyebrow { margin: 0 0 3px; }
-.dashboard-panel-heading h2, .quick-actions h2, .dashboard-notifications h2, .term-snapshot h2, .mandatory-candidates-panel h2 { margin: 0; font-size: 18px; }
-.dashboard-panel-heading .text-button { flex: 0 0 auto; font-size: 12px; }
-.dashboard-calendar { margin-top: 20px; overflow-x: auto; }
-.dashboard-calendar .week { min-width: 610px; }
-.dashboard-calendar .week-day-name { font-size: 11px; }
-.dashboard-calendar .week-session { padding: 6px; font-size: 10px; }
-.dashboard-calendar .week-session-name { display: none; }
-.dashboard-calendar .week-session-code { font-size: 10px; }
-.dashboard-calendar .week-session-room { font-size: 9px; }
-.dashboard-term-note { margin: 14px 0 0; color: var(--nova-muted); font-size: 11px; text-transform: capitalize; }
-.dashboard-empty { display: grid; min-height: 180px; align-content: center; justify-items: start; margin-top: 19px; padding: 24px; border: 1px dashed #c9c7c0; border-radius: 7px; background: #faf9f5; }
-.dashboard-empty strong { color: var(--nova-ink); font-size: 14px; }
-.dashboard-empty p { margin: 4px 0 0; color: var(--nova-muted); font-size: 12px; }
-.dashboard-empty .primary-button { margin-top: 17px; }
-.dashboard-rail { display: grid; gap: 19px; }
-.term-snapshot { padding: 20px; border-radius: 8px; color: white; background: var(--nova-ink); }
-.term-snapshot .eyebrow { color: #df957a; }
-.term-snapshot h2 { color: white; }
-.term-snapshot dl { display: grid; gap: 11px; margin: 18px 0 0; }
-.term-snapshot dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,.14); }
-.term-snapshot dt { color: rgba(255,255,255,.65); font-size: 11px; }
-.term-snapshot dd { margin: 0; color: white; font-size: 11px; font-weight: 650; text-align: right; text-transform: capitalize; }
-.snapshot-next-step { margin: 14px 0 0; color: #fff; font-size: 12px; }
-.snapshot-next-step span { display: block; margin-bottom: 4px; color: rgba(255,255,255,.62); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.quick-actions, .dashboard-notifications { padding: 19px 20px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-surface); }
-.quick-action-list { margin-top: 13px; }
-.quick-action-list button { display: grid; width: 100%; grid-template-columns: 27px 1fr 16px; align-items: center; gap: 8px; padding: 11px 0; border: 0; border-top: 1px solid #ebe8e0; color: var(--nova-ink); background: transparent; text-align: left; }
-.quick-action-list button:hover strong { color: var(--nova-cobalt); }
-.quick-action-number { color: var(--nova-terracotta); font-size: 10px; font-weight: 750; }
-.quick-action-list strong { font-size: 12px; font-weight: 650; }
-.quick-action-list button > span:last-child { color: var(--nova-muted); font-size: 13px; }
-.dashboard-notifications header { align-items: flex-start; }
-.dashboard-notifications h2 span { display: inline-grid; min-width: 22px; height: 22px; place-items: center; margin-left: 5px; border-radius: 50%; color: white; background: var(--nova-terracotta); font-size: 10px; vertical-align: 2px; }
-.dashboard-notifications ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
-.dashboard-notifications li { padding: 11px 0; border-top: 1px solid #ebe8e0; }
-.dashboard-notifications li strong { font-size: 11px; }
-.dashboard-notifications li p { margin: 3px 0 0; color: var(--nova-muted); font-size: 11px; line-height: 1.45; }
-.dashboard-notifications li.is-read { opacity: .68; }
-.dashboard-notifications li button { margin-top: 6px; padding: 0; border: 0; color: var(--nova-cobalt); background: transparent; font-size: 10px; }
-.dashboard-notification-empty { margin: 12px 0 0; color: var(--nova-muted); font-size: 11px; }
-.dashboard-loading { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 10px; margin-top: 19px; color: var(--nova-muted); font-size: 12px; }
-.mandatory-candidates-panel { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.2fr); gap: 20px; align-items: start; margin-top: 22px; padding: 21px 22px; border-top: 2px solid var(--nova-sage); background: #eeefe8; }
-.mandatory-candidates-panel > div:first-child p:last-child { margin: 7px 0 0; color: var(--nova-muted); font-size: 12px; }
-.mandatory-candidates-panel .lookup-form { margin: 0; }
-.mandatory-candidates-panel .candidate-results { grid-column: 1 / -1; }
-.workspace-dashboard .notice.error { margin-top: 10px; }
-.account-details-disclosure { margin-top: 22px; border-top: 1px solid var(--nova-border); color: var(--nova-muted); font-size: 12px; }
-.account-details-disclosure summary { width: fit-content; padding: 12px 0; color: var(--nova-ink); cursor: pointer; font-weight: 650; }
-.account-details-disclosure dl { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 0 0 8px; }
-.account-details-disclosure dl div { display: flex; flex-wrap: wrap; gap: 6px; }
-.account-details-disclosure dt { font-weight: 650; }
-.account-details-disclosure dd { margin: 0; }
-.account-details-disclosure a { color: var(--nova-cobalt); }
-@media (max-width: 1300px) {
-  .workspace-dashboard { --campus-rail-width: 112px; grid-template-columns: var(--campus-rail-width) minmax(0, 1fr); gap: 20px; }
-  .workspace-columns { grid-template-columns: minmax(0, 1fr) 265px; gap: 18px; }
-  .workspace-hero { grid-template-columns: minmax(0, 1fr) minmax(260px, 40%); gap: 20px; }
-}
 @media (min-width: 921px) {
   .nova-theme.is-sidebar-collapsed { --nova-sidebar-width: 78px; }
   .nova-theme.is-sidebar-collapsed .app-navigation { padding-inline: 10px; }
@@ -241,31 +161,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme.is-sidebar-collapsed .account-copy { display: none; }
   .nova-theme.is-sidebar-collapsed .nav-item { justify-content: center; padding-inline: 0; }
   .nova-theme.is-sidebar-collapsed .sidebar-account { justify-content: center; padding-inline: 0; }
-}
-@media (max-width: 1080px) {
-  .campus-photo-rail { display: none; }
-  .workspace-dashboard { display: block; width: 100%; margin: -26px 0 0; }
-  .workspace-dashboard-content { padding: 0 0 35px; }
-  .workspace-columns { grid-template-columns: minmax(0, 1fr) 255px; }
-}
-@media (max-width: 760px) {
-  .workspace-hero { grid-template-columns: 1fr; gap: 18px; }
-  .campus-map-panel { min-height: 150px; }
-  .campus-map-panel img { min-height: 150px; }
-  .workspace-columns { grid-template-columns: 1fr; }
-  .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-notifications { grid-column: 1 / -1; }
-  .mandatory-candidates-panel { grid-template-columns: 1fr; }
-  .mandatory-candidates-panel .candidate-results { grid-column: auto; }
-}
-@media (max-width: 520px) {
-  .workspace-hero { margin-bottom: 19px; padding-bottom: 20px; }
-  .workspace-hero h1 { font-size: 29px; }
-  .dashboard-rail { grid-template-columns: 1fr; }
-  .dashboard-notifications { grid-column: auto; }
-  .week-overview { padding: 18px 14px 15px; }
-  .dashboard-panel-heading { align-items: flex-start; flex-direction: column; }
-  .mandatory-candidates-panel { padding: 18px 15px; }
 }
 
 @media (max-width: 920px) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
+import './dashboard.css';
 
 const ROLE_LABELS = {
   normal_student: 'Student workspace',
