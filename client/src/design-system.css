@@ -172,7 +172,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar-brand { gap: 7px; }
   .topbar-brand small { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-actions { gap: 8px; }
-  .connection-status { width: 9px; overflow: hidden; font-size: 0; }
+  /* Phones: the star only; the word stays in the accessible label. */
+  .connection-status .status-text { display: none; }
   .header-logout { min-height: 38px; padding-inline: 10px; }
   .nova-theme .container.has-session { padding: 20px 14px 36px; }
   .nova-theme .auth-card, .nova-theme .role-dashboard { padding: 20px 17px; border-radius: 8px; }
@@ -236,12 +237,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .connection-status.is-offline, .connection-status.is-unavailable { color: var(--nb-danger); }
 /* Connected: the star alone (the words stay for screen readers); otherwise the words show too, so
    the state is never told by colour alone. */
-.connection-status.is-connected .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The word next to the star, in readable text (the star carries the colour). */
+.connection-status .status-text { color: var(--nb-starlight); font-size: var(--nb-text-xs); font-weight: 650; }
 /* A short pulse when the state changes (3 times; it keeps pulsing only while checking). */
 .connection-status .status-star { animation: nb-star-pulse 1.6s var(--nb-ease) 3; }
 .connection-status.is-checking .status-star { animation-iteration-count: infinite; }
 @keyframes nb-star-pulse { 50% { opacity: .55; transform: scale(.78); } }
-.command-hint { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-sm); color: var(--nb-haze); background: transparent; }
+.command-hint-label { margin-right: 4px; font-size: var(--nb-text-xs); font-weight: 650; }
+.command-hint { display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-sm); color: var(--nb-haze); background: transparent; }
 .command-hint:hover { border-color: var(--nb-glacier); color: var(--nb-starlight); }
 .command-hint kbd { min-width: 18px; padding: 1px 5px; border: 1px solid var(--nb-line-strong); border-radius: 5px; color: inherit; background: var(--nova-soft); font: 650 var(--nb-text-xs) var(--nb-font-ui); }
 .nova-theme.is-authenticated .sidebar-toggle { border-color: var(--nb-line-strong); background: var(--nova-soft); }

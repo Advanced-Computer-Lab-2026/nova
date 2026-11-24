@@ -532,14 +532,15 @@ function App({ onBeforeLogout = liftOff }) {
         <div className="topbar-actions">
           {session && <TopbarClock />}
           {session && <span className="nb-pill is-info topbar-term" title="Current term">{currentTermLabel()}</span>}
-          {/* The connection as a small star: teal connected, amber checking, rose offline. The words stay
-              for screen readers, and are shown whenever the connection is not fine. */}
-          <span className={`connection-status is-${status.state}`} role="status" title={status.message}>
+          {/* The connection as a small star plus a word (never colour alone): teal "Connected",
+              amber "Checking...", rose "Offline". The full status stays in the label and tooltip. */}
+          <span className={`connection-status is-${status.state}`} role="status" aria-label={`Connection: ${status.message}`} title={status.message}>
             <svg className="status-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z" /></svg>
-            <span className="status-text">{status.message}</span>
+            <span className="status-text" aria-hidden="true">{{ connected: 'Connected', restored: 'Connected', checking: 'Checking...' }[status.state] ?? 'Offline'}</span>
           </span>
           {session && (
-            <button type="button" className="command-hint" onClick={() => setPaletteOpen(true)} aria-label="Open the Jump to palette (Ctrl+K)">
+            <button type="button" className="command-hint" onClick={() => setPaletteOpen(true)} title="Jump to a page" aria-label={`Search: jump to a page (${IS_MAC ? 'Cmd' : 'Ctrl'}+K)`}>
+              <span className="command-hint-label">Search</span>
               <kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd>
             </button>
           )}
