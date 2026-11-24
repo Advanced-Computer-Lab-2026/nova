@@ -1,5 +1,16 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import './pageKit.css';
+
+// A small planet (Nebula guide, Section 4: "EmptyState with a small planet icon").
+function PlanetIcon() {
+  return (
+    <svg className="kit-empty-icon" width="36" height="36" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <circle cx="20" cy="20" r="9" />
+      <ellipse cx="20" cy="20" rx="16" ry="5" transform="rotate(-24 20 20)" />
+    </svg>
+  );
+}
 
 // Small building blocks shared by the workspace pages, so loading, empty, busy and
 // confirmation states look and behave the same everywhere (NOVA UI/UX guide, page 2).
@@ -17,6 +28,7 @@ export function Skeleton({ lines = 4, rows = false, label = 'Loading' }) {
 export function EmptyState({ title, children, action }) {
   return (
     <div className="kit-empty">
+      <PlanetIcon />
       <strong>{title}</strong>
       {children && <p>{children}</p>}
       {action}
@@ -56,7 +68,10 @@ export function ConfirmDialog({ title, children, confirmLabel, busyLabel, busy, 
     return () => window.removeEventListener('keydown', onKey);
   }, [busy, onCancel]);
 
-  return (
+  // Rendered into the app shell (not inside the page), so it always covers the screen, even while
+  // a page transition is running, and keeps the Nebula theme styles.
+  const host = (typeof document !== 'undefined' && (document.querySelector('.app-shell') || document.body)) || null;
+  const dialog = (
     <div className="kit-dialog-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
       <div className="kit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="kit-dialog-title">
         <h2 id="kit-dialog-title">{title}</h2>
@@ -70,6 +85,7 @@ export function ConfirmDialog({ title, children, confirmLabel, busyLabel, busy, 
       </div>
     </div>
   );
+  return host ? createPortal(dialog, host) : dialog;
 }
 
 // Formats a stored date (saved at midnight UTC) without shifting it into the local time zone.
