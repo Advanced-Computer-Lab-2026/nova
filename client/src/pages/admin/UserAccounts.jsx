@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import '../dashboard/dashboard.css';
+
+const initials = name => (name || '?').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
 const API_URL =
   import.meta.env.VITE_API_URL || '/api';
@@ -76,14 +79,14 @@ export default function UserAccounts({ session, onAccountChange }) {
   );
 
   return (
-    <section className="card">
+    <section className="card nb-glass accounts-page">
       <h2>User accounts</h2>
       <p className="note">
         Deactivation prevents access while preserving academic,
         scheduling and audit history.
       </p>
 
-      <label className="label">
+      <label className="label accounts-search">
         Search accounts
         <input
           type="search"
@@ -93,37 +96,40 @@ export default function UserAccounts({ session, onAccountChange }) {
         />
       </label>
 
-      {message && <p className="response success" role="status">{message}</p>}
-      {error && <p className="response error" role="alert">{error}</p>}
-      {loading && <p role="status">Loading accounts…</p>}
+      {message && <p className="response success notice" role="status">{message}</p>}
+      {error && <p className="response error notice" role="alert">{error}</p>}
+      {loading && <div className="profile-skeleton" role="status" aria-label="Loading accounts"><span /><span /><span /></div>}
 
       {!loading && !error && visibleUsers.length === 0 && (
         <p className="empty-state">No matching accounts.</p>
       )}
 
-      <div className="group-list">
+      <ul className="accounts-list">
         {visibleUsers.map(user => (
-          <article className="group-card" key={user._id}>
-            <h3>{user.fullName}</h3>
-            <p>{user.email}</p>
-            <p>
-              {user.role.replaceAll('_', ' ')} ·
-              {' '}{user.isActive ? 'Active' : 'Inactive'}
-            </p>
+          <li className={`account-row ${user.isActive ? 'is-active' : 'is-inactive'}`} key={user._id}>
+            <span className="account-initials" aria-hidden="true">{initials(user.fullName)}</span>
+            <div className="account-name">
+              <strong>{user.fullName}</strong>
+              <span>{user.email}</span>
+            </div>
+            <span className="nb-pill is-violet">{user.role.replaceAll('_', ' ')}</span>
             <button
               type="button"
-              className={user.isActive ? 'danger-button' : 'primary-button'}
+              role="switch"
+              aria-checked={user.isActive}
+              className="account-switch"
               disabled={busyId !== null}
               onClick={() => changeStatus(user)}
               aria-label={`${user.isActive ? 'Deactivate' : 'Activate'} ${user.fullName}`}
             >
+              <span className="account-switch-track" aria-hidden="true" />
               {busyId === user._id
                 ? 'Updating…'
-                : user.isActive ? 'Deactivate' : 'Activate'}
+                : user.isActive ? 'Active' : 'Inactive'}
             </button>
-          </article>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
