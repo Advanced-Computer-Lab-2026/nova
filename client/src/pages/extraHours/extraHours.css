@@ -1,25 +1,37 @@
 .eh-page { max-width: 1200px; margin: 0 auto; }
 .eh-panel { padding: 24px; display: grid; gap: 16px; }
 .eh-panel h2, .eh-panel h3, .eh-panel p { margin: 0; }
-.eh-fields { display: grid; gap: 14px; border: 1px solid var(--nova-border, #ddd); padding: 18px; border-radius: 8px; }
+.eh-fields { display: grid; gap: 14px; border: 1px solid var(--nova-border); padding: 18px; border-radius: 8px; }
 .eh-fields label, .eh-filters label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-.eh-fields input, .eh-fields select, .eh-fields textarea, .eh-filters input, .eh-filters select { width: 100%; padding: 10px; border: 1px solid var(--nova-border, #ccc); border-radius: 6px; background: var(--nova-white, white); color: var(--nova-ink, #202a35); font: inherit; }
+.eh-fields input, .eh-fields select, .eh-fields textarea, .eh-filters input, .eh-filters select { width: 100%; padding: 10px; border: 1px solid var(--nova-border); border-radius: 6px; background: var(--nova-white, white); color: var(--nova-ink); font: inherit; }
 .eh-fields textarea { min-height: 90px; resize: vertical; }
 .eh-fields select[multiple] { min-height: 150px; }
 .eh-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .eh-filters label { flex: 1 1 180px; }
-.eh-page button { cursor: pointer; min-height: 38px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--nova-border, #ccc); }
+.eh-page button { cursor: pointer; min-height: 38px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--nova-border); }
 .eh-page button:disabled { cursor: default; opacity: .6; }
-.eh-page button:focus-visible, .eh-page input:focus-visible, .eh-page select:focus-visible, .eh-page textarea:focus-visible { outline: 2px solid var(--nova-cobalt, #3455da); outline-offset: 2px; }
+.eh-page button:focus-visible, .eh-page input:focus-visible, .eh-page select:focus-visible, .eh-page textarea:focus-visible { outline: 2px solid var(--nova-cobalt); outline-offset: 2px; }
 .eh-quote { display: grid; gap: 16px; padding-top: 16px; }
 .eh-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0; }
-.eh-facts dt { color: var(--nova-muted, #5b6570); font-size: 12px; }
+.eh-facts dt { color: var(--nova-muted); font-size: 12px; }
 .eh-facts dd { margin: 4px 0 0; overflow-wrap: anywhere; }
-.eh-error { color: #9c2f22; padding: 12px; background: #fff0ec; border: 1px solid #e7bcb3; border-radius: 6px; }
-.eh-required { color: #9c2f22; }
+.eh-error { color: var(--nb-starlight); padding: 12px 14px; background: var(--nb-danger-bg); border: 1px solid color-mix(in srgb, var(--nb-danger) 40%, transparent); border-left: 3px solid var(--nb-danger); border-radius: var(--nb-radius-md); }
+.eh-required { color: var(--nb-danger); }
 .eh-caption { text-align: left; padding: 8px 0; font-weight: 600; }
 .eh-history { display: grid; gap: 14px; padding-left: 24px; }
 .exit-dialog:has(.eh-request-dialog) { width: min(100% - 32px, 960px); overscroll-behavior: contain; }
 .eh-request-dialog .eh-panel { padding: 0; border: 0; box-shadow: none; background: transparent; }
 body:has(.exit-dialog[open] .eh-request-dialog) { overflow: hidden; }
 @media (max-width: 600px) { .eh-panel { padding: 14px; } .eh-facts { grid-template-columns: 1fr; } }
+
+/* ---------- Nova layer (Farah's part, Area I) ---------- */
+.nova-theme .eh-fields { border-color: var(--nb-line); border-radius: var(--nb-radius-lg); background: color-mix(in srgb, var(--nb-void) 30%, transparent); }
+.nova-theme .eh-fields label, .nova-theme .eh-filters label { color: var(--nb-haze); }
+.nova-theme .eh-page button { border-color: var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-starlight) 6%, transparent); font-weight: 650; }
+.nova-theme .eh-page button.primary-button { border: 0; color: var(--nb-void); background: var(--nb-aurora-button); }
+.nova-theme .eh-facts dt { color: var(--nb-haze); }
+.nova-theme .eh-facts dd { color: var(--nb-starlight); font-weight: 650; }
+.nova-theme .eh-caption { color: var(--nb-starlight); font-family: var(--nb-font-display); }
+.eh-history { position: relative; border-left: 2px solid color-mix(in srgb, var(--nb-aurora) 45%, transparent); }
+.eh-history > * { position: relative; }
+.eh-history > *::before { content: ''; position: absolute; left: -30px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--nb-aurora); box-shadow: 0 0 10px var(--nb-aurora); }
