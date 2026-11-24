@@ -33,6 +33,7 @@ import MyPayments, { RETURN_PARAM as PAYMENT_RETURN_PARAM } from './pages/extraH
 import FinanceRecords from './pages/extraHoursFinance/FinanceRecords.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
+import SignInScreen, { liftOff } from './pages/auth/SignInScreen.jsx';
 
 const NAV_ICONS = {
   dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -69,7 +70,8 @@ const post = (path, body, token) => request(path, token, { method: 'POST', body 
 const sectionFromAddress = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'dashboard';
 const userKey = (user) => user?.id ?? user?._id ?? user?.email ?? null;
 
-function App() {
+// onBeforeLogout: the logout animation (liftOff from SignInScreen.jsx), awaited before signing out.
+function App({ onBeforeLogout = liftOff }) {
   const [accountStatusVersion, setAccountStatusVersion] = useState(0);
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('novaSession')) || null; }
@@ -313,6 +315,8 @@ function App() {
   }
 
   async function handleLogout() {
+    // The logout "lift-off" animation (Farah, Section 6); an empty async function until then.
+    await onBeforeLogout?.();
     if (session?.token) {
       try { await post('/auth/logout', {}, session.token); } catch { /* Clear local session if the server is unavailable. */ }
     }
@@ -444,52 +448,11 @@ function App() {
             />
           </>
         ) : !session ? (
-          <section className="auth-card" style={{ margin: '0 auto 1.5rem' }}>
-            <div className="brand-mark" aria-hidden="true">N</div>
-            <p className="eyebrow">Nova · University Schedule Management</p>
-            <h1>{view === 'login' ? 'Welcome back' : view === 'request' ? 'Reset your password' : 'Enter your code'}</h1>
-            <p className="subheading">
-              {view === 'login' && 'Sign in with your GUC account to continue.'}
-              {view === 'request' && 'We’ll email a one-time password to your GUC email address.'}
-              {view === 'reset' && <>Enter the six-digit code sent to <strong>{email}</strong>.</>}
-            </p>
-            {message && <div className="notice success" role="status">{message}</div>}
-            {error && <div className="notice error" role="alert">{error}</div>}
-            <form onSubmit={handleSubmit}>
-              {(view === 'login' || view === 'request') && <label className="field">
-                <span>GUC email</span>
-                <input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@guc.edu.eg" required />
-              </label>}
-              {view === 'login' && <label className="field">
-                <span>Password</span>
-                <input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
-              </label>}
-              {view === 'reset' && <>
-                <label className="field">
-                  <span>One-time password</span>
-                  <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" required />
-                </label>
-                <label className="field">
-                  <span>New password</span>
-                  <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} required />
-                  <small>Use at least 8 characters.</small>
-                </label>
-              </>}
-              <button className="primary-button" type="submit" disabled={busy}>
-                {busy ? 'Please wait…' : view === 'login' ? 'Sign in' : view === 'request' ? 'Send one-time password' : 'Reset password'}
-              </button>
-            </form>
-            <div className="secondary-actions">
-              {view === 'login' && <button className="text-button" onClick={() => moveTo('request')}>Forgot password?</button>}
-              {view === 'request' && <button className="text-button" onClick={() => moveTo('login')}>Back to sign in</button>}
-              {view === 'reset' && <>
-                <button className="text-button" onClick={() => { setOtp(''); moveTo('request'); }}>Request a new code</button>
-                <button className="text-button muted-link" onClick={() => moveTo('login')}>Back to sign in</button>
-              </>}
-            </div>
-            <p className="no-signup">Accounts are provided by the university. Sign-up is not available.</p>
-            <footer>Secure access for GUC students and staff</footer>
-          </section>
+          <SignInScreen
+            view={view} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
+            otp={otp} setOtp={setOtp} newPassword={newPassword} setNewPassword={setNewPassword}
+            message={message} error={error} busy={busy} onSubmit={handleSubmit} moveTo={moveTo}
+          />
         ) : null}
 
         {session && activeSection === 'advising' && <>
