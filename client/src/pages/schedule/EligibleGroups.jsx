@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Check, Clock } from 'lucide-react';
 import { apiRequest } from '../../api/apiClient.js';
+import { EmptyState, formatDateTime, Skeleton } from '../pageKit.jsx';
+import '../pageKit.css';
+import './eligibleGroups.css';
 
 function EligibleGroups({ token }) {
   const [groups, setGroups] = useState([]);
@@ -32,47 +36,61 @@ function EligibleGroups({ token }) {
   }, [token]);
 
   return (
-    <section className="eligible-groups card">
-      <div className="section-heading">
+    <section className="eligible-groups card" aria-labelledby="eligible-groups-title">
+      <div className="eg-heading">
         <div>
-          <p className="requirement-label">Requirement 34</p>
-          <h2>Eligible groups</h2>
+          <h2 id="eligible-groups-title">Groups you could swap into</h2>
+          <p className="field-hint">Other groups this term with exactly the same courses as yours.</p>
         </div>
-        <span className="section-badge">Normal student</span>
+        {deadline && (
+          <span className="eg-deadline"><Clock size={14} aria-hidden="true" /> Swap deadline {formatDateTime(deadline)}</span>
+        )}
       </div>
 
-      {deadline && <p className="field-hint">Whole schedule swap deadline: {new Date(deadline).toLocaleString()}</p>}
-      {loading && <p className="empty-state">Loading eligible groups…</p>}
-      {error && <div className="notice error" role="alert">{error}</div>}
+      {loading && <Skeleton lines={3} label="Loading eligible groups" />}
+      {error && <div className="notice error" role="alert">The groups could not be loaded: {error}</div>}
 
       {!loading && !error && (
         groups.length === 0 ? (
-          <p className="empty-state">No other groups in this term have exactly the same courses.</p>
+          <EmptyState title="No group has the same courses as yours">
+            A whole-schedule swap is only possible between groups with identical courses, so there is nothing to swap into this term.
+          </EmptyState>
         ) : (
-          <div className="group-list">
-            {groups.map((group) => (
-              <article className="group-card" key={group.templateId}>
-                <header>
-                  <h3>Group {group.groupNumber}</h3>
-                  <span>{group.major} · Semester {group.semester}</span>
-                </header>
-                {group.courses.map((course, index) => (
-                  <div className="course-header" key={`${group.templateId}-${course.courseCode}-${index}`}>
-                    <strong>{course.courseCode}</strong>
-                    <span>{course.courseName}</span>
-                    <div className="slot-summary">
-                      {course.slots.length
-                        ? course.slots.map((slot) => (
-                            <span key={`${course.courseCode}-${slot.type}-${slot.day}-${slot.startTime}`} className="slot-pill">
-                              {slot.type} · {slot.day} · {slot.startTime}-{slot.endTime} · {slot.remainingCapacity} seats
-                            </span>
-                          ))
-                        : <span>No slots available.</span>}
+          <div className="eg-list">
+            {groups.map((group) => {
+              const seats = Math.min(...group.courses.flatMap((course) => course.slots.map((slot) => slot.remainingCapacity)));
+              return (
+                <article className="eg-card" key={group.templateId}>
+                  <header>
+                    <h3>Group {group.groupNumber}</h3>
+                    <span className="eg-meta">{group.major} · Semester {group.semester}</span>
+                    <span className="eg-pills">
+                      <span className="eg-pill is-match"><Check size={12} strokeWidth={3} aria-hidden="true" /> Same courses</span>
+                      {Number.isFinite(seats) && (
+                        <span className={`eg-pill ${seats <= 3 ? 'is-low' : 'is-ok'}`} title="The fewest seats left in any of this group's sessions">
+                          {seats} seat{seats === 1 ? '' : 's'} left
+                        </span>
+                      )}
+                    </span>
+                  </header>
+                  {group.courses.map((course, index) => (
+                    <div className="eg-course" key={`${group.templateId}-${course.courseCode}-${index}`}>
+                      <strong>{course.courseCode}</strong>
+                      <span>{course.courseName}</span>
+                      <div className="eg-slots">
+                        {course.slots.length
+                          ? course.slots.map((slot) => (
+                              <span key={`${course.courseCode}-${slot.type}-${slot.day}-${slot.startTime}`} className={`eg-slot is-${slot.type}`}>
+                                <b>{slot.type}</b> {slot.day.slice(0, 3)} {slot.startTime}–{slot.endTime}
+                              </span>
+                            ))
+                          : <span className="field-hint">No sessions available.</span>}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </article>
-            ))}
+                  ))}
+                </article>
+              );
+            })}
           </div>
         )
       )}
