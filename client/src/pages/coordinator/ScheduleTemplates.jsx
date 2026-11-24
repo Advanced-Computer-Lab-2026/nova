@@ -18,6 +18,8 @@ import {
   SLOT_TYPES,
   TYPE_LABELS
 } from './scheduleTemplateShared.js';
+import { AlertTriangle, ArrowLeft, Lock, Plus, Users } from 'lucide-react';
+import MiniWeek from './MiniWeek.jsx';
 import './scheduleTemplates.css';
 
 const emptyForm = (termId = '') => ({ termId, major: '', semester: '1', groupNumber: '' });
@@ -226,6 +228,20 @@ function ScheduleTemplates({ session }) {
   );
 
   const problems = useMemo(() => courseProblems(chosenCourses), [chosenCourses]);
+
+  // The picked sessions placed on a small week; a session that overlaps another is marked as a clash.
+  const previewSessions = useMemo(() => {
+    const all = chosenCourses.flatMap(({ offering, slots }) => slots.map((slot) => ({ offering, slot })));
+    return all.map(({ offering, slot }, index) => ({
+      key: `${offering.id}-${slot.id ?? `${slot.type}-${slot.day}-${slot.startTime}`}`,
+      day: slot.day,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      type: slot.type,
+      code: offering.courseCode,
+      clash: all.some((other, otherIndex) => otherIndex !== index && overlaps(slot, other.slot))
+    }));
+  }, [chosenCourses]);
   const reason = disabledReason({ isLocked, form, chosenCourses, problems });
   const canSubmit = !reason;
 
@@ -281,7 +297,7 @@ function ScheduleTemplates({ session }) {
     <section className="auth-card tpl-card" aria-labelledby={`${ids}-heading`}>
       <div className="tpl-heading">
         <h2 id={`${ids}-heading`}>Standard schedule templates</h2>
-        <button type="button" className="primary-button" onClick={() => startCreate()}>New template</button>
+        <button type="button" className="primary-button tpl-icon-button" onClick={() => startCreate()}><Plus size={16} aria-hidden="true" /> New template</button>
       </div>
       <p className="section-hint tpl-hint">
         A template is the standard weekly schedule of one study group in a major and semester. Students assigned to the
@@ -332,11 +348,19 @@ function ScheduleTemplates({ session }) {
             <tbody>
               {templatesLoading ? <TableSkeleton columns={6} /> : templates.map((template) => (
                 <tr key={template.id} className={editing?.id === template.id ? 'is-active' : undefined}>
-                  <td data-label="Group"><strong>{template.groupNumber}</strong>{!filterTerm && <small>{template.term?.label}</small>}</td>
+                  <td data-label="Group">
+                    <span className="tpl-group-cell">
+                      <strong>Group {template.groupNumber}</strong>
+                      {template.isLocked && <span className="tpl-lock-pill" title="Students are assigned, so only the group number can change"><Lock size={11} aria-hidden="true" /> Locked</span>}
+                    </span>
+                    {!filterTerm && <small>{template.term?.label}</small>}
+                  </td>
                   <td data-label="Major">{template.major}</td>
                   <td data-label="Semester">{template.semester}</td>
-                  <td data-label="Courses">{template.courses.map((course) => course.courseCode).join(', ')}</td>
-                  <td data-label="Students">{template.assignedStudentCount}</td>
+                  <td data-label="Courses">
+                    <span className="tpl-chip-list">{template.courses.map((course) => <span key={course.offeringId ?? course.courseCode} className="tpl-chip">{course.courseCode}</span>)}</span>
+                  </td>
+                  <td data-label="Students"><span className="tpl-count"><Users size={14} aria-hidden="true" /> {template.assignedStudentCount}</span></td>
                   <td data-label="Actions" className="tpl-cell-action">
                     <button
                       type="button"
@@ -357,7 +381,7 @@ function ScheduleTemplates({ session }) {
       <form className="tpl-form" onSubmit={handleSubmit} ref={formRef} aria-labelledby={`${ids}-form-title`} noValidate>
         {editing && (
           <button type="button" className="text-button tpl-back" onClick={backToList}>
-            <span aria-hidden="true">←</span> Back to templates
+            <ArrowLeft size={15} aria-hidden="true" /> Back to templates
           </button>
         )}
         <h3 id={`${ids}-form-title`}>
@@ -366,12 +390,16 @@ function ScheduleTemplates({ session }) {
 
         {isLocked && (
           <div className="tpl-lock" role="note">
+            <Lock size={16} aria-hidden="true" />
+            <span>
             {editing.assignedStudentCount} student{editing.assignedStudentCount === 1 ? ' is' : 's are'} assigned to this
             group, so its term, major, semester and courses are locked. Reassign the students to another group first, or
             change only the group number.
+            </span>
           </div>
         )}
 
+        <h4 className="tpl-subheading">Group details</h4>
         <div className="tpl-fields">
           <label className="tpl-field">
             Term
@@ -399,6 +427,7 @@ function ScheduleTemplates({ session }) {
           </label>
         </div>
 
+        <div className="tpl-builder">
         <fieldset className="tpl-courses" disabled={isLocked}>
           <legend>Courses and slots</legend>
           {offeringsLoading ? (
@@ -441,13 +470,18 @@ function ScheduleTemplates({ session }) {
                 )}
                 {courseIssues && (
                   <ul className="tpl-course-issues" id={issuesId}>
-                    {courseIssues.map((issue) => <li key={issue}><span aria-hidden="true">⚠</span> {issue}</li>)}
+                    {courseIssues.map((issue) => <li key={issue}><AlertTriangle size={14} aria-hidden="true" /> {issue}</li>)}
                   </ul>
                 )}
               </div>
             );
           })}
         </fieldset>
+        <aside className="tpl-preview-panel">
+          <h4 className="tpl-subheading">This group's week</h4>
+          <MiniWeek sessions={previewSessions} label="Week preview of the picked sessions" emptyText="Pick courses to see the week take shape." />
+        </aside>
+        </div>
 
         {formNotice && (
           <div className={`notice ${formNotice.type} tpl-form-notice`} role={formNotice.type === 'error' ? 'alert' : 'status'}>

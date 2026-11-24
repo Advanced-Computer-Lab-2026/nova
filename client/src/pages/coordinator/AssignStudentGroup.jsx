@@ -6,7 +6,11 @@ import {
   listScheduleTemplates
 } from '../../api/scheduleTemplates.js';
 import { defaultTermId, MAJORS, SEMESTERS, slotTimes, TYPE_LABELS } from './scheduleTemplateShared.js';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import MiniWeek from './MiniWeek.jsx';
 import './scheduleTemplates.css';
+
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 
 const NO_FILTERS = { search: '', major: '', semester: '' };
 
@@ -48,6 +52,9 @@ function ConfirmMove({ move, onCancel, onConfirm, returnFocusTo }) {
           <h3 className="tpl-dialog-title" id={`${ids}-title`}>
             Move {move.student.fullName} from group {move.student.currentGroupNumber} to group {move.group.groupNumber}?
           </h3>
+          <p className="tpl-move-path" aria-hidden="true">
+            <span>Group {move.student.currentGroupNumber}</span><ArrowRight size={16} /><span className="is-target">Group {move.group.groupNumber}</span>
+          </p>
           <p className="tpl-dialog-text" id={`${ids}-text`}>
             {move.student.fullName}&apos;s schedule will be replaced by group {move.group.groupNumber}&apos;s schedule.
           </p>
@@ -275,10 +282,19 @@ function AssignStudentGroup({ session }) {
                 return (
                   <React.Fragment key={student.id}>
                     <tr className={open ? 'is-active' : undefined}>
-                      <td data-label="Student"><strong>{student.fullName}</strong><small>{student.studentId} · {student.email}</small></td>
+                      <td data-label="Student">
+                        <span className="tpl-person">
+                          <span className={`tpl-avatar${hasGroup ? ' is-assigned' : ''}`} aria-hidden="true">{initials(student.fullName)}</span>
+                          <span><strong>{student.fullName}</strong><small>{student.studentId} · {student.email}</small></span>
+                        </span>
+                      </td>
                       <td data-label="Major">{student.major ?? '—'}</td>
                       <td data-label="Semester">{student.currentSemester ?? '—'}</td>
-                      <td data-label="Current group">{student.currentGroupNumber ? `Group ${student.currentGroupNumber}` : 'Not assigned'}</td>
+                      <td data-label="Current group">
+                        {student.currentGroupNumber
+                          ? <span className="tpl-status is-assigned">Group {student.currentGroupNumber}</span>
+                          : <span className="tpl-status is-unassigned">Not assigned</span>}
+                      </td>
                       <td data-label="Actions" className="tpl-cell-action">
                         <button
                           type="button"
@@ -297,7 +313,7 @@ function AssignStudentGroup({ session }) {
                     {rowNotice?.studentId === student.id && !open && (
                       <tr className="tpl-message-row">
                         <td colSpan={5}>
-                          <p className="tpl-row-message" role="status"><span aria-hidden="true">✓</span> {rowNotice.text}</p>
+                          <p className="tpl-row-message" role="status"><CheckCircle2 size={15} aria-hidden="true" /> {rowNotice.text}</p>
                         </td>
                       </tr>
                     )}
@@ -332,6 +348,7 @@ function AssignStudentGroup({ session }) {
                                 </label>
 
                                 {chosen && (
+                                  <div className="tpl-preview-pair">
                                   <ul className="tpl-preview" aria-label={`Schedule of group ${chosen.groupNumber}`}>
                                     {chosen.courses.map((course) => (
                                       <li key={course.offeringId}>
@@ -340,6 +357,14 @@ function AssignStudentGroup({ session }) {
                                       </li>
                                     ))}
                                   </ul>
+                                  <MiniWeek
+                                    label={`Week of group ${chosen.groupNumber}`}
+                                    sessions={chosen.courses.flatMap((course) => course.slots.map((slot, index) => ({
+                                      key: `${course.offeringId}-${slot.type}-${slot.day}-${slot.startTime}-${index}`,
+                                      day: slot.day, startTime: slot.startTime, endTime: slot.endTime, type: slot.type, code: course.courseCode
+                                    })))}
+                                  />
+                                  </div>
                                 )}
 
                                 {panelError && <div className="notice error tpl-form-notice" role="alert">{panelError}</div>}

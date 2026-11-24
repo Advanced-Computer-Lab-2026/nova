@@ -6,6 +6,20 @@ import './draftWorkflow.css';
 
 const SEASONS = { winter: 'Winter', spring: 'Spring', summer: 'Summer' };
 
+// "5 minutes ago", "yesterday"; the exact date and time stays in the tooltip.
+const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+function relativeTime(value) {
+  if (!value) return '';
+  const seconds = (new Date(value).getTime() - Date.now()) / 1000;
+  const steps = [[60, 'second'], [60, 'minute'], [24, 'hour'], [7, 'day'], [4.35, 'week'], [12, 'month'], [Infinity, 'year']];
+  let amount = seconds;
+  for (const [size, unit] of steps) {
+    if (Math.abs(amount) < size) return RELATIVE.format(Math.round(amount), unit);
+    amount /= size;
+  }
+  return formatDateTime(value);
+}
+
 // Req 74: the drafts that can still be edited, so work can be picked up again later.
 export default function SavedDrafts({ token, refreshKey = 0, onContinue }) {
   const [state, setState] = useState({ loading: true, error: '', drafts: [] });
@@ -48,8 +62,8 @@ export default function SavedDrafts({ token, refreshKey = 0, onContinue }) {
                   <td>{draft.courseCount}</td>
                   <td>{draft.assignedSlotCount}</td>
                   <td>{draft.creditHours}</td>
-                  <td>{formatDateTime(draft.lastSavedAt ?? draft.updatedAt)}</td>
-                  <td><button type="button" className="secondary-button" onClick={() => onContinue(draft.student.studentId)}>Continue editing</button></td>
+                  <td><time dateTime={draft.lastSavedAt ?? draft.updatedAt} title={formatDateTime(draft.lastSavedAt ?? draft.updatedAt)}>{relativeTime(draft.lastSavedAt ?? draft.updatedAt)}</time></td>
+                  <td><button type="button" className="secondary-button" aria-label={`Continue editing the draft of ${draft.student.fullName}`} onClick={() => onContinue(draft.student.studentId)}>Continue editing</button></td>
                 </tr>
               ))}
             </tbody>

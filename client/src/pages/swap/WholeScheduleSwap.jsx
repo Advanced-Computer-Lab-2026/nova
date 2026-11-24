@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight, Check } from 'lucide-react';
 import {
   completeSwapRequest,
   createSwapRequest,
@@ -29,31 +31,67 @@ function ErrorNotice({ message, onRetry }) {
   );
 }
 
+// A session's place in the week, used to compare two groups: same course, type, day and start.
+const sessionKey = (courseCode, slot) => `${courseCode}|${slot.type}|${slot.day}|${slot.startTime}`;
+const sessionKeys = (courses) => new Set((courses ?? []).flatMap((course) => course.slots.map((slot) => sessionKey(course.courseCode, slot))));
+
 // One group's courses with their lecture, tutorial and lab sessions (read-only).
 // `courses` can come from a template or from a saved copy of a schedule; both use the same fields.
-function GroupCourses({ courses }) {
+// With `compareTo` (the keys of another group), sessions at the same time glow teal and moved ones violet.
+function GroupCourses({ courses, compareTo }) {
   if (!courses?.length) return <p className="swap-muted">No courses to show.</p>;
   return courses.map((course) => (
     <div className="swap-course" key={course.courseCode}>
       <strong>{course.courseCode} <span className="swap-muted">{course.courseName}</span></strong>
       <div className="swap-slots">
-        {course.slots.map((slot, index) => (
-          <span className="swap-slot" key={`${slot.type}-${slot.day}-${slot.startTime}-${index}`}>
-            {typeLabel(slot.type)} {slot.groupNumber} · {slot.day} {slot.startTime}–{slot.endTime} · {slot.room}
-            {slot.remainingCapacity !== undefined && ` · ${slot.remainingCapacity} seats`}
-          </span>
-        ))}
+        {course.slots.map((slot, index) => {
+          const compared = compareTo ? (compareTo.has(sessionKey(course.courseCode, slot)) ? ' is-same' : ' is-diff') : '';
+          return (
+            <span className={`swap-slot is-${slot.type}${compared}`} key={`${slot.type}-${slot.day}-${slot.startTime}-${index}`}>
+              <b>{typeLabel(slot.type)} {slot.groupNumber}</b> {slot.day.slice(0, 3)} {slot.startTime}–{slot.endTime} · {slot.room}
+              {slot.remainingCapacity !== undefined && ` · ${slot.remainingCapacity} seats`}
+            </span>
+          );
+        })}
       </div>
     </div>
   ));
 }
 
-function GroupBox({ title, group, yours }) {
+function GroupBox({ title, group, yours, compareTo }) {
   return (
     <section className={`swap-group ${yours ? 'is-yours' : ''}`}>
       <h4>{title}{group?.groupNumber ? ` · Group ${group.groupNumber}` : ''}</h4>
-      <GroupCourses courses={group?.courses} />
+      <GroupCourses courses={group?.courses} compareTo={compareTo} />
     </section>
+  );
+}
+
+function CompareLegend() {
+  return (
+    <p className="swap-legend">
+      <span className="is-same">Same time as now</span><span className="is-diff">Different time</span>
+    </p>
+  );
+}
+
+// Submitted, then open, then how it ended: a request's path as three dots on a line.
+function RequestProgress({ status }) {
+  const end = { completed: 'Completed', withdrawn: 'Withdrawn', expired: 'Expired' }[status] ?? 'Completed';
+  const steps = [
+    { label: 'Submitted', state: 'done' },
+    { label: 'Open', state: status === 'open' ? 'current' : 'done' },
+    { label: end, state: status === 'open' ? 'todo' : status === 'completed' ? 'done' : 'stopped' }
+  ];
+  return (
+    <ol className="swap-progress" aria-label={`Request progress: ${status}`}>
+      {steps.map((step) => (
+        <li key={step.label} className={`is-${step.state}`}>
+          <span className="swap-progress-dot" aria-hidden="true">{step.state === 'done' && <Check size={11} strokeWidth={3} />}</span>
+          {step.label}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -108,13 +146,15 @@ function RequestTab({ token, onSubmitted }) {
   if (state.loading) return <Skeleton lines={5} label="Loading your schedule and eligible groups" />;
   if (state.error) return <ErrorNotice message={state.error} onRetry={load} />;
 
+  const currentCourses = (schedule?.courses ?? []).map((course) => ({ courseCode: course.code, courseName: course.name, slots: course.slots }));
+  const currentKeys = sessionKeys(currentCourses);
   const swapOpen = eligible?.swapOpen !== false;
   const groups = eligible?.groups ?? [];
   const blocked = !swapOpen ? 'The whole-schedule swap deadline has passed.'
     : hasOpen ? 'You already have an open swap request. Withdraw it in “My requests” before submitting a new one.' : '';
 
   return (
-    <div className="swap-list">
+    <div className="swap-compare">
       <section className="kit-card">
         <div className="kit-card-heading">
           <div><h2>Your current schedule</h2></div>
@@ -122,9 +162,11 @@ function RequestTab({ token, onSubmitted }) {
         </div>
         <p className="swap-note">This is taken from your processed schedule and cannot be edited here.</p>
         <div className="swap-group" style={{ marginTop: 12 }}>
-          <GroupCourses courses={(schedule?.courses ?? []).map((course) => ({ courseCode: course.code, courseName: course.name, slots: course.slots }))} />
+          <GroupCourses courses={currentCourses} />
         </div>
       </section>
+
+      <span className="swap-arrow" aria-hidden="true"><ArrowRight size={22} /></span>
 
       <section className="kit-card">
         <div className="kit-card-heading">
@@ -135,13 +177,16 @@ function RequestTab({ token, onSubmitted }) {
         {result.error && <ErrorNotice message={result.error} />}
         {blocked && <div className="notice" role="status">{blocked}</div>}
         {groups.length === 0 ? (
-          <EmptyState title="No eligible groups">No other group in this term has exactly the same courses as your schedule.</EmptyState>
+          <EmptyState title="No eligible groups">
+            A swap needs another group with exactly the same courses as yours, and there is none this term. You can still see who wants your group under “Open requests”.
+          </EmptyState>
         ) : (
           <div className="swap-list">
+            <CompareLegend />
             {groups.map((group) => (
               <label key={group.templateId} className={`swap-choice ${selected.includes(group.templateId) ? 'is-selected' : ''}`}>
                 <input type="checkbox" checked={selected.includes(group.templateId)} disabled={Boolean(blocked) || busy} onChange={() => toggle(group.templateId)} />
-                <GroupBox title={`${group.major} · Semester ${group.semester}`} group={group} />
+                <GroupBox title={`${group.major} · Semester ${group.semester}`} group={group} compareTo={currentKeys} />
               </label>
             ))}
           </div>
@@ -225,8 +270,9 @@ function OpenTab({ token }) {
               Complete swap
             </BusyButton>
           </header>
-          <div className="swap-columns">
+          <div className="swap-columns has-arrow">
             <GroupBox title="You would move to" group={request.requesterGroup} />
+            <span className="swap-arrow is-inline" aria-hidden="true"><ArrowRight size={20} style={{ transform: 'scaleX(-1)' }} /></span>
             {request.desiredGroups.map((group) => (
               <GroupBox key={group.templateId} title={String(group.groupNumber) === String(data.yourGroupNumber) ? 'Your current group' : 'Also accepted'} group={group} yours={String(group.groupNumber) === String(data.yourGroupNumber)} />
             ))}
@@ -300,6 +346,7 @@ function MineTab({ token, refreshKey }) {
             </div>
             <Pill tone={STATUS_TONE[request.status]}>{request.statusLabel}</Pill>
           </header>
+          {request.role === 'submitted' && <RequestProgress status={request.status} />}
           <div className="swap-columns">
             <GroupBox title={request.role === 'submitted' ? 'Your group when requested' : 'Your previous group'} group={request.fromGroup} />
             {request.toGroup && <GroupBox title={request.role === 'completed' || request.status === 'completed' ? 'Your new group' : 'Group'} group={request.toGroup} yours />}
@@ -335,14 +382,16 @@ function WholeScheduleSwap({ session }) {
     <div className="kit-page">
       <header className="kit-header">
         <div>
-          <p className="eyebrow">Normal student</p>
           <h1>Schedule swaps</h1>
           <p className="kit-hint">Swap your whole standard schedule with another student who has exactly the same courses, before the swap deadline.</p>
         </div>
       </header>
       <div className="swap-tabs" role="tablist" aria-label="Schedule swap sections">
         {TABS.map((item) => (
-          <button key={item.id} type="button" role="tab" id={`swap-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="swap-panel" onClick={() => setTab(item.id)}>{item.label}</button>
+          <button key={item.id} type="button" role="tab" id={`swap-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="swap-panel" onClick={() => setTab(item.id)}>
+            {tab === item.id && <motion.span layoutId="swap-tab-pill" className="swap-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <span className="swap-tab-label">{item.label}</span>
+          </button>
         ))}
       </div>
       <div id="swap-panel" role="tabpanel" aria-labelledby={`swap-tab-${tab}`}>
