@@ -11,6 +11,8 @@ import EligibleCoursesPanel from './EligibleCoursesPanel.jsx';
 import ScheduleSlotAssignment from './ScheduleSlotAssignment.jsx';
 import ScheduleSlotChange from './ScheduleSlotChange.jsx';
 import DraftWorkflowPanel from './DraftWorkflowPanel.jsx';
+import ReopenSchedulePanel from './ReopenSchedulePanel.jsx';
+import AddEligibleCoursePanel from './AddEligibleCoursePanel.jsx';
 import SavedDrafts from './SavedDrafts.jsx';
 import './schedule.css';
 
@@ -303,6 +305,12 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           ? (course, slot) => { setSlotChange({ course, slot }); setActionError(''); setActionMessage(''); }
           : undefined}
       />}
+      {schedule?.status === 'draft' && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <AddEligibleCoursePanel
+          token={token}
+          schedule={schedule}
+          onAdded={(updatedSchedule) => { setSchedule(updatedSchedule); onScheduleMutation(); }}
+        />}
       {schedule?.student.role === 'advising_student' && ['advisor', 'coordinator'].includes(role) && (
         <section className="schedule-advising-workspace">
           <header><h2>Plan this student’s draft</h2><p className="section-hint">Review preferences, select mandatory courses and request exceptions here. Use the schedule controls below to save, validate and assign slots.</p></header>
@@ -323,6 +331,12 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           schedule={schedule}
           onSaved={() => setDraftsRevision((revision) => revision + 1)}
           onReady={(message) => { setDraftsRevision((revision) => revision + 1); lookUp(schedule.student.studentId, message); }}
+        />}
+      {schedule?.status === 'processed' && schedule.student.role === 'advising_student'
+        && ['advisor', 'coordinator'].includes(role) && <ReopenSchedulePanel
+          token={token}
+          schedule={schedule}
+          onReopened={(message) => { setDraftsRevision((revision) => revision + 1); lookUp(schedule.student.studentId, message); }}
         />}
       {['draft', 'ready_for_student_review'].includes(schedule?.status) && schedule.student.role === 'advising_student'
         && ['advisor', 'coordinator'].includes(role) && <ScheduleSlotAssignment

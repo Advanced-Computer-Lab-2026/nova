@@ -45,8 +45,8 @@ describe('Req 126 export schedule activity history', () => {
   it('writes each entry in Cairo time, with quotes and commas kept safe', async () => {
     const { res } = await callExport({});
     const lines = res.body.replace('﻿', '').trim().split('\r\n');
-    assert.equal(lines[1], '"61-2001","Schedule reopened","2","Mona ""M"" Adel","mona.adel@guc.edu.eg","coordinator","10/11/2026, 23:30","Clash, fixed"');
-    assert.equal(lines[2], '"64-12345","Schedule processed","1","Hany Mostafa","coordinator.nova@guc.edu.eg","coordinator","01/10/2026, 13:00",""');
+    assert.equal(lines[1], '"61-2001","Schedule reopened","2","Mona ""M"" Adel","mona.adel@guc.edu.eg","coordinator","10 Nov 2026, 23:30","Clash, fixed"');
+    assert.equal(lines[2], '"64-12345","Schedule processed","1","Hany Mostafa","coordinator.nova@guc.edu.eg","coordinator","1 Oct 2026, 13:00",""');
   });
 
   it('exports only what matches the current filters and search', async () => {

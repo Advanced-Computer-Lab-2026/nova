@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import GraduationPlan, { GRADUATION_PLAN_STATUSES } from '../models/GraduationPlan.js';
 import Role from '../data/enums/role.enum.js';
 import User from '../models/User.js';
+import { notifyCoordinatorEvent } from '../services/notificationService.js';
 import {
   GraduationPlanError,
   checkPlan,
@@ -237,6 +238,15 @@ export async function submitGraduationPlan(req, res, next) {
     plan.exitExamCourse = result.usesExitExam ? context.exitExamCourse.courseId : undefined;
     plan.creditHourLimit = context.creditHourLimit.hours ?? undefined;
     await plan.save();
+    try {
+      await notifyCoordinatorEvent({
+        studentId: plan.student,
+        event: 'graduation_plan_submitted',
+        relatedEntity: { model: 'GraduationPlan', id: plan._id }
+      });
+    } catch (notificationError) {
+      console.error('Graduation-plan submission notification failed:', notificationError.message);
+    }
     await plan.populate(PLAN_POPULATE);
     return res.status(200).json({ status: 'success', plan: await presentPlan(plan) });
   } catch (error) {
@@ -295,6 +305,18 @@ export async function listSubmittedGraduationPlans(req, res, next) {
       if (from && to && query.submittedAt.$gte >= query.submittedAt.$lt) {
         throw new GraduationPlanError(400, 'The "from" date must be on or before the "to" date.');
       }
+    }
+
+    // Req 112: ?search= matches the student ID, or the Advisor's name or GUC email (case-insensitive).
+    // It combines with the req 111 filters above.
+    const search = queryText(req, 'search').slice(0, 100);
+    if (search) {
+      const pattern = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const [studentIds, advisorIds] = await Promise.all([
+        User.find({ 'student.studentId': pattern }).distinct('_id'),
+        User.find({ role: Role.ADVISOR, $or: [{ fullName: pattern }, { email: pattern }] }).distinct('_id')
+      ]);
+      query.$or = [{ student: { $in: studentIds } }, { advisor: { $in: advisorIds } }];
     }
 
     const plans = await GraduationPlan.find(query).populate(PLAN_POPULATE).sort({ submittedAt: -1 });

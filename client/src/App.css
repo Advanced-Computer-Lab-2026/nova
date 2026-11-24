@@ -195,14 +195,14 @@ footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
 .secondary-button { display: block; margin: 1rem auto 0; padding: .65rem 1rem; border: 1px solid #cddbd5; border-radius: 9px; color: #176448; background: #fff; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
 .secondary-button:hover:not(:disabled) { border-color: #208a75; background: #f4f8f6; }
 .secondary-button:disabled { opacity: .65; cursor: wait; }
-.schedule-activity-list article { padding: 1rem; border: 1px solid #dedbd3; border-radius: 10px; background: #fff; }
+.schedule-activity-list article { padding: 1rem; border: 1px solid var(--nova-border); border-radius: 10px; background: var(--nova-surface); }
 .schedule-activity-list article > div { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.schedule-activity-list span, .schedule-activity-list time { color: #617078; font-size: .9rem; }
+.schedule-activity-list span, .schedule-activity-list time { color: var(--nova-muted); font-size: .9rem; }
 .schedule-activity-list p { margin: .45rem 0 0; }
 .activity-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: start; margin-top: 1rem; }
 .activity-filters ~ .empty-state, .activity-filters ~ .notice { margin-top: 1rem; }
-.schedule-activity-history .activity-count { margin: 1.25rem 0 0; color: #617078; font-size: .9rem; }
-.activity-count strong { color: var(--ink); }
+.schedule-activity-history .activity-count { margin: 1.25rem 0 0; color: var(--nova-muted); font-size: .9rem; }
+.activity-count strong { color: var(--nova-ink); }
 .activity-filters .field input, .activity-filters .field select { box-sizing: border-box; height: 46px; }
 .activity-filters .field { margin: 0; }
 .activity-search-form { margin-top: 1rem; }
@@ -211,8 +211,8 @@ footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
 .activity-search-row input { flex: 1; min-width: 0; box-sizing: border-box; height: 46px; font-weight: 400; }
 .activity-search-row .primary-button, .activity-search-row .secondary-button { min-width: 120px; min-height: 46px; margin: 0; }
 @media (max-width: 480px) { .activity-search-row { flex-wrap: wrap; } .activity-search-row input { flex-basis: 100%; } .activity-search-row button { flex: 1; } }
-.activity-search-form .field-hint, .activity-filters .field-hint { margin: -2px 0 0; color: #617078; font-size: 12.5px; font-weight: 400; line-height: 1.45; }
-.activity-filters .field select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--border); border-radius: 7px; color: var(--ink); background: white; font: inherit; font-weight: 400; }
+.activity-search-form .field-hint, .activity-filters .field-hint { margin: -2px 0 0; color: var(--nova-muted); font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+.activity-filters .field select { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--nova-border); border-radius: 7px; color: var(--nova-ink); background: var(--nova-surface); font: inherit; font-weight: 400; }
 .activity-filters .field input { font-weight: 400; }
 .activity-filter-actions { grid-column: 1 / -1; display: flex; gap: 9px; justify-content: flex-start; }
 .activity-filter-actions .primary-button, .activity-filter-actions .secondary-button { min-width: 140px; min-height: 46px; margin: 0; }
@@ -222,3 +222,7 @@ footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
 
 .calendar-settings { max-width: 760px; margin: 0 auto 1.25rem; }
 .calendar-connected { display: inline-flex; align-items: center; gap: .5rem; margin: .5rem 0 1rem; color: #385848; font-weight: 600; }
+.schedule-activity-list { transition: opacity .15s; }
+.schedule-activity-list.is-loading { opacity: .55; }
+.activity-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.activity-error .secondary-button { margin: 0; }

@@ -26,7 +26,7 @@ describe('Req 79 validation issues', () => {
   it('finds no issues in a complete, valid schedule', () => {
     const result = findDraftValidationIssues({ ...base, courses: [validCourse('CSEN 701', [slot('lecture', 'Sunday', '08:30', '10:00'), slot('lab', 'Monday', '08:30', '10:00')])] });
     assert.deepEqual(result.issues, []);
-    assert.deepEqual(result.creditHours, { selected: 3, allowed: 12, approvedExtra: 0, limit: 12 });
+  assert.deepEqual(result.creditHours, { selected: 3, allowed: 12, approvedExtra: 0, limit: 12, remaining: 9 });
   });
 
   it('reports an empty schedule', () => {

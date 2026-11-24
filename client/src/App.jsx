@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest as authenticatedRequest } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
@@ -28,6 +28,9 @@ import MySlotChangeRequests from './pages/slotChange/MySlotChangeRequests.jsx';
 import WholeScheduleSwap from './pages/swap/WholeScheduleSwap.jsx';
 import StaffSlotChangeRequests from './pages/slotChange/StaffSlotChangeRequests.jsx';
 import ExitExamRequests from './pages/exitExams/ExitExamRequests.jsx';
+import ExtraHours from './pages/extraHours/ExtraHours.jsx';
+import MyPayments, { RETURN_PARAM as PAYMENT_RETURN_PARAM } from './pages/extraHoursFinance/MyPayments.jsx';
+import FinanceRecords from './pages/extraHoursFinance/FinanceRecords.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
 
@@ -45,6 +48,7 @@ const NAV_ICONS = {
   offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
   'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
   swaps: <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
+  'extra-hours': <><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></>,
   graduation: <><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></>
 };
 
@@ -60,6 +64,11 @@ async function request(path, token, options = {}) {
 
 const post = (path, body, token) => request(path, token, { method: 'POST', body });
 
+// The open page is kept in the address (for example localhost:5173/#schedule-history), so refreshing
+// stays on the same page and the browser's back and forward buttons move between pages.
+const sectionFromAddress = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '')) || 'dashboard';
+const userKey = (user) => user?.id ?? user?._id ?? user?.email ?? null;
+
 function App() {
   const [accountStatusVersion, setAccountStatusVersion] = useState(0);
   const [session, setSession] = useState(() => {
@@ -67,7 +76,9 @@ function App() {
     catch { return null; }
   });
   const [view, setView] = useState('login');
-  const [activeSection, setActiveSection] = useState('dashboard');
+  const [activeSection, setActiveSection] = useState(sectionFromAddress);
+  // Whose pages are open: a different user signing in starts on the dashboard, a refresh does not.
+  const sectionUser = useRef(userKey(session?.user));
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [email, setEmail] = useState('');
@@ -118,6 +129,9 @@ function App() {
     if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation Plans' });
+    if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra Hours' });
+    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My Payments' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-Hours Finance' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User Accounts' },
       { id: 'terms', label: 'Academic Terms' },
@@ -181,9 +195,40 @@ function App() {
     return () => window.removeEventListener('nova:unauthorized', handleUnauthorized);
   }, []);
 
+  // A page this user cannot open (an old link, or a page of another role) falls back to the dashboard.
+  useEffect(() => {
+    if (session?.user && !navigation.some((item) => item.id === activeSection)) setActiveSection('dashboard');
+  }, [session, navigation, activeSection]);
+
+  // Keep the address in step with the open page; signed out, the address has no page in it.
+  useEffect(() => {
+    const base = `${window.location.pathname}${window.location.search}`;
+    if (!session?.user) {
+      sectionUser.current = null;
+      if (window.location.hash) window.history.replaceState(null, '', base);
+      return;
+    }
+    const target = activeSection === 'dashboard' ? '' : `#${activeSection}`;
+    if (window.location.hash !== target) window.history.pushState(null, '', `${base}${target}`);
+  }, [session, activeSection]);
+
+  useEffect(() => {
+    const followAddress = () => setActiveSection(sectionFromAddress());
+    window.addEventListener('popstate', followAddress);
+    return () => window.removeEventListener('popstate', followAddress);
+  }, []);
+
   useEffect(() => {
     if (!session?.user) return;
-    setActiveSection('dashboard');
+    // Returning from the payment gateway (Reqs 91 and 93) opens My Payments with the result.
+    // Otherwise a different user signing in starts on the dashboard, while a refresh stays on the open page.
+    if (session.user.role === 'advising_student' && new URLSearchParams(window.location.search).has(PAYMENT_RETURN_PARAM)) {
+      sectionUser.current = userKey(session.user);
+      setActiveSection('payments');
+    } else if (sectionUser.current !== userKey(session.user)) {
+      sectionUser.current = userKey(session.user);
+      setActiveSection('dashboard');
+    }
     setProfile(session.user);
     setNotifications([]);
     setProfileLoading(true);
@@ -466,6 +511,13 @@ function App() {
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
         {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
+
+        {['advisor', 'coordinator', 'advising_student'].includes(session?.user?.role) && activeSection === 'extra-hours' && <ExtraHours session={session} />}
+        {sessionRole === 'advising_student' && activeSection === 'payments' && <MyPayments session={session} onNavigate={setActiveSection} />}
+        {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'extra-hours-finance' && <FinanceRecords session={session} />}
+
+        {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
+
 
         {session?.user?.role === 'advising_student' && (
           <StudentWallet token={session.token} />

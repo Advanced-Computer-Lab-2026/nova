@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { emailMatchesRole } from '../../src/controllers/authController.js';
 import Role from '../../src/data/enums/role.enum.js';
 import { buildMandatoryCourseCandidates } from '../../src/services/mandatoryCourseCandidates.js';
-import { studentEventCopy } from '../../src/services/notificationService.js';
+import { coordinatorEventCopy, studentEventCopy } from '../../src/services/notificationService.js';
 import { buildCalendarEvent } from '../../src/controllers/calendarController.js';
 
 describe('Member 1 requirement logic', () => {
@@ -30,12 +30,22 @@ describe('Member 1 requirement logic', () => {
   });
 
   it('defines student-facing copy for schedule and slot-change events', () => {
-    assert.ok(studentEventCopy.normal_student.schedule_processed);
-    assert.ok(studentEventCopy.normal_student.schedule_reopened);
-    assert.ok(studentEventCopy.advising_student.schedule_review);
-    assert.ok(studentEventCopy.advising_student.slot_change_decision);
-    assert.ok(studentEventCopy.advising_student.extra_hours_decision);
-    assert.ok(studentEventCopy.advising_student.graduation_plan_decision);
+    for (const event of ['group_swap_open', 'group_swap_completed', 'schedule_processed', 'schedule_reopened']) {
+      assert.ok(studentEventCopy.normal_student[event], `normal-student event ${event}`);
+    }
+    for (const event of ['schedule_review', 'slot_change_decision', 'schedule_processed', 'schedule_reopened', 'extra_hours_decision',
+      'payment', 'deferred_charge', 'refund', 'graduation_plan_decision', 'exit_exam_decision']) {
+      assert.ok(studentEventCopy.advising_student[event], `advising-student event ${event}`);
+    }
+  });
+
+  it('defines coordinator notifications for submitted graduation plans and pending requests', () => {
+    assert.ok(coordinatorEventCopy.graduation_plan_submitted);
+    assert.ok(coordinatorEventCopy.exit_exam_pending);
+    assert.ok(coordinatorEventCopy.mandatory_course_removal_pending);
+    assert.ok(coordinatorEventCopy.extra_hours_pending);
+    assert.ok(coordinatorEventCopy.financial_reversal_pending);
+    assert.match(coordinatorEventCopy.financial_reversal_pending[1], /processed and needs your review/i);
   });
 
   it('creates a weekly calendar event within the term using the university timezone', () => {

@@ -2,13 +2,16 @@ import mongoose from 'mongoose';
 import AcademicTerm from '../models/AcademicTerm.js';
 import CourseOffering from '../models/CourseOffering.js';
 import Role from '../data/enums/role.enum.js';
+import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
 import { advisingStudentQuery } from './advisingStudentLookup.js';
 import { buildAcademicHistory, findAcademicRecords, findStudentProfile } from './academicHistoryService.js';
 export class EligibleCourseError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const majorKey = (major = '') => { const n = String(major).trim().toUpperCase(); return n === 'CS' || n === 'MET' ? 'CSEN' : n; };
-export function filterEligibleOfferings({ offerings, term, student, history }) {
+export function filterEligibleOfferings({ offerings, term, student, history, approvedRemovalCourseIds = new Set() }) {
   const completed = new Set((history.completed ?? []).map((c) => String(c.courseId)));
-  const mandatory = new Set((history.remaining ?? []).filter((c) => ['failed', 'unattended'].includes(c.status)).map((c) => String(c.courseId)));
+  const mandatory = new Set((history.remaining ?? [])
+    .filter((c) => ['failed', 'unattended'].includes(c.status) && !approvedRemovalCourseIds.has(String(c.courseId)))
+    .map((c) => String(c.courseId)));
   return offerings.filter((o) => o.isPublished && String(o.term?._id ?? o.term) === String(term._id)).filter((o) => {
     const c = o.course;
     if (!c || completed.has(String(c._id)) || mandatory.has(String(c._id))) return false;
@@ -45,10 +48,13 @@ export async function findEligibleCourses({ studentIdentifier, termId }) {
   if (!query) throw new EligibleCourseError(400, 'Use the advising student account ID or student ID (for example 61-1001).');
   const student = await findStudentProfile(query);
   if (!student || student.role !== Role.ADVISING_STUDENT) throw new EligibleCourseError(404, 'Advising student not found.');
-  const records = await findAcademicRecords(student._id);
+  const [records, approvedRemovalIds] = await Promise.all([
+    findAcademicRecords(student._id),
+    MandatoryCourseRemoval.distinct('course', { student: student._id, status: 'approved' })
+  ]);
   const history = buildAcademicHistory(student, records);
   const offerings = await CourseOffering.find({ term: term._id, isPublished: true }).populate({ path: 'course', select: 'code name creditHours courseType offeringSeasons prerequisites recommendedSemester', populate: { path: 'prerequisites', select: 'code name' } }).lean();
-  return { student: { id: String(student._id), studentId: student.student.studentId, fullName: student.fullName }, term: { id: String(term._id), season: term.season, academicYear: term.academicYear }, courses: filterEligibleOfferings({ offerings, term, student, history }) };
+  return { student: { id: String(student._id), studentId: student.student.studentId, fullName: student.fullName }, term: { id: String(term._id), season: term.season, academicYear: term.academicYear }, courses: filterEligibleOfferings({ offerings, term, student, history, approvedRemovalCourseIds: new Set(approvedRemovalIds.map(String)) }) };
 }
 
 // Req 75: slot details are exposed only for offerings returned by Req 70 for

@@ -3,6 +3,8 @@ import Role from '../data/enums/role.enum.js';
 import ScheduleActivity from '../models/ScheduleActivity.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
+import { formatCsvDate, toCsv } from '../utils/csv.js';
+import { findProcessingBlockers, validateSchedule } from './advisingDraftWorkflowController.js';
 
 async function getAdvisingScheduleForStaff(req, res) {
   if (![Role.ADVISOR, Role.COORDINATOR].includes(req.user.role)) {
@@ -22,25 +24,45 @@ async function getAdvisingScheduleForStaff(req, res) {
     return null;
   }
   if (req.user.role === Role.ADVISOR && String(schedule.student.student?.assignedAdvisor) !== String(req.user._id)) {
-    res.status(403).json({ message: 'Advisors may process only schedules for their assigned students.' });
+    res.status(403).json({ message: 'Advisors may process or reopen only schedules for their assigned students.' });
     return null;
   }
   return schedule;
 }
 
+// Req 81: process a valid advising schedule. Processing finalizes it; it is blocked until the
+// schedule was reviewed, has no validation issues, and no slot-change request or approval is pending.
 export async function processAdvisingSchedule(req, res, next) {
   try {
     const schedule = await getAdvisingScheduleForStaff(req, res);
     if (!schedule) return;
     if (schedule.status === 'processed') return res.status(409).json({ message: 'This schedule is already processed.' });
-    schedule.status = 'processed';
-    schedule.processedAt = new Date();
-    schedule.reopeningReason = undefined;
-    await schedule.save();
-    return res.json({ message: 'Advising schedule processed.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+    const student = await User.findById(schedule.student._id).select('fullName email role student').lean();
+    const { issues } = await validateSchedule(schedule, student);
+    const blockers = await findProcessingBlockers(schedule, student, issues);
+    if (blockers.length > 0) {
+      return res.status(409).json({
+        message: blockers.length === 1 ? `This schedule cannot be processed yet. ${blockers[0].message}` : `This schedule cannot be processed yet. ${blockers.length} things still need attention.`,
+        blockers
+      });
+    }
+    // One conditional write: if anyone edited the schedule or changed its status since it was checked,
+    // nothing changes and the staff member is asked to check again.
+    const processed = await StudentSchedule.findOneAndUpdate(
+      { _id: schedule._id, status: 'ready_for_student_review', updatedAt: schedule.updatedAt },
+      { $set: { status: 'processed', processedAt: new Date() }, $unset: { reopeningReason: 1 } }
+    );
+    if (!processed) return res.status(409).json({ message: 'The schedule changed while it was being checked. Check it again before processing it.' });
+    return res.json({
+      message: `${student.fullName}'s schedule is processed. They can now view and download the final schedule.`,
+      scheduleId: String(processed._id),
+      scheduleVersion: processed.scheduleVersion
+    });
   } catch (error) { return next(error); }
 }
 
+// Req 82: reopen a processed advising schedule with a required reason. It goes back to Draft, so the
+// student cannot see it until it is completed, validated and marked Ready for Student Review again.
 export async function reopenAdvisingSchedule(req, res, next) {
   try {
     const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
@@ -49,11 +71,18 @@ export async function reopenAdvisingSchedule(req, res, next) {
     const schedule = await getAdvisingScheduleForStaff(req, res);
     if (!schedule) return;
     if (schedule.status !== 'processed') return res.status(409).json({ message: 'Only a processed schedule can be reopened.' });
-    schedule.status = 'draft';
-    schedule.processedAt = undefined;
-    schedule.reopeningReason = reason;
-    await schedule.save();
-    return res.json({ message: 'Advising schedule reopened.', scheduleId: String(schedule._id), scheduleVersion: schedule.scheduleVersion });
+    // Conditional write: if two staff members reopen at the same time, only the first one succeeds,
+    // so the history records one reopening.
+    const reopened = await StudentSchedule.findOneAndUpdate(
+      { _id: schedule._id, status: 'processed' },
+      { $set: { status: 'draft', reopeningReason: reason }, $unset: { processedAt: 1 } }
+    );
+    if (!reopened) return res.status(409).json({ message: 'This schedule was already reopened. Look it up again to see its current status.' });
+    return res.json({
+      message: `${schedule.student.fullName}'s schedule is reopened and back to Draft. They cannot see it until you mark it Ready for Student Review again.`,
+      scheduleId: String(reopened._id),
+      scheduleVersion: reopened.scheduleVersion
+    });
   } catch (error) { return next(error); }
 }
 
@@ -97,21 +126,6 @@ async function buildActivityFilter(req) {
 
 const EXPORT_COLUMNS = ['Student ID', 'Action', 'Schedule version', 'Staff full name', 'Staff GUC email', 'Staff role', 'Date and time', 'Reopening reason'];
 
-// One CSV cell: quoted, inner quotes doubled, and a leading = + - @ neutralised so
-// spreadsheet apps do not run it as a formula. Student IDs like 64-12345 start with a digit, so they are unaffected.
-function csvCell(value) {
-  let text = value === undefined || value === null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
-function formatActivityDate(date) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
-  }).format(new Date(date));
-}
-
 export function scheduleActivityToCsv(activities) {
   const rows = activities.map((item) => [
     item.studentId,
@@ -120,11 +134,10 @@ export function scheduleActivityToCsv(activities) {
     item.staffFullName,
     item.staffEmail,
     String(item.staffRole || '').replaceAll('_', ' '),
-    formatActivityDate(item.occurredAt),
+    formatCsvDate(item.occurredAt),
     item.reopeningReason
   ]);
-  // The byte-order mark lets Excel read Arabic names correctly.
-  return `﻿${[EXPORT_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+  return toCsv(EXPORT_COLUMNS, rows);
 }
 
 // Req 126: export the displayed history (every entry matching the current filters and search) as a CSV file.

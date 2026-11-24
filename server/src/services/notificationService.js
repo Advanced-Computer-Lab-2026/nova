@@ -31,6 +31,7 @@ export const studentEventCopy = {
     payment: ['Payment update', 'Your extra-hours payment status has changed.'],
     deferred_charge: ['Deferred charge confirmed', 'Your approved amount was added to your next university installment.'],
     refund: ['Refund issued', 'A refund was credited to your wallet.'],
+    deferred_charge_cancelled: ['Deferred charge cancelled', 'Your extra-hours charge was removed from your next university installment.'],
     graduation_plan_decision: ['Graduation plan updated', 'A decision has been made on your graduation plan.'],
     exit_exam_decision: ['Exit-exam request updated', 'A decision has been made on your exit-exam request.']
   }
@@ -61,12 +62,12 @@ export async function notifyCoordinators({ title, message, type, relatedEntity }
   return Promise.all(coordinators.map(coordinator => createNotification({ recipient: coordinator._id, title, message, type, relatedEntity })));
 }
 
-const coordinatorEventCopy = {
+export const coordinatorEventCopy = {
   graduation_plan_submitted: ['Graduation plan needs review', 'A student submitted a graduation plan for your decision.'],
   exit_exam_pending: ['Exit-exam request needs review', 'An exit-exam request is awaiting your decision.'],
   mandatory_course_removal_pending: ['Mandatory-course removal needs review', 'A request to remove a mandatory course is awaiting your decision.'],
   extra_hours_pending: ['Extra-hours request needs review', 'An extra-hours request is awaiting your decision.'],
-  financial_reversal_pending: ['Financial reversal needs review', 'A financial-reversal request is awaiting your decision.']
+  financial_reversal_pending: ['Financial reversal needs review', 'A financial reversal was processed and needs your review.']
 };
 
 export async function notifyCoordinatorEvent({ studentId, event, relatedEntity, details }) {
