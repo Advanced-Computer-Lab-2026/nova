@@ -223,6 +223,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Topbar: page title on the left; clock, term pill, status star, Ctrl K and Log out on the right. */
+/* The page title takes the free space, so it sits on the left next to the sidebar toggle. */
+.topbar-brand.topbar-page { flex: 1 1 auto; min-width: 0; }
 .topbar-title { display: block; overflow: hidden; color: var(--nb-starlight); font-family: var(--nb-font-display); font-size: var(--nb-text-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-brand strong.nova-wordmark { color: var(--nb-starlight); font-size: 15px; }
 .topbar-clock { color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }

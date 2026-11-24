@@ -199,14 +199,19 @@ function App({ onBeforeLogout = liftOff }) {
 
   // PageTransition finishes with "filter: blur(0px)" on its wrapper. Any filter makes position:fixed
   // elements inside a page (confirm dialogs, backdrops) stick to the page instead of the screen, so
-  // clear it once the switch is over (exit 280ms + enter 280ms).
+  // the moment that final value is written, it is cleared (the animation itself is untouched).
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const layer = pageStageRef.current?.firstElementChild;
-      if (layer) layer.style.filter = '';
-    }, 650);
-    return () => clearTimeout(timer);
-  }, [activeSection, session]);
+    const stage = pageStageRef.current;
+    if (!stage) return undefined;
+    const clearFinishedBlur = () => {
+      const layer = stage.firstElementChild;
+      if (layer && layer.style.filter === 'blur(0px)') layer.style.filter = '';
+    };
+    const observer = new MutationObserver(clearFinishedBlur);
+    observer.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    clearFinishedBlur();
+    return () => observer.disconnect();
+  }, [session]);
 
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
