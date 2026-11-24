@@ -44,7 +44,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .nav-item { position: relative; display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 7px; color: color-mix(in srgb, var(--nb-starlight) 78%, transparent); background: transparent; text-align: left; font-size: 13px; font-weight: 570; }
 .nav-icon { width: 19px; height: 19px; flex: 0 0 19px; }
 .nova-theme .nav-item:hover { color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-starlight) 8%, transparent); }
-.nova-theme .nav-item.is-active { color: var(--nb-starlight); background: var(--nova-terracotta); font-weight: 700; }
+.nova-theme .nav-item.is-active { color: var(--nb-starlight); background: transparent; font-weight: 700; }
 .nova-theme .nav-item:focus-visible { outline-color: var(--nb-line); }
 .sidebar-account { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 18px 8px 4px; border-top: 1px solid color-mix(in srgb, var(--nb-starlight) 16%, transparent); }
 .sidebar-close { display: none; }
@@ -61,7 +61,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .container.has-session > :not(.connection-banner):not(.connection-restored) { max-width: 1440px; }
 .connection-banner, .connection-restored { display: flex; align-items: center; gap: 12px; max-width: none !important; margin: 0 0 22px; padding: 12px 16px; border: 1px solid var(--nb-line); border-radius: 8px; color: var(--nb-warning); background: var(--nb-warning-bg); font-size: 13px; }
 .connection-banner strong { color: inherit; }
-.connection-banner-icon { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 50%; color: var(--nb-starlight); background: var(--nb-warning); font-weight: 800; }
+.connection-banner-icon { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 50%; color: var(--nb-void); background: var(--nb-warning); font-weight: 800; }
 .connection-restored { color: var(--nb-starlight); background: var(--nb-success-bg); border-color: var(--nb-line); }
 
 /* Public entry and password-reset screens. */
@@ -69,7 +69,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme.is-public .topbar { position: static; min-height: 72px; margin-left: 0; padding-inline: clamp(20px, 5vw, 72px); border-bottom: 0; background: transparent; }
 .nova-theme .container.public-content { display: grid; width: 100%; flex: 1; place-items: center; margin: 0; padding: 28px 20px 56px; }
 .nova-theme .container.public-content > .auth-card { width: min(100%, 470px); margin: 0 !important; padding: 38px; border: 1px solid var(--nova-border); border-radius: 12px; background: var(--nova-surface); box-shadow: 0 14px 36px color-mix(in srgb, var(--nb-void) 7%, transparent); }
-.nova-theme .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 22px; border-radius: 8px; color: var(--nb-starlight); background: var(--nova-ink); font-size: 0; }
+.nova-theme .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 22px; border-radius: 8px; color: var(--nb-starlight); background: var(--nb-deep); font-size: 0; }
 .nova-theme .brand-mark::before { content: '//'; color: var(--nova-terracotta); font-size: 21px; font-weight: 850; letter-spacing: -2px; padding-right: 2px; }
 .nova-theme.is-public .primary-button { width: 100%; }
 
@@ -83,11 +83,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme h3 { font-size: 16px; font-weight: 700; }
 .nova-theme .eyebrow, .nova-theme .requirement-label { color: var(--nova-terracotta); font-size: 10px; font-weight: 760; letter-spacing: .13em; text-transform: uppercase; }
 .nova-theme .subheading, .nova-theme .section-hint, .nova-theme .note, .nova-theme .empty-state { color: var(--nova-muted); }
-.nova-theme .primary-button, .nova-theme .action-button.is-primary, .nova-theme .catalogue-button.is-primary { width: auto; min-height: 42px; margin-top: 0; padding: 0 17px; border: 1px solid var(--nova-cobalt); border-radius: 7px; color: var(--nb-starlight); background: var(--nova-cobalt); font-size: 13px; font-weight: 680; box-shadow: none; }
+.nova-theme .primary-button, .nova-theme .action-button.is-primary, .nova-theme .catalogue-button.is-primary { width: auto; min-height: 42px; margin-top: 0; padding: 0 17px; border: 1px solid var(--nova-cobalt); border-radius: 7px; color: var(--nb-void); background: var(--nova-cobalt); font-size: 13px; font-weight: 680; box-shadow: none; }
 .nova-theme .primary-button:hover, .nova-theme .action-button.is-primary:hover, .nova-theme .catalogue-button.is-primary:hover { border-color: var(--nb-glacier); background: var(--nb-glacier); }
 .nova-theme .secondary-button, .nova-theme .action-button, .nova-theme .catalogue-button.is-secondary { min-height: 40px; padding: 0 15px; border: 1px solid var(--nova-border); border-radius: 7px; color: var(--nova-ink); background: var(--nova-surface); font-size: 13px; font-weight: 630; }
 .nova-theme .danger-button, .nova-theme .remove-slot-button { min-height: 40px; padding: 0 14px; border: 1px solid var(--nb-line); border-radius: 7px; color: var(--nb-danger); background: var(--nb-danger-bg); font-size: 13px; font-weight: 680; }
-.nova-theme .danger-button:hover, .nova-theme .remove-slot-button:hover:not(:disabled) { color: var(--nb-starlight); border-color: var(--nova-terracotta); background: var(--nova-terracotta); }
+.nova-theme .danger-button:hover, .nova-theme .remove-slot-button:hover:not(:disabled) { color: var(--nb-void); border-color: var(--nb-danger); background: var(--nb-danger); }
 .nova-theme .text-button { color: var(--nova-cobalt); font-size: 13px; }
 .nova-theme .notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid var(--nova-border); border-left: 3px solid var(--nova-cobalt); border-radius: 6px; color: var(--nova-ink); background: var(--nova-soft); font-size: 13px; }
 .nova-theme .notice.success { border-left-color: var(--nova-sage); color: var(--nb-starlight); background: var(--nova-soft); }
@@ -139,7 +139,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
 .nova-theme .mandatory-tag { color: var(--nb-warning); background: var(--nb-warning-bg); }
 .nova-theme .tab-list button, .nova-theme .academic-tabs button { border-color: var(--nova-border); border-radius: 6px; color: var(--nova-ink); background: var(--nova-surface); }
-.nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: var(--nb-starlight); background: var(--nova-cobalt); }
+.nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: var(--nb-void); background: var(--nova-cobalt); }
 .nova-theme .slot-confirm-dialog { border-color: var(--nova-border); border-radius: 10px; color: var(--nova-ink); background: var(--nova-paper); }
 .nova-theme .schedule-issues { border: 1px solid var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
 
@@ -279,6 +279,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 600px) {
   .command-hint, .topbar-clock { display: none; }
   .topbar-title { font-size: 16px; }
+}
+
+/* Readability (WCAG AA) of shared elements on the dark glass. */
+/* Links: Glacier instead of the browser's default blue / purple. */
+.nova-theme a, .nova-theme a:visited { color: var(--nb-glacier); }
+/* Placeholders: Haze (the theme's Dim is too faint to read on the input background). */
+.app-shell.nova-theme input::placeholder, .app-shell.nova-theme textarea::placeholder { color: var(--nb-haze); }
+
+/* Printing: white paper and black text. The schedule's own print view (schedule.css) prints
+   outside the app shell with its own light colours; the sky, sidebar and topbar never print. */
+@media print {
+  html body { color: black; background: white; }
+  .nebula-sky, .nova-theme .app-navigation, .nova-theme .topbar, .sidebar-scrim { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

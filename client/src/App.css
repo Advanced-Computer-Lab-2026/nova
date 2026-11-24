@@ -97,7 +97,7 @@ footer { margin-top: 22px; color: var(--nb-haze); font-size: 12px; }
 .preference-row select, .preference-row input { height: 38px; padding: 0 10px; border: 1px solid var(--nb-line); border-radius: 8px; color: var(--nb-starlight); background: var(--nova-surface); font: inherit; font-size: 13px; }
 .preference-row > select, .preference-row > input { flex: 1 1 150px; min-width: 0; }
 .preference-row.read-only strong { color: var(--nb-starlight); }
-.priority-badge { display: grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; color: var(--nb-starlight); background: var(--nb-aurora); font-size: 12px; font-weight: 700; }
+.priority-badge { display: grid; place-items: center; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; color: var(--nb-void); background: var(--nb-aurora); font-size: 12px; font-weight: 700; }
 .time-range { display: flex; flex: 1 1 220px; align-items: center; gap: 6px; color: var(--nb-haze); }
 .time-range input { flex: 1; min-width: 0; }
 .row-actions { display: flex; gap: 4px; margin-left: auto; }
@@ -111,7 +111,7 @@ footer { margin-top: 22px; color: var(--nb-haze); font-size: 12px; }
 .app-navigation { display: flex; gap: 6px; margin: 0 0 22px; padding: 7px; overflow-x: auto; border: 1px solid var(--nb-line); border-radius: 12px; background: var(--nova-surface); }
 .app-navigation button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 10px 14px; color: var(--nb-haze); background: transparent; font: 600 13px var(--nb-font-ui); cursor: pointer; }
 .app-navigation button:hover { color: var(--nb-aurora); background: var(--nova-soft); }
-.app-navigation button.is-active { color: var(--nb-starlight); background: var(--nb-aurora); }
+.app-navigation button.is-active { color: var(--nb-void); background: var(--nb-aurora); }
 .user-chip { color: var(--nb-starlight); font-size: 13px; white-space: nowrap; }
 .header-logout { border: 1px solid var(--nb-line-strong); border-radius: 8px; padding: 8px 12px; color: var(--nb-starlight); background: transparent; font: 600 13px var(--nb-font-ui); cursor: pointer; }
 .header-logout:hover { background: color-mix(in srgb, var(--nb-starlight) 10%, transparent); }
