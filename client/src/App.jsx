@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Toaster } from 'sonner';
+import { Command } from 'cmdk';
+import {
+  ArrowLeftRight, BookOpen, Building2, CalendarDays, CalendarRange, CalendarSync, Circle, CirclePlus, FileCheck,
+  GraduationCap, History, House, LayoutGrid, ListX, LogOut, MessageSquareText, Receipt, Repeat, SlidersHorizontal,
+  UserCog, Users, UsersRound, Wallet, X
+} from 'lucide-react';
+import { PageTransition } from './theme/nebulaMotion.jsx';
 import { apiRequest as authenticatedRequest } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
@@ -35,27 +44,80 @@ import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.js
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
 import SignInScreen, { liftOff } from './pages/auth/SignInScreen.jsx';
 
+// Sidebar and command-palette icons: one lucide icon per page, 18px, stroke 1.75 (Nebula guide, Area A).
 const NAV_ICONS = {
-  dashboard: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
-  students: <><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5V20"/></>,
-  schedule: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M8 17h3M15 13h2"/></>,
-  templates: <><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></>,
-  assignments: <><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></>,
-  preferences: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></>,
-  advising: <><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></>,
-  accounts: <><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 7h3M20.5 5.5v3"/></>,
-  terms: <><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3M14 13h3M8 17h3"/></>,
-  catalogue: <><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 4.5v15A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></>,
-  offerings: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M8 9h.01M12 9h.01M16 9h.01"/></>,
-  'slot-changes': <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
-  swaps: <><path d="M4 8h14l-3-3"/><path d="M20 16H6l3 3"/></>,
-  'extra-hours': <><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></>,
-  graduation: <><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 9v6"/></>
+  dashboard: House,
+  students: Users,
+  'schedule-history': History,
+  schedule: CalendarDays,
+  swaps: Repeat,
+  calendar: CalendarSync,
+  templates: LayoutGrid,
+  assignments: UsersRound,
+  'exit-exams': FileCheck,
+  'mandatory-removals': ListX,
+  preferences: SlidersHorizontal,
+  advising: MessageSquareText,
+  'slot-changes': ArrowLeftRight,
+  graduation: GraduationCap,
+  'extra-hours': CirclePlus,
+  payments: Wallet,
+  'extra-hours-finance': Receipt,
+  accounts: UserCog,
+  terms: CalendarRange,
+  catalogue: BookOpen,
+  offerings: Building2
 };
 
 function NavIcon({ name }) {
-  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{NAV_ICONS[name]}</svg>;
+  const Icon = NAV_ICONS[name] ?? Circle;
+  return <Icon className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
 }
+
+// The brand mark: a small planet with a tilted ring (replaces the old "//" slashes).
+function PlanetLogo({ size = 34 }) {
+  const gradient = `planet-${useId().replace(/:/g, '')}`;
+  return (
+    <svg className="planet-logo" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--nb-aurora)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--nb-violet)' }} />
+        </linearGradient>
+      </defs>
+      <circle cx="20" cy="20" r="10" fill={`url(#${gradient})`} />
+      <ellipse cx="20" cy="20" rx="17" ry="5.5" fill="none" style={{ stroke: 'var(--nb-glacier)' }} strokeWidth="1.6" opacity=".9" transform="rotate(-24 20 20)" />
+    </svg>
+  );
+}
+
+// The current term from today's date (GUC calendar: Winter Sep-Jan, Spring Feb-Jun, Summer Jul-Aug),
+// e.g. "Winter 26/27". There is no current-term API for every role, so it is worked out here.
+function currentTermLabel(date = new Date()) {
+  const month = date.getMonth(); // 0 = January
+  const year = date.getFullYear();
+  const pair = (first) => `${String(first).slice(-2)}/${String(first + 1).slice(-2)}`;
+  if (month >= 8) return `Winter ${pair(year)}`;
+  if (month === 0) return `Winter ${pair(year - 1)}`;
+  if (month <= 5) return `Spring ${pair(year - 1)}`;
+  return `Summer ${pair(year - 1)}`;
+}
+
+// A live clock for the topbar (updates every 15 seconds; no animation).
+function TopbarClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <time className="topbar-clock" dateTime={now.toISOString()} title={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
+      {now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+    </time>
+  );
+}
+
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 async function request(path, token, options = {}) {
   return authenticatedRequest(path, {
@@ -116,6 +178,35 @@ function App({ onBeforeLogout = liftOff }) {
   const [activityError, setActivityError] = useState('');
 
   const [status, setStatus] = useState({ ok: false, state: 'checking', message: 'Checking connection' });
+
+  // Nebula shell: the Ctrl+K "Jump to..." palette and the page-transition layer.
+  const reduceMotion = useReducedMotion();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const pageStageRef = useRef(null);
+
+  // Ctrl+K (Cmd+K on Mac) opens or closes the palette while signed in.
+  useEffect(() => {
+    if (!session) { setPaletteOpen(false); return undefined; }
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen(open => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [session]);
+
+  // PageTransition finishes with "filter: blur(0px)" on its wrapper. Any filter makes position:fixed
+  // elements inside a page (confirm dialogs, backdrops) stick to the page instead of the screen, so
+  // clear it once the switch is over (exit 280ms + enter 280ms).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const layer = pageStageRef.current?.firstElementChild;
+      if (layer) layer.style.filter = '';
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [activeSection, session]);
 
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
@@ -399,15 +490,22 @@ function App({ onBeforeLogout = liftOff }) {
     <div className={`app-shell nova-theme ${session ? 'is-authenticated' : 'is-public'} ${session && sidebarCollapsed ? 'is-sidebar-collapsed' : ''}`}>
       {session && <aside className={`app-navigation ${navigationOpen ? 'is-open' : ''}`} aria-label="Workspace sidebar">
         <div className="sidebar-brand">
-          <span className="sidebar-mark" aria-hidden="true"><i /><i /></span>
-          <span><strong>NOVA <span>/</span> GUC</strong><small>Schedule Management</small></span>
-          <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}>×</button>
+          <PlanetLogo />
+          <span><strong className="nova-wordmark">NOVA</strong><small>GUC · Schedule Management</small></span>
+          <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <p className="nav-section-label">Workspace</p>
         <nav className="nav-items" aria-label="Main navigation">
-          {navigation.map(item => <button key={item.id} type="button" title={sidebarCollapsed ? item.label : undefined} className={`nav-item ${activeSection === item.id ? 'is-active' : ''}`} aria-current={activeSection === item.id ? 'page' : undefined} onClick={() => { setActiveSection(item.id); setNavigationOpen(false); }}>
-            <NavIcon name={item.id} /><span>{item.label}</span>
-          </button>)}
+          {navigation.map(item => {
+            const active = activeSection === item.id;
+            return (
+              <button key={item.id} type="button" aria-label={sidebarCollapsed ? item.label : undefined} data-tooltip={sidebarCollapsed ? item.label : undefined} className={`nav-item ${active ? 'is-active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => { setActiveSection(item.id); setNavigationOpen(false); }}>
+                {/* The aurora light glides to the active item (one shared layoutId). */}
+                {active && <motion.i className="nav-indicator" layoutId="nav-indicator" aria-hidden="true" transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }} />}
+                <NavIcon name={item.id} /><span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
         <div className="sidebar-account">
           <span className="account-avatar" aria-hidden="true">{(session.user.fullName || 'N').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
@@ -420,10 +518,27 @@ function App({ onBeforeLogout = liftOff }) {
           if (window.matchMedia('(max-width: 920px)').matches) setNavigationOpen(open => !open);
           else setSidebarCollapsed(collapsed => !collapsed);
         }}><span /><span /><span /></button>}
-        <div className="topbar-brand"><span className="topbar-slashes" aria-hidden="true">//</span><div><strong>{session ? 'Workspace' : 'NOVA / GUC'}</strong><small>{session ? navigation.find(item => item.id === activeSection)?.label ?? 'Workspace' : 'University Schedule Management'}</small></div></div>
+        {session ? (
+          // Signed in: the page title on the left.
+          <div className="topbar-brand topbar-page"><strong className="topbar-title">{navigation.find(item => item.id === activeSection)?.label ?? 'Workspace'}</strong></div>
+        ) : (
+          <div className="topbar-brand"><PlanetLogo size={30} /><div><strong className="nova-wordmark">NOVA</strong><small>University Schedule Management</small></div></div>
+        )}
         <div className="topbar-actions">
-          <span className={`connection-status is-${status.state}`} role="status"><i aria-hidden="true" />{status.message}</span>
-          {session && <button className="header-logout" onClick={handleLogout}>Log out</button>}
+          {session && <TopbarClock />}
+          {session && <span className="nb-pill is-info topbar-term" title="Current term">{currentTermLabel()}</span>}
+          {/* The connection as a small star: teal connected, amber checking, rose offline. The words stay
+              for screen readers, and are shown whenever the connection is not fine. */}
+          <span className={`connection-status is-${status.state}`} role="status" title={status.message}>
+            <svg className="status-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z" /></svg>
+            <span className="status-text">{status.message}</span>
+          </span>
+          {session && (
+            <button type="button" className="command-hint" onClick={() => setPaletteOpen(true)} aria-label="Open the Jump to palette (Ctrl+K)">
+              <kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd>
+            </button>
+          )}
+          {session && <button className="header-logout" onClick={handleLogout}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />Log out</button>}
         </div>
       </header>
 
@@ -431,7 +546,17 @@ function App({ onBeforeLogout = liftOff }) {
         {!status.ok && status.state !== 'checking' && <div className={`connection-banner is-${status.state}`} role="alert"><span className="connection-banner-icon" aria-hidden="true">!</span><span><strong>{status.state === 'offline' ? 'You appear to be offline.' : 'NOVA could not reach the server.'}</strong> Your current page stays available, but changes may not save until the connection is restored.</span></div>}
         {status.state === 'restored' && <div className="connection-restored" role="status">Connection restored. You can continue.</div>}
 
-        {session && activeSection === 'dashboard' ? (
+        {!session && (
+          <SignInScreen
+            view={view} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
+            otp={otp} setOtp={setOtp} newPassword={newPassword} setNewPassword={setNewPassword}
+            message={message} error={error} busy={busy} onSubmit={handleSubmit} moveTo={moveTo}
+          />
+        )}
+
+        {/* Every signed-in page, with the page-warp transition when switching pages. */}
+        {session && <div className="page-stage" ref={pageStageRef}><PageTransition id={activeSection}>
+        {activeSection === 'dashboard' && (
           <>
             <WorkspaceDashboard
               session={session} profile={profile} notifications={notifications} dashboardError={dashboardError}
@@ -447,13 +572,7 @@ function App({ onBeforeLogout = liftOff }) {
               activity={{ activities, studentId: activityStudentId, setStudentId: setActivityStudentId, cursor: activityCursor, hasMore: activityHasMore, loading: activityLoading, error: activityError, onLoad: loadScheduleActivity }}
             />
           </>
-        ) : !session ? (
-          <SignInScreen
-            view={view} email={email} setEmail={setEmail} password={password} setPassword={setPassword}
-            otp={otp} setOtp={setOtp} newPassword={newPassword} setNewPassword={setNewPassword}
-            message={message} error={error} busy={busy} onSubmit={handleSubmit} moveTo={moveTo}
-          />
-        ) : null}
+        )}
 
         {session && activeSection === 'advising' && <>
           <RoleDashboard session={session} />
@@ -525,8 +644,35 @@ function App({ onBeforeLogout = liftOff }) {
 
         {session?.user?.role === 'advising_student' && activeSection === 'preferences' && <SchedulingPreferences token={session.token} request={request} />}
         {session?.user?.role === 'coordinator' && activeSection === 'preferences' && <CoordinatorPreferenceLookup token={session.token} request={request} />}
+        </PageTransition></div>}
 
       </main>
+
+      {/* Toasts after saves and decisions (sonner), mounted once; restyled with tokens in design-system.css. */}
+      <Toaster theme="dark" richColors position="top-right" />
+
+      {/* Ctrl+K "Jump to...": the pages of this role, plus Log out. Esc closes it. */}
+      {session && (
+        <Command.Dialog open={paletteOpen} onOpenChange={setPaletteOpen} label="Jump to" className="nb-command" overlayClassName="nb-command-overlay">
+          <Command.Input placeholder="Jump to…" />
+          <Command.List>
+            <Command.Empty>No page matches.</Command.Empty>
+            <Command.Group heading="Pages">
+              {navigation.map(item => (
+                <Command.Item key={item.id} value={item.label} onSelect={() => { setActiveSection(item.id); setNavigationOpen(false); setPaletteOpen(false); }}>
+                  <NavIcon name={item.id} /><span>{item.label}</span>
+                  {activeSection === item.id && <span className="nb-command-current">Current</span>}
+                </Command.Item>
+              ))}
+            </Command.Group>
+            <Command.Group heading="Account">
+              <Command.Item value="Log out" onSelect={() => { setPaletteOpen(false); handleLogout(); }}>
+                <LogOut className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span>Log out</span>
+              </Command.Item>
+            </Command.Group>
+          </Command.List>
+        </Command.Dialog>
+      )}
     </div>
   );
 }

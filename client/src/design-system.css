@@ -26,28 +26,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-shell.nova-theme { min-height: 100vh; color: var(--nova-ink); background: var(--nova-paper); }
 .nova-theme .topbar { position: sticky; z-index: 25; top: 0; display: flex; flex-direction: row; flex-wrap: nowrap; min-height: 76px; align-items: center; justify-content: space-between; gap: 20px; margin-left: var(--nova-sidebar-width); padding: 12px 36px; border-bottom: 1px solid var(--nova-border); color: var(--nova-ink); background: var(--nova-paper); }
 .topbar-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.topbar-slashes { color: var(--nova-terracotta); font-size: 24px; font-weight: 800; letter-spacing: -5px; padding-right: 4px; }
 .topbar-brand strong { display: block; font-size: 14px; font-weight: 750; letter-spacing: .015em; }
 .topbar-brand small { display: block; color: var(--nova-muted); font-size: 12px; }
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
 .connection-status { display: inline-flex; align-items: center; gap: 8px; color: var(--nova-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.connection-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--nova-sage); }
-.connection-status.is-checking i { background: var(--nb-warning); }
-.connection-status.is-offline i, .connection-status.is-unavailable i { background: var(--nova-danger); }
-.connection-status.is-restored i { background: var(--nova-sage); }
-.header-logout { min-height: 40px; padding: 0 14px; border: 1px solid var(--nova-border); border-radius: 8px; color: var(--nova-ink); background: var(--nova-surface); font-size: 13px; font-weight: 650; }
-.header-logout:hover { border-color: var(--nova-ink); }
+/* The connection status is a small star (teal connected, amber checking, rose offline) - see "Nebula app shell" below. */
+.header-logout { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: var(--nova-soft); font-size: var(--nb-text-sm); font-weight: 650; transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-base); }
+.header-logout:hover { border-color: var(--nb-glacier); background: var(--nb-info-bg); box-shadow: 0 0 22px -8px var(--nb-glacier); }
 
 /* Persistent role-aware workspace navigation. */
 .nova-theme .app-navigation { position: fixed; z-index: 40; inset: 0 auto 0 0; display: flex; width: var(--nova-sidebar-width); flex-direction: column; gap: 0; margin: 0; padding: 24px 16px 16px; overflow-y: auto; border: 0; border-radius: 0; color: var(--nb-starlight); background: var(--nova-ink); }
 .sidebar-brand { display: flex; align-items: center; gap: 13px; padding: 0 10px 26px; border-bottom: 1px solid color-mix(in srgb, var(--nb-starlight) 16%, transparent); }
-.sidebar-mark { display: flex; gap: 3px; align-items: center; height: 34px; }
-.sidebar-mark i { display: block; width: 4px; height: 25px; border-radius: 2px; background: var(--nova-terracotta); transform: skew(-22deg); }
-.sidebar-mark i + i { height: 19px; }
 .sidebar-brand strong { display: block; color: var(--nb-starlight); font-size: 14px; letter-spacing: .06em; }
-.sidebar-brand strong span { color: var(--nova-terracotta); }
 .sidebar-brand small { display: block; margin-top: 2px; color: color-mix(in srgb, var(--nb-starlight) 66%, transparent); font-size: 11px; }
-.nav-section-label { margin: 23px 10px 9px; color: color-mix(in srgb, var(--nb-starlight) 50%, transparent); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.nav-section-label { margin: 23px 10px 9px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; letter-spacing: .01em; text-transform: none; }
 .nav-items { display: grid; gap: 5px; }
 .nova-theme .nav-item { position: relative; display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 7px; color: color-mix(in srgb, var(--nb-starlight) 78%, transparent); background: transparent; text-align: left; font-size: 13px; font-weight: 570; }
 .nav-icon { width: 19px; height: 19px; flex: 0 0 19px; }
@@ -165,12 +157,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 920px) {
   :root { --nova-sidebar-width: 256px; }
-  .nova-theme .app-navigation { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 14px 0 34px color-mix(in srgb, var(--nb-void) 18%, transparent); }
+  /* Phone / tablet: the sidebar is a glass drawer that slides in with a spring. */
+  .nova-theme .app-navigation { transform: translateX(-100%); transition: transform var(--nb-base) var(--nb-ease-spring); box-shadow: var(--nb-shadow); }
   .nova-theme .app-navigation.is-open { transform: translateX(0); }
   .nova-theme .topbar { min-height: 68px; margin-left: 0; padding: 10px 20px; }
   .sidebar-toggle { display: grid; width: 42px; height: 42px; flex: 0 0 42px; align-content: center; justify-items: center; gap: 5px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
   .sidebar-toggle span { width: 17px; height: 2px; border-radius: 2px; background: var(--nova-ink); }
-  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: color-mix(in srgb, var(--nb-void) 42%, transparent); }
+  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: color-mix(in srgb, var(--nb-void) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .sidebar-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--nb-starlight) 28%, transparent); border-radius: 7px; color: var(--nb-starlight); background: transparent; font-size: 23px; line-height: 1; }
   .nova-theme .container.has-session { margin-left: 0; padding: 26px 22px 48px; }
 }
@@ -180,7 +173,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar-brand small { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-actions { gap: 8px; }
   .connection-status { width: 9px; overflow: hidden; font-size: 0; }
-  .connection-status i { flex: 0 0 8px; }
   .header-logout { min-height: 38px; padding-inline: 10px; }
   .nova-theme .container.has-session { padding: 20px 14px 36px; }
   .nova-theme .auth-card, .nova-theme .role-dashboard { padding: 20px 17px; border-radius: 8px; }
@@ -193,6 +185,100 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme .advising-grid, .nova-theme .panel-grid, .nova-theme .identity-grid, .nova-theme .form-grid { grid-template-columns: 1fr; }
   .nova-theme .connection-banner, .nova-theme .connection-restored { align-items: flex-start; font-size: 12px; }
 }
+/* =====================================================================
+   Nebula app shell (Nebula guide, Section 7 and Area A). Tokens only.
+   Rules that must win over theme/nebula-theme.css (loaded later) use ".app-shell.nova-theme".
+   ===================================================================== */
+
+/* Brand: planet logo + wide-spaced "NOVA" wordmark. */
+.nova-wordmark { font-family: var(--nb-font-display); font-weight: 600; letter-spacing: .18em; }
+.planet-logo { flex: 0 0 auto; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--nb-aurora) 35%, transparent)); }
+.sidebar-brand { gap: var(--nb-space-3); border-bottom-color: var(--nb-line); }
+.sidebar-brand strong.nova-wordmark { color: var(--nb-starlight); font-size: 16px; }
+.sidebar-brand small { color: var(--nb-haze); }
+.nova-theme .sidebar-close { border-color: var(--nb-line-strong); color: var(--nb-starlight); }
+
+/* Navigation: the active light is a separate element that glides between items (layoutId). */
+.app-shell.nova-theme .nav-item { isolation: isolate; transition: color var(--nb-fast), background var(--nb-fast); }
+.app-shell.nova-theme .nav-item.is-active { color: var(--nb-starlight); background: transparent; box-shadow: none; font-weight: 650; }
+.nav-indicator {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nb-aurora) 18%, transparent), color-mix(in srgb, var(--nb-violet) 8%, transparent));
+  box-shadow: inset 3px 0 0 var(--nb-aurora), 0 0 24px -10px var(--nb-aurora);
+}
+.nova-theme .nav-icon { width: 18px; height: 18px; flex: 0 0 18px; }
+.nova-theme .account-avatar { border: 1px solid transparent; background: linear-gradient(var(--nb-deep), var(--nb-deep)) padding-box, var(--nb-aurora-edge) border-box; color: var(--nb-starlight); }
+.account-copy strong { color: var(--nb-starlight); }
+.account-copy small { color: var(--nb-haze); }
+
+/* Collapsed sidebar (desktop): labels become tooltips on hover and keyboard focus. */
+@media (min-width: 921px) {
+  .nova-theme.is-sidebar-collapsed .app-navigation { overflow: visible; }
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:hover::after,
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:focus-visible::after {
+    content: attr(data-tooltip); position: absolute; z-index: 50; top: 50%; left: calc(100% + 12px); transform: translateY(-50%);
+    padding: 6px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-sm); color: var(--nb-starlight);
+    background: var(--nb-glass-strong); box-shadow: var(--nb-shadow); font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap; pointer-events: none;
+  }
+}
+
+/* Topbar: page title on the left; clock, term pill, status star, Ctrl K and Log out on the right. */
+.topbar-title { display: block; overflow: hidden; color: var(--nb-starlight); font-family: var(--nb-font-display); font-size: var(--nb-text-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-brand strong.nova-wordmark { color: var(--nb-starlight); font-size: 15px; }
+.topbar-clock { color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
+.topbar-term { white-space: nowrap; }
+.connection-status { gap: 6px; color: var(--nb-haze); }
+.status-star { width: 14px; height: 14px; flex: 0 0 14px; fill: currentColor; }
+.connection-status.is-connected, .connection-status.is-restored { color: var(--nb-aurora); }
+.connection-status.is-checking { color: var(--nb-warning); }
+.connection-status.is-offline, .connection-status.is-unavailable { color: var(--nb-danger); }
+/* Connected: the star alone (the words stay for screen readers); otherwise the words show too, so
+   the state is never told by colour alone. */
+.connection-status.is-connected .status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* A short pulse when the state changes (3 times; it keeps pulsing only while checking). */
+.connection-status .status-star { animation: nb-star-pulse 1.6s var(--nb-ease) 3; }
+.connection-status.is-checking .status-star { animation-iteration-count: infinite; }
+@keyframes nb-star-pulse { 50% { opacity: .55; transform: scale(.78); } }
+.command-hint { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-sm); color: var(--nb-haze); background: transparent; }
+.command-hint:hover { border-color: var(--nb-glacier); color: var(--nb-starlight); }
+.command-hint kbd { min-width: 18px; padding: 1px 5px; border: 1px solid var(--nb-line-strong); border-radius: 5px; color: inherit; background: var(--nova-soft); font: 650 var(--nb-text-xs) var(--nb-font-ui); }
+.nova-theme.is-authenticated .sidebar-toggle { border-color: var(--nb-line-strong); background: var(--nova-soft); }
+.nova-theme.is-authenticated .sidebar-toggle span, .sidebar-toggle span { background: var(--nb-starlight); }
+
+/* Page content sits on the sky (no solid background); the stage holds the page-warp transition. */
+.page-stage { min-width: 0; }
+
+/* Toasts (sonner): glass with token colours; the words carry the meaning. */
+.app-shell [data-sonner-toaster][data-sonner-theme='dark'] {
+  --normal-bg: var(--nova-surface); --normal-border: var(--nb-line-strong); --normal-text: var(--nb-starlight);
+  --success-bg: color-mix(in srgb, var(--nb-success) 14%, var(--nb-deep)); --success-border: color-mix(in srgb, var(--nb-success) 45%, transparent); --success-text: var(--nb-success);
+  --error-bg: color-mix(in srgb, var(--nb-danger) 14%, var(--nb-deep)); --error-border: color-mix(in srgb, var(--nb-danger) 45%, transparent); --error-text: var(--nb-danger);
+  --info-bg: color-mix(in srgb, var(--nb-glacier) 14%, var(--nb-deep)); --info-border: color-mix(in srgb, var(--nb-glacier) 45%, transparent); --info-text: var(--nb-glacier);
+  --warning-bg: color-mix(in srgb, var(--nb-warning) 14%, var(--nb-deep)); --warning-border: color-mix(in srgb, var(--nb-warning) 45%, transparent); --warning-text: var(--nb-warning);
+  --border-radius: var(--nb-radius-md);
+  font-family: var(--nb-font-ui);
+}
+.app-shell [data-sonner-toast] { backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
+
+/* Ctrl+K "Jump to..." palette (cmdk). It is portalled to <body>, outside .nova-theme. */
+.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: color-mix(in srgb, var(--nb-void) 60%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+[cmdk-dialog] { position: fixed; z-index: 81; top: 14vh; left: 50%; width: min(100% - 32px, 560px); transform: translateX(-50%); }
+.nb-command { overflow: hidden; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease); }
+.nb-command [cmdk-input] { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); background: transparent; font: 500 var(--nb-text-md) var(--nb-font-ui); outline: none; }
+.nb-command [cmdk-input]::placeholder { color: var(--nb-dim); }
+.nb-command [cmdk-list] { max-height: min(60vh, 420px); padding: 8px; overflow: auto; overscroll-behavior: contain; }
+.nb-command [cmdk-group-heading] { padding: 8px 10px 4px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.nb-command [cmdk-item] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--nb-radius-md); color: var(--nb-starlight); font-size: 14px; cursor: pointer; transition: background var(--nb-fast); }
+.nb-command [cmdk-item][data-selected='true'] { background: color-mix(in srgb, var(--nb-aurora) 14%, transparent); box-shadow: inset 3px 0 0 var(--nb-aurora); }
+.nb-command [cmdk-item] .nav-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--nb-haze); }
+.nb-command [cmdk-empty] { padding: 16px 12px; color: var(--nb-haze); font-size: 14px; }
+.nb-command-current { margin-left: auto; padding: 2px 8px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); font-size: var(--nb-text-xs); }
+
+@media (max-width: 600px) {
+  .command-hint, .topbar-clock { display: none; }
+  .topbar-title { font-size: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
