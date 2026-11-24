@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cancelCheckoutSession, getCheckoutSession, payCheckoutSession } from '../../api/extraHoursFinance.js';
 import { money } from './financeFormat.jsx';
+import { celebrate } from '../../theme/nebulaMotion.jsx';
 import './extraHoursFinance.css';
 
 // Reqs 91 and 93: hosted checkout page of the sandbox payment gateway. It plays the role of a
@@ -25,12 +26,42 @@ const RESULT_COPY = {
   expired: ['!', 'This checkout expired', 'Start the payment again from Nova. You have not been charged.']
 };
 
+// A live preview of the card being typed. It turns over to show the back while the security code is typed.
+function CardPreview({ card, flipped }) {
+  const digits = card.cardNumber.replace(/\s/g, '');
+  const shown = (digits + '•'.repeat(Math.max(0, 16 - digits.length))).slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ');
+  return (
+    <div className={`sbx-card-preview${flipped ? ' is-flipped' : ''}`} aria-hidden="true">
+      <div className="sbx-card-face sbx-card-front">
+        <span className="sbx-card-chip" />
+        <span className="sbx-card-number">{shown}</span>
+        <span className="sbx-card-row"><span>{card.holderName || 'NAME ON CARD'}</span><span>{card.expiry || 'MM/YY'}</span></span>
+      </div>
+      <div className="sbx-card-face sbx-card-back">
+        <span className="sbx-card-stripe" />
+        <span className="sbx-card-cvc">{card.cvc ? card.cvc.replace(/./g, '•') : 'CVC'}</span>
+      </div>
+    </div>
+  );
+}
+
+// The success mark draws itself.
+function ResultIcon({ status, fallback }) {
+  if (status !== 'succeeded') return <div className="sbx-result-icon" aria-hidden="true">{fallback}</div>;
+  return (
+    <div className="sbx-result-icon" aria-hidden="true">
+      <svg viewBox="0 0 52 52" className="sbx-check"><circle cx="26" cy="26" r="23" /><path d="M15 27 l7 7 l15 -16" /></svg>
+    </div>
+  );
+}
+
 export default function SandboxCheckout({ sessionId }) {
   const [session, setSession] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [card, setCard] = useState({ holderName: '', cardNumber: '', expiry: '', cvc: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cvcFocused, setCvcFocused] = useState(false);
   const firstField = useRef(null);
 
   useEffect(() => {
@@ -43,6 +74,7 @@ export default function SandboxCheckout({ sessionId }) {
   // A successful payment returns to Nova automatically; other outcomes wait for the student.
   useEffect(() => {
     if (session?.status !== 'succeeded') return undefined;
+    celebrate();
     const timer = setTimeout(() => window.location.assign(session.returnUrl), 1800);
     return () => clearTimeout(timer);
   }, [session]);
@@ -99,7 +131,7 @@ export default function SandboxCheckout({ sessionId }) {
       <div className="sbx-shell">
         {summary}
         <div className={`sbx-result is-${session.status}`} role="status">
-          <div className="sbx-result-icon" aria-hidden="true">{icon}</div>
+          <ResultIcon status={session.status} fallback={icon} />
           <h1>{title}</h1>
           <p>{session.status === 'failed' && session.failureMessage ? `${session.failureMessage} ` : ''}{text}</p>
           <a className="sbx-pay sbx-focus" style={{ display: 'grid', placeItems: 'center', padding: '0 24px', textDecoration: 'none' }} href={session.returnUrl}>Return to Nova</a>
@@ -114,6 +146,7 @@ export default function SandboxCheckout({ sessionId }) {
       {summary}
       <form className="sbx-form" onSubmit={pay} noValidate={false}>
         <h1>Pay with card</h1>
+        <CardPreview card={card} flipped={cvcFocused} />
         <label className="sbx-field">Name on card
           <input ref={firstField} name="cc-name" autoComplete="cc-name" required maxLength="100" value={card.holderName} onChange={change('holderName')} />
         </label>
@@ -125,7 +158,7 @@ export default function SandboxCheckout({ sessionId }) {
             <input name="cc-exp" autoComplete="cc-exp" inputMode="numeric" required placeholder="MM/YY" value={card.expiry} onChange={change('expiry')} />
           </label>
           <label className="sbx-field">Security code
-            <input name="cc-csc" autoComplete="cc-csc" inputMode="numeric" required placeholder="CVC" value={card.cvc} onChange={change('cvc')} />
+            <input name="cc-csc" autoComplete="cc-csc" inputMode="numeric" required placeholder="CVC" value={card.cvc} onChange={change('cvc')} onFocus={() => setCvcFocused(true)} onBlur={() => setCvcFocused(false)} />
           </label>
         </div>
         {error && <p className="sbx-error" role="alert">{error}</p>}

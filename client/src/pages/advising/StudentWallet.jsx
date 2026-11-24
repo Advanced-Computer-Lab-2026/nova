@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { WalletCards } from 'lucide-react';
+import { CountUp } from '../../theme/nebulaMotion.jsx';
+import '../dashboard/dashboard.css';
 
 const API_URL =
   import.meta.env.VITE_API_URL || '/api';
@@ -53,14 +56,15 @@ export default function StudentWallet({ token }) {
         </button>
       </div>
 
-      {loading && <p role="status">Loading your wallet…</p>}
+      {loading && <div className="profile-skeleton" role="status" aria-label="Loading your wallet"><span /><span /></div>}
       {error && <p className="notice error" role="alert">{error}</p>}
 
       {!loading && !error && wallet && (
         <>
-          <article className="advising-panel">
-            <h3>Current balance</h3>
-            <p>{amountFormat.format(wallet.balance)}</p>
+          <article className="wallet-card nb-aurora-border" aria-label="Current balance">
+            <span className="wallet-card-chip" aria-hidden="true" />
+            <h3 className="wallet-card-label"><WalletCards size={16} strokeWidth={1.75} aria-hidden="true" />Current balance</h3>
+            <p className="wallet-card-amount"><CountUp value={wallet.balance} decimals={2} /></p>
           </article>
 
           <h3>Transaction history</h3>
@@ -68,16 +72,16 @@ export default function StudentWallet({ token }) {
           {wallet.transactions.length === 0 ? (
             <p className="empty-state">No wallet transactions yet.</p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', textAlign: 'left' }}>
+            <div className="wallet-table-wrap">
+              <table className="wallet-table">
                 <thead>
                   <tr>
                     <th scope="col">Date</th>
                     <th scope="col">Type</th>
-                    <th scope="col">Amount</th>
+                    <th scope="col" className="is-number">Amount</th>
                     <th scope="col">Description</th>
                     <th scope="col">Related request or payment</th>
-                    <th scope="col">Resulting balance</th>
+                    <th scope="col" className="is-number">Resulting balance</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -85,7 +89,7 @@ export default function StudentWallet({ token }) {
                     <tr key={transaction.id}>
                       <td>{new Date(transaction.date).toLocaleString()}</td>
                       <td>{transaction.type === 'credit' ? 'Credit' : 'Debit'}</td>
-                      <td>
+                      <td className={`is-number ${transaction.type === 'credit' ? 'is-credit' : 'is-debit'}`}>
                         {transaction.type === 'credit' ? '+' : '−'}
                         {amountFormat.format(transaction.amount)}
                       </td>
@@ -95,7 +99,7 @@ export default function StudentWallet({ token }) {
                           ? `${transaction.relatedEntity.model || 'Reference'}: ${transaction.relatedEntity.id}`
                           : 'No reference recorded'}
                       </td>
-                      <td>{amountFormat.format(transaction.balanceAfter)}</td>
+                      <td className="is-number">{amountFormat.format(transaction.balanceAfter)}</td>
                     </tr>
                   ))}
                 </tbody>

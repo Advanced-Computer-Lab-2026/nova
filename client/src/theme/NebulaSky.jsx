@@ -79,8 +79,41 @@ export default function NebulaSky() {
     <div className="nebula-sky" aria-hidden="true">
       <div className="nebula-aurora nebula-aurora-one" />
       <div className="nebula-aurora nebula-aurora-two" />
+      {/* Wispy nebula clouds: fractal noise tinted pink and violet (drawn once, drifts slowly). */}
+      <svg className="nebula-clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <filter id="nebula-cloud-noise" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.0016 0.0042" numOctaves="5" seed="7" />
+            <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.15" />
+          </filter>
+          <linearGradient id="nebula-cloud-tint" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#7FE8FF" />
+            <stop offset=".35" stopColor="#B79BFF" />
+            <stop offset=".7" stopColor="#FF8AC6" />
+            <stop offset="1" stopColor="#FFC29A" />
+          </linearGradient>
+          <mask id="nebula-cloud-mask"><rect width="1600" height="900" filter="url(#nebula-cloud-noise)" /></mask>
+        </defs>
+        <rect width="1600" height="900" fill="url(#nebula-cloud-tint)" mask="url(#nebula-cloud-mask)" />
+      </svg>
       <div className="nebula-planet" />
+      {/* Light trails along the horizon, like reflections on a wet plaza. */}
+      <svg className="nebula-trails" viewBox="0 0 1600 300" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="nebula-trail" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FF8AC6" stopOpacity="0" />
+            <stop offset=".35" stopColor="#FF9ACB" />
+            <stop offset=".7" stopColor="#FFC98F" />
+            <stop offset="1" stopColor="#FFC98F" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M-40 250 C 380 150, 900 120, 1640 210" />
+        <path d="M-40 290 C 420 190, 1000 170, 1640 260" />
+        <path d="M200 300 C 640 230, 1120 220, 1640 290" />
+      </svg>
       <canvas ref={canvasRef} className="nebula-stars" />
+      <span className="nebula-shooting-star" />
+      <span className="nebula-shooting-star is-late" />
     </div>
   );
 }

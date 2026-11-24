@@ -11,11 +11,15 @@
   color-scheme: dark;
 
   /* ---- Core palette ---- */
-  --nb-void: #050A1C;          /* page background (deep space navy) */
-  --nb-deep: #0A1430;          /* raised surfaces, sidebar         */
+  --nb-void: #0B1A3F;          /* page background (deep space navy) */
+  --nb-deep: #13265A;          /* raised surfaces, sidebar         */
   --nb-aurora: #2CE5C7;        /* primary: main actions, active item */
   --nb-glacier: #45C8F5;       /* info, links, focus ring          */
-  --nb-violet: #8E6BFF;        /* highlight, selected, 2nd accent  */
+  --nb-violet: #8E6BFF;
+  --nb-pink: #FF7AD9;           /* nebula pink: soft glows, sky clouds */
+  --nb-green: #5CF2A0;          /* aurora green: sky ribbons, success   */
+  --nb-peach: #FFB48A;          /* twilight peach: horizon, warm highlights */
+  --nb-gold: #F2C46B;           /* campus lights: small warm accents        */        /* highlight, selected, 2nd accent  */
   --nb-starlight: #EAF2FF;     /* main text                        */
   --nb-haze: #9AABCB;          /* secondary text                   */
   --nb-dim: #64759A;           /* placeholders, disabled           */
@@ -32,14 +36,14 @@
   /* ---- Signature gradients ---- */
   --nb-aurora-edge: linear-gradient(90deg, #2CE5C7 0%, #45C8F5 45%, #8E6BFF 100%);
   --nb-aurora-button: linear-gradient(135deg, #2CE5C7 0%, #45C8F5 100%);
-  --nb-text-gradient: linear-gradient(100deg, #EAF2FF 10%, #9EF5E6 55%, #B9A6FF 95%);
+  --nb-text-gradient: linear-gradient(100deg, #EAF2FF 5%, #FFD2B8 45%, #FF9AC8 80%, #C9B2FF 100%);
 
   /* ---- Glass surfaces ---- */
-  --nb-glass: linear-gradient(180deg, rgba(22, 36, 74, .72), rgba(11, 20, 46, .62));
-  --nb-glass-strong: linear-gradient(180deg, rgba(26, 42, 86, .9), rgba(13, 23, 52, .86));
-  --nb-glass-blur: blur(18px) saturate(140%);
-  --nb-line: rgba(150, 182, 255, .16);           /* 1px borders        */
-  --nb-line-strong: rgba(150, 182, 255, .28);
+  --nb-glass: linear-gradient(180deg, rgba(48, 82, 160, .34), rgba(22, 40, 98, .42));
+  --nb-glass-strong: linear-gradient(180deg, rgba(34, 58, 122, .94), rgba(20, 36, 88, .92));
+  --nb-glass-blur: blur(20px) saturate(160%);
+  --nb-line: rgba(170, 205, 255, .22);           /* 1px borders        */
+  --nb-line-strong: rgba(170, 205, 255, .34);
   --nb-hover: rgba(150, 182, 255, .08);          /* row / item hover   */
 
   /* ---- Lecture / tutorial / lab colours (calendar and details) ---- */
@@ -69,7 +73,7 @@
   /* ---- Old NOVA tokens mapped to Nebula, so existing pages change at once ---- */
   --nova-ink: var(--nb-starlight);
   --nova-paper: var(--nb-void);
-  --nova-surface: rgba(16, 28, 62, .7);
+  --nova-surface: rgba(30, 54, 120, .45);
   --nova-soft: rgba(150, 182, 255, .06);
   --nova-border: var(--nb-line);
   --nova-muted: var(--nb-haze);
@@ -84,6 +88,8 @@
 }
 
 body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(--nb-font-ui); }
+/* The page background lives on <html>; body stays see-through so the sky (z-index -1) shows. */
+@media screen { html body { background: transparent; } }
 ::selection { background: rgba(142, 107, 255, .45); color: #fff; }
 * { scrollbar-width: thin; scrollbar-color: rgba(150, 182, 255, .3) transparent; }
 
@@ -224,11 +230,11 @@ body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(
 /* ---- App shell ---- */
 .app-shell.nova-theme { background: transparent; }
 .nova-theme .topbar {
-  background: rgba(5, 10, 28, .55); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+  background: rgba(14, 30, 76, .45); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
   border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight);
 }
 .nova-theme .app-navigation {
-  background: linear-gradient(180deg, rgba(10, 20, 48, .92), rgba(5, 10, 28, .95));
+  background: linear-gradient(180deg, rgba(20, 40, 98, .62), rgba(14, 26, 70, .72));
   backdrop-filter: var(--nb-glass-blur); border-right: 1px solid var(--nb-line); color: var(--nb-starlight);
 }
 .nova-theme .nav-item { border-radius: var(--nb-radius-md); color: var(--nb-haze); }
@@ -240,16 +246,34 @@ body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(
 
 /* ---- Nebula sky (rendered by <NebulaSky />) ---- */
 .nebula-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  background: radial-gradient(1200px 700px at 85% -10%, rgba(69, 200, 245, .18), transparent 60%),
-              radial-gradient(900px 600px at 10% 110%, rgba(142, 107, 255, .2), transparent 60%), var(--nb-void); }
+  background:
+    radial-gradient(900px 480px at 78% 108%, rgba(255, 180, 138, .55), transparent 62%),
+    radial-gradient(1000px 520px at 30% 112%, rgba(255, 122, 190, .45), transparent 64%),
+    radial-gradient(1000px 600px at 86% -10%, rgba(120, 190, 255, .32), transparent 62%),
+    radial-gradient(700px 380px at 12% 0%, rgba(92, 242, 160, .18), transparent 60%),
+    linear-gradient(180deg, #172660 0%, #22296A 30%, #3A2C72 55%, #6A3D7E 78%, #A9577F 100%); }
 .nebula-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nebula-aurora { position: absolute; width: 70vw; height: 40vh; filter: blur(70px); opacity: .5; border-radius: 50%; mix-blend-mode: screen; }
-.nebula-aurora-one { top: -8vh; left: 10vw; background: linear-gradient(90deg, rgba(44, 229, 199, .55), rgba(69, 200, 245, .25), transparent); animation: nb-drift 22s var(--nb-ease) infinite alternate; }
-.nebula-aurora-two { top: 4vh; right: -10vw; background: linear-gradient(270deg, rgba(142, 107, 255, .5), rgba(69, 200, 245, .2), transparent); animation: nb-drift 28s var(--nb-ease) infinite alternate-reverse; }
-.nebula-planet { position: absolute; right: -18vw; top: -40vw; width: 62vw; height: 62vw; border-radius: 50%;
-  background: radial-gradient(circle at 30% 70%, rgba(69, 200, 245, .22), rgba(10, 20, 48, .2) 45%, transparent 70%);
-  box-shadow: inset 18px -18px 60px -20px rgba(158, 245, 230, .55), 0 0 120px -20px rgba(69, 200, 245, .35); opacity: .7;
-}
+.nebula-aurora { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
+/* A thin green-teal aurora high up, and long pink-peach twilight clouds across the sky. */
+.nebula-aurora-one { top: -8vh; left: -6vw; width: 70vw; height: 30vh; filter: blur(55px); opacity: .55; background: linear-gradient(95deg, rgba(92, 242, 160, .7), rgba(44, 229, 199, .5) 40%, rgba(69, 200, 245, .25) 70%, transparent); transform: rotate(-8deg); animation: nb-drift 24s var(--nb-ease) infinite alternate; }
+.nebula-aurora-two { top: 18vh; right: -20vw; width: 95vw; height: 34vh; filter: blur(42px); opacity: .7; background: linear-gradient(250deg, rgba(255, 190, 150, .8), rgba(255, 130, 190, .6) 35%, rgba(170, 120, 230, .35) 65%, transparent 90%); transform: rotate(-18deg); animation: nb-drift 30s var(--nb-ease) infinite alternate-reverse; }
+.nebula-planet { position: absolute; right: -12vw; top: -34vw; width: 56vw; height: 56vw; border-radius: 50%;
+  background: radial-gradient(circle at 30% 74%, rgba(255, 210, 230, .45), rgba(150, 140, 230, .45) 34%, rgba(60, 70, 150, .5) 60%, rgba(30, 36, 96, .2) 76%);
+  box-shadow: inset 22px -22px 70px -18px rgba(255, 200, 190, .8), 0 0 140px -10px rgba(200, 150, 255, .55); opacity: .9; }
+.nebula-planet::after { content: ''; position: absolute; inset: 40% -28%; border: 3px solid rgba(255, 196, 150, .6); border-radius: 50%; transform: rotate(-14deg); box-shadow: 0 0 26px rgba(255, 160, 190, .5); }
+.nebula-clouds { position: absolute; inset: -4%; width: 108%; height: 108%; opacity: .5; mix-blend-mode: screen; filter: blur(2px); will-change: transform; animation: nb-clouds 90s linear infinite alternate; }
+.nebula-trails { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 30vh; opacity: .55; filter: blur(.6px) drop-shadow(0 0 8px rgba(255, 150, 200, .7)); }
+.nebula-trails path { fill: none; stroke: url(#nebula-trail); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 900 300; animation: nb-trail 14s linear infinite; }
+.nebula-trails path:nth-child(3) { stroke-width: 1.4; animation-duration: 19s; }
+.nebula-trails path:nth-child(4) { stroke-width: 1; animation-duration: 25s; animation-direction: reverse; }
+.nebula-shooting-star { position: absolute; top: 12vh; left: 62vw; width: 140px; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95)); box-shadow: 0 0 10px rgba(200, 230, 255, .9);
+  transform: rotate(-24deg); animation: nb-shoot 9s ease-in 3s infinite; }
+.nebula-shooting-star.is-late { top: 26vh; left: 22vw; width: 100px; animation-delay: 7.5s; animation-duration: 13s; }
+@keyframes nb-clouds { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-3%, 2%, 0) scale(1.04); } }
+@keyframes nb-trail { to { stroke-dashoffset: -2400; } }
+@keyframes nb-shoot { 0%, 88% { opacity: 0; transform: rotate(-24deg) translateX(0); } 90% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-460px); } }
+@media (prefers-reduced-motion: reduce) { .nebula-clouds, .nebula-trails path { animation: none !important; } .nebula-shooting-star { display: none; } }
 @keyframes nb-drift { from { transform: translate3d(-4vw, 0, 0) rotate(-4deg); } to { transform: translate3d(6vw, 3vh, 0) rotate(5deg); } }
 
 /* ---- Respect reduced motion everywhere ---- */
