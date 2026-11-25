@@ -2,8 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getStudentFilterOptions, getStudents } from '../../api/students.js';
 import StudentDetails from './StudentDetails.jsx';
 import StudentFilters, { EMPTY_FILTERS } from './StudentFilters.jsx';
-import { EMPTY, formatDate, statusClass } from './studentFormat.js';
+import { EMPTY, formatDate, initials, standingTone, statusClass } from './studentFormat.js';
+import { EmptyState, Skeleton } from '../pageKit.jsx';
 import './students.css';
+
+function SearchIcon() {
+  return (
+    <svg className="directory-search-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.6-3.6" />
+    </svg>
+  );
+}
 
 // Search runs this long after the user stops typing, instead of on every key press.
 const SEARCH_DELAY_MS = 300;
@@ -106,6 +116,7 @@ function StudentDirectory({ session, accountStatusVersion = 0 }) {
       </p>
 
       <div className="directory-toolbar">
+        <SearchIcon />
         <input
           type="search"
           className="directory-search"
@@ -131,15 +142,20 @@ function StudentDirectory({ session, accountStatusVersion = 0 }) {
         </div>
       )}
 
-      {loading && students.length === 0 && <p className="empty-state">Loading students…</p>}
+      {loading && students.length === 0 && (
+        <div className="directory-loading">
+          <Skeleton rows lines={6} label="Loading students…" />
+          <p className="empty-state">Loading students…</p>
+        </div>
+      )}
       {error && <div className="notice error directory-notice" role="alert">{error}</div>}
       {!loading && !error && students.length === 0 && (
         isFiltering ? (
-          <div className="directory-empty">
-            <p className="empty-state">No students match your search or filters.</p>
-            <button type="button" className="text-button" onClick={clearAll}>Clear filters</button>
-          </div>
-        ) : <p className="empty-state">No students found.</p>
+          <EmptyState
+            title="No students match your search or filters."
+            action={<button type="button" className="secondary-button" onClick={clearAll}>Clear filters</button>}
+          />
+        ) : <EmptyState title="No students found." />
       )}
 
       {students.length > 0 && (
@@ -152,7 +168,7 @@ function StudentDirectory({ session, accountStatusVersion = 0 }) {
                 <th scope="col">Student ID</th>
                 <th scope="col">Student type</th>
                 <th scope="col">Major</th>
-                <th scope="col">Semester</th>
+                <th scope="col" className="directory-number">Semester</th>
                 <th scope="col">Assigned Advisor</th>
                 <th scope="col">Workflow status</th>
                 <th scope="col">Blocking step</th>
@@ -167,21 +183,34 @@ function StudentDirectory({ session, accountStatusVersion = 0 }) {
                   onClick={() => showStudent(student.id)}
                 >
                   <td className="directory-name">
-                    {/* A real button, so the row can also be opened with the keyboard. */}
-                    <button
-                      type="button"
-                      className="directory-name-button"
-                      onClick={(event) => { event.stopPropagation(); showStudent(student.id); }}
-                    >
-                      {student.fullName}
-                    </button>
-                    {!student.isActive && <span className="inactive-tag">Inactive</span>}
+                    <div className="directory-name-cell">
+                      {/* The ring colour shows the academic standing; the label says it in words. */}
+                      <span
+                        className={`student-avatar is-${standingTone(student.academicStanding)}`}
+                        role="img"
+                        aria-label={`Academic standing: ${student.academicStanding ?? 'not recorded'}`}
+                        title={student.academicStanding ?? 'Academic standing not recorded'}
+                      >
+                        {initials(student.fullName)}
+                      </span>
+                      <span className="directory-name-text">
+                        {/* A real button, so the row can also be opened with the keyboard. */}
+                        <button
+                          type="button"
+                          className="directory-name-button"
+                          onClick={(event) => { event.stopPropagation(); showStudent(student.id); }}
+                        >
+                          {student.fullName}
+                        </button>
+                        {!student.isActive && <span className="inactive-tag">Inactive</span>}
+                      </span>
+                    </div>
                   </td>
                   <td>{student.email}</td>
                   <td className="directory-nowrap">{student.studentId ?? EMPTY}</td>
                   <td className="directory-nowrap">{student.studentType}</td>
                   <td>{student.major ?? EMPTY}</td>
-                  <td>{student.currentSemester ?? EMPTY}</td>
+                  <td className="directory-number">{student.currentSemester ?? EMPTY}</td>
                   <td>
                     {student.assignedAdvisor ? (
                       <>

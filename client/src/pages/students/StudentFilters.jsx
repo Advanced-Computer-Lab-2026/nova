@@ -14,7 +14,8 @@ export const EMPTY_FILTERS = Object.freeze({
 
 function FilterSelect({ label, name, value, onChange, allLabel, children }) {
   return (
-    <label className="directory-filter">
+    // A pill chip; it lights up (is-active) while a value other than "All" is chosen.
+    <label className={value !== '' ? 'directory-filter is-active' : 'directory-filter'}>
       <span>{label}</span>
       <select value={value} onChange={(event) => onChange(name, event.target.value)}>
         <option value="">{allLabel}</option>
@@ -67,7 +68,7 @@ function StudentFilters({ options, values, onChange, onClear, canClear }) {
       </FilterSelect>
 
       <div className="directory-filter-actions">
-        <button type="button" className="directory-clear-button" onClick={onClear} disabled={!canClear}>
+        <button type="button" className="secondary-button directory-clear-button" onClick={onClear} disabled={!canClear}>
           Clear filters
         </button>
       </div>
