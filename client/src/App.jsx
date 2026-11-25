@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Toaster } from 'sonner';
 import { Command } from 'cmdk';
 import {
   ArrowLeftRight, BookOpen, Building2, CalendarDays, CalendarRange, CalendarSync, Circle, CirclePlus, FileCheck,
   GraduationCap, History, House, LayoutGrid, ListX, LogOut, MessageSquareText, Receipt, Repeat, SlidersHorizontal,
-  UserCog, Users, UsersRound, Wallet, X
+  UserCog, Users, UsersRound, Wallet, X, ChevronsUpDown, UserRound
 } from 'lucide-react';
 import { PageTransition } from './theme/nebulaMotion.jsx';
+import { ConfirmDialog, Skeleton } from './pages/pageKit.jsx';
 import { apiRequest as authenticatedRequest } from './api/apiClient.js';
 import './styles.css';
 import './App.css';
@@ -119,6 +121,65 @@ function TopbarClock() {
 
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
+// ---- Account menu and profile (Req 4) ----
+const STUDENT_ROLES = ['normal_student', 'advising_student'];
+const initialsOf = (name) => (name || 'N').split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+// "advising_student" -> "Advising student" (sentence case).
+const sentence = (text) => { const value = String(text ?? '').replaceAll('_', ' ').trim(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; };
+
+// "View profile": the signed-in user's own profile, from the /me data App already loads.
+// Label / value rows and a Close button; Esc or a click outside also close it. Uses the pageKit dialog
+// classes and is rendered into the app shell, like ConfirmDialog.
+function ProfileDialog({ profile, user, loading, error, onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const data = profile ?? user ?? {};
+  const isStudent = STUDENT_ROLES.includes(data.role);
+  const shown = (value) => (value === undefined || value === null || value === '' ? 'Not recorded' : value);
+  const rows = [['Full name', data.fullName], ['GUC email', data.email], ['Role', sentence(data.role)]];
+  if (isStudent) {
+    rows.push(['Student ID', data.studentId], ['Student type', sentence(data.studentType)], ['Major', data.major],
+      ['Current semester', data.currentSemester], ['Academic standing', sentence(data.academicStanding)]);
+    if (data.role === 'advising_student') {
+      rows.push(['Assigned advisor', data.assignedAdvisor ? `${data.assignedAdvisor.fullName} · ${data.assignedAdvisor.email}` : 'Not assigned yet']);
+    }
+    rows.push(['Schedule status', data.scheduleStatus]);
+  }
+
+  const host = document.querySelector('.app-shell') || document.body;
+  return createPortal(
+    <div className="kit-dialog-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="kit-dialog profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title">
+        <div className="profile-dialog-header">
+          <span className="account-avatar is-large" aria-hidden="true">{initialsOf(data.fullName)}</span>
+          <div>
+            <h2 id="profile-dialog-title">My profile</h2>
+            <p>{sentence(data.role) || 'Your account'}</p>
+          </div>
+        </div>
+        {error && <div className="notice error" role="alert">Some profile details could not be loaded: {error} Reload the page to try again.</div>}
+        {loading ? (
+          <Skeleton lines={6} label="Loading your profile" />
+        ) : (
+          <dl className="profile-rows">
+            {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{shown(value)}</dd></div>)}
+          </dl>
+        )}
+        <div className="kit-actions">
+          <button ref={closeRef} type="button" className="secondary-button" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>,
+    host
+  );
+}
+
 async function request(path, token, options = {}) {
   return authenticatedRequest(path, {
     method: options.method || 'GET', body: options.body, token
@@ -183,6 +244,62 @@ function App({ onBeforeLogout = liftOff }) {
   const reduceMotion = useReducedMotion();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const pageStageRef = useRef(null);
+
+  // Account menu (sidebar user block), "View profile" and the log-out confirmation.
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const accountRef = useRef(null);
+  const accountTriggerRef = useRef(null);
+  const returnFocusRef = useRef(null);
+  const restoreFocus = () => { const target = returnFocusRef.current; requestAnimationFrame(() => target?.focus?.()); };
+
+  // Close the account menu on a click outside it; focus its first item when it opens.
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    accountRef.current?.querySelector('[role="menuitem"]')?.focus();
+    const onPointer = (event) => { if (!accountRef.current?.contains(event.target)) setAccountMenuOpen(false); };
+    document.addEventListener('pointerdown', onPointer);
+    return () => document.removeEventListener('pointerdown', onPointer);
+  }, [accountMenuOpen]);
+
+  function onAccountMenuKey(event) {
+    const items = [...(accountRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation();
+      setAccountMenuOpen(false); accountTriggerRef.current?.focus();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault(); items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    } else if (event.key === 'Tab') {
+      setAccountMenuOpen(false);
+    }
+  }
+
+  // Every "Log out" (topbar, Ctrl+K palette, account menu) asks first; focus comes back afterwards.
+  function requestLogout(returnTo) {
+    returnFocusRef.current = returnTo ?? document.activeElement;
+    setLogoutConfirmOpen(true);
+  }
+  function cancelLogout() {
+    setLogoutConfirmOpen(false);
+    restoreFocus();
+  }
+  async function confirmLogout() {
+    setLogoutBusy(true);
+    try { await handleLogout(); } finally { setLogoutBusy(false); setLogoutConfirmOpen(false); }
+  }
+  function openProfile() {
+    returnFocusRef.current = accountTriggerRef.current;
+    setAccountMenuOpen(false);
+    setProfileOpen(true);
+  }
+  const closeProfile = useCallback(() => { setProfileOpen(false); restoreFocus(); }, []);
 
   // Ctrl+K (Cmd+K on Mac) opens or closes the palette while signed in.
   useEffect(() => {
@@ -512,9 +629,42 @@ function App({ onBeforeLogout = liftOff }) {
             );
           })}
         </nav>
-        <div className="sidebar-account">
-          <span className="account-avatar" aria-hidden="true">{(session.user.fullName || 'N').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
-          <span className="account-copy"><strong>{session.user.fullName}</strong><small>{session.user.role.replaceAll('_', ' ')}</small></span>
+        {/* The user block opens an account menu (like Google / GitHub): profile and log out. */}
+        <div className="sidebar-account" ref={accountRef}>
+          <button
+            type="button"
+            ref={accountTriggerRef}
+            className="account-trigger"
+            aria-haspopup="menu"
+            aria-expanded={accountMenuOpen}
+            aria-controls={accountMenuOpen ? 'account-menu' : undefined}
+            aria-label={`Account menu for ${session.user.fullName}`}
+            data-tooltip={sidebarCollapsed ? 'Account' : undefined}
+            onClick={() => setAccountMenuOpen(open => !open)}
+          >
+            <span className="account-avatar" aria-hidden="true">{initialsOf(session.user.fullName)}</span>
+            <span className="account-copy"><strong>{session.user.fullName}</strong><small>{session.user.role.replaceAll('_', ' ')}</small></span>
+            <ChevronsUpDown className="account-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          {accountMenuOpen && (
+            <div id="account-menu" className="account-menu" role="menu" aria-label="Account" onKeyDown={onAccountMenuKey}>
+              <div className="account-menu-head" role="presentation">
+                <span className="account-avatar is-large" aria-hidden="true">{initialsOf(session.user.fullName)}</span>
+                <span className="account-menu-who">
+                  <strong>{profile?.fullName ?? session.user.fullName}</strong>
+                  <small>{profile?.email ?? session.user.email}</small>
+                  <span className="nb-pill is-violet account-menu-role">{sentence(session.user.role)}</span>
+                </span>
+              </div>
+              <div className="account-menu-divider" role="separator" />
+              <button type="button" role="menuitem" className="account-menu-item" onClick={openProfile}>
+                <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />View profile
+              </button>
+              <button type="button" role="menuitem" className="account-menu-item" onClick={() => { setAccountMenuOpen(false); requestLogout(accountTriggerRef.current); }}>
+                <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />Log out
+              </button>
+            </div>
+          )}
         </div>
       </aside>}
       {session && navigationOpen && <button className="sidebar-scrim" type="button" aria-label="Close navigation" onClick={() => setNavigationOpen(false)} />}
@@ -544,7 +694,7 @@ function App({ onBeforeLogout = liftOff }) {
               <kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd>
             </button>
           )}
-          {session && <button className="header-logout" onClick={handleLogout}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />Log out</button>}
+          {session && <button className="header-logout" onClick={(event) => requestLogout(event.currentTarget)}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />Log out</button>}
         </div>
       </header>
 
@@ -672,12 +822,39 @@ function App({ onBeforeLogout = liftOff }) {
               ))}
             </Command.Group>
             <Command.Group heading="Account">
-              <Command.Item value="Log out" onSelect={() => { setPaletteOpen(false); handleLogout(); }}>
+              {/* Ask after the palette has closed and handed focus back, so focus returns there. */}
+              <Command.Item value="Log out" onSelect={() => { setPaletteOpen(false); setTimeout(() => requestLogout(document.activeElement), 30); }}>
                 <LogOut className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span>Log out</span>
               </Command.Item>
             </Command.Group>
           </Command.List>
         </Command.Dialog>
+      )}
+
+      {/* "Log out?" confirmation (pageKit): Cancel focused, Esc or a click outside cancels. */}
+      {session && logoutConfirmOpen && (
+        <ConfirmDialog
+          title="Log out?"
+          confirmLabel="Log out"
+          busyLabel="Logging out…"
+          busy={logoutBusy}
+          tone="primary"
+          onConfirm={confirmLogout}
+          onCancel={cancelLogout}
+        >
+          Are you sure you want to log out of NOVA?
+        </ConfirmDialog>
+      )}
+
+      {/* Req 4: my profile, from the /me data loaded after sign-in. */}
+      {session && profileOpen && (
+        <ProfileDialog
+          profile={profile}
+          user={session.user}
+          loading={profileLoading}
+          error={!profileLoading && profile === session.user ? dashboardError : ''}
+          onClose={closeProfile}
+        />
       )}
     </div>
   );
