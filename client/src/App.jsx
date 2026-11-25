@@ -748,6 +748,7 @@ function App({ onBeforeLogout = liftOff }) {
         {session?.user?.role === 'coordinator' && activeSection === 'templates' && <ScheduleTemplates session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'assignments' && <AssignStudentGroup session={session} />}
         {session?.user?.role === 'coordinator' && activeSection === 'exit-exams' && <ExitExamRequests session={session} />}
+        {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
         {['advisor', 'coordinator', 'advising_student'].includes(session?.user?.role) && activeSection === 'extra-hours' && <ExtraHours session={session} />}
         {sessionRole === 'advising_student' && activeSection === 'payments' && <MyPayments session={session} onNavigate={setActiveSection} />}
