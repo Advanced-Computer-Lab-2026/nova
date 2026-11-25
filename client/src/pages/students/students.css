@@ -5,40 +5,73 @@
 .directory-card .section-hint { margin: 0 0 var(--nb-space-4); color: var(--nb-haze); font-size: var(--nb-text-sm); }
 .directory-notice { margin: 0 0 var(--nb-space-4); }
 
-/* Search (req 7): glass field with a glowing focus ring. */
-.directory-toolbar { position: relative; display: flex; margin: 0 0 var(--nb-space-3); }
-.directory-search-icon { position: absolute; top: 50%; left: 16px; transform: translateY(-50%); fill: none; stroke: var(--nb-haze); stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke var(--nb-fast); }
-.directory-search {
-  flex: 1 1 280px; min-width: 0; height: 46px; padding: 0 16px 0 44px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill);
+/* Search (req 7) + the Filters button, side by side. */
+.directory-toolbar { display: flex; align-items: center; gap: var(--nb-space-3); margin: 0 0 var(--nb-space-3); }
+.directory-search-field { position: relative; flex: 1 1 auto; min-width: 0; }
+.directory-search-icon { position: absolute; top: 50%; left: 16px; z-index: 1; transform: translateY(-50%); fill: none; stroke: var(--nb-haze); stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke var(--nb-fast); }
+.directory-search-field:focus-within .directory-search-icon { stroke: var(--nb-aurora); }
+/* Strong selector on purpose: the theme's input rule would otherwise reset the left padding
+   and the icon would sit on top of the placeholder. */
+.directory-card .directory-search-field input.directory-search[type="search"] {
+  width: 100%; min-width: 0; height: 46px; min-height: 46px; padding: 0 16px 0 46px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill);
   outline: 0; color: var(--nb-starlight); background: var(--nb-glass); font: inherit; font-size: var(--nb-text-md);
   transition: border-color var(--nb-fast), box-shadow var(--nb-fast);
 }
-.directory-search::placeholder { color: var(--nb-dim); }
-.directory-search:focus { border-color: var(--nb-aurora); box-shadow: var(--nb-glow-aurora); }
-.directory-toolbar:focus-within .directory-search-icon { stroke: var(--nb-aurora); }
+.directory-card .directory-search-field input.directory-search[type="search"]::placeholder { color: var(--nb-dim); }
+.directory-card .directory-search-field input.directory-search[type="search"]:focus { border-color: var(--nb-aurora); box-shadow: var(--nb-glow-aurora); }
 
-/* Filters (req 8): pill chips that wrap; a chip lights up while it holds a value. */
-.directory-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nb-space-2); margin: 0 0 var(--nb-space-5); }
-.directory-filter {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; height: 36px; padding: 0 6px 0 14px;
-  border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: var(--nb-hover);
-  font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap;
-  transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-base) var(--nb-ease), transform var(--nb-fast) var(--nb-ease);
+/* Filters (req 8): one button that opens a panel. The count shows how many filters are on. */
+.directory-filter-anchor { position: relative; flex: none; }
+.directory-filter-button { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding-inline: 18px; border-radius: var(--nb-radius-pill); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.directory-filter-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.directory-filter-button.is-active { border-color: var(--nb-aurora); color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); }
+.directory-filter-button[aria-expanded="true"] { box-shadow: var(--nb-glow-aurora); }
+
+/* Desktop: a popover under the button. */
+.filter-panel {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: flex; flex-direction: column; gap: var(--nb-space-5);
+  width: min(560px, calc(100vw - 32px)); padding: var(--nb-space-5); border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg);
+  color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+  box-shadow: var(--nb-shadow); transform-origin: top right; animation: student-panel-in var(--nb-base) var(--nb-ease);
 }
-.directory-filter:hover { border-color: var(--nb-line-strong); }
-.directory-filter select {
-  min-width: 0; max-width: 220px; height: 30px; padding: 0 6px; border: 0; border-radius: var(--nb-radius-pill); outline: 0;
-  color: var(--nb-starlight); background: transparent; font: inherit; font-weight: 600; text-overflow: ellipsis; cursor: pointer;
+.filter-panel-title { margin: 0; font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.filter-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--nb-space-4); }
+.filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.filter-field select { width: 100%; min-width: 0; text-overflow: ellipsis; cursor: pointer; }
+.filter-field select option { color: var(--nb-starlight); background: var(--nb-deep); }
+.filter-field.is-active { color: var(--nb-aurora); }
+.nova-theme .filter-field.is-active select { border-color: var(--nb-aurora); }
+.filter-panel-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); }
+.filter-panel-actions .secondary-button:disabled { opacity: .45; cursor: default; }
+@keyframes student-panel-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
+/* Phones: a drawer that slides in from the right, over a blurred backdrop. */
+.filter-backdrop { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--nb-void) 65%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: student-fade-in var(--nb-base) var(--nb-ease); }
+.filter-panel.is-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 1001; width: min(360px, 88vw); overflow-y: auto;
+  border-radius: var(--nb-radius-lg) 0 0 var(--nb-radius-lg); animation: student-drawer-in var(--nb-base) var(--nb-ease);
 }
-.directory-filter select option { color: var(--nb-starlight); background: var(--nb-deep); }
-.directory-filter:focus-within { border-color: var(--nb-glacier); box-shadow: 0 0 0 3px var(--nb-info-bg); }
-.directory-filter.is-active {
-  border-color: var(--nb-aurora); color: var(--nb-aurora);
-  background: color-mix(in srgb, var(--nb-aurora) 14%, transparent); box-shadow: var(--nb-glow-aurora); transform: translateY(-1px);
+.filter-panel.is-drawer .filter-panel-grid { grid-template-columns: 1fr; }
+.filter-panel.is-drawer .filter-panel-actions { margin-top: auto; }
+.filter-panel.is-drawer .filter-panel-actions button { flex: 1; }
+@keyframes student-drawer-in { from { transform: translateX(100%); } }
+@keyframes student-fade-in { from { opacity: 0; } }
+
+/* Active filters as removable chips under the search bar. */
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nb-space-2); margin: 0 0 var(--nb-space-4); }
+.active-filters ul { display: contents; margin: 0; padding: 0; list-style: none; }
+.active-filter-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 4px 2px 12px;
+  border: 1px solid color-mix(in srgb, var(--nb-aurora) 45%, transparent); border-radius: var(--nb-radius-pill);
+  color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); font-size: var(--nb-text-xs); font-weight: 650;
+  animation: student-fade-in var(--nb-fast) var(--nb-ease);
 }
-.directory-filter-actions { display: flex; }
-.directory-clear-button { height: 36px; border-radius: var(--nb-radius-pill); }
-.directory-clear-button:disabled { opacity: .45; cursor: default; }
+.active-filter-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.active-filter-chip button {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--nb-haze); background: transparent; font: inherit; font-size: 16px; line-height: 1; cursor: pointer; transition: color var(--nb-fast), background var(--nb-fast);
+}
+.active-filter-chip button:hover { color: var(--nb-starlight); background: var(--nb-hover); }
 
 /* Loading and empty states */
 .directory-loading { display: grid; gap: var(--nb-space-2); }
@@ -48,21 +81,27 @@
 .directory-table-wrap { margin-top: var(--nb-space-1); overflow-x: auto; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); }
 .directory-table { width: 100%; border-collapse: collapse; font-size: var(--nb-text-sm); }
 .directory-table th {
-  position: sticky; top: 0; padding: 12px 14px; border-bottom: 1px solid var(--nb-line); color: var(--nb-haze); background: var(--nb-deep);
+  position: sticky; top: 0; padding: 12px; border-bottom: 1px solid var(--nb-line); color: var(--nb-haze); background: var(--nb-deep);
   font-size: var(--nb-text-xs); font-weight: 650; text-align: left; white-space: nowrap;
 }
-.directory-table td { padding: 12px 14px; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); vertical-align: middle; overflow-wrap: anywhere; }
+.directory-table td { padding: 12px; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); vertical-align: middle; overflow-wrap: normal; word-break: normal; }
 .directory-table tbody tr:last-child td { border-bottom: 0; }
 .directory-table tbody tr { transition: background var(--nb-fast); }
 .directory-table tbody tr:hover { background: var(--nb-hover); }
 .directory-table td small { display: block; margin-top: 2px; color: var(--nb-haze); font-size: var(--nb-text-xs); }
 .directory-table .directory-number { text-align: right; font-variant-numeric: tabular-nums; }
 
-.directory-name { min-width: 200px; font-weight: 700; }
-.directory-name-cell { display: flex; align-items: center; gap: 10px; }
-.directory-name-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.directory-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.directory-blocking { min-width: 180px; color: var(--nb-haze); }
+/* "Student" column: avatar + name, then ID and email (email cut with "…", full email in the tooltip). */
+.directory-student { min-width: 210px; }
+.directory-name-cell { display: flex; align-items: flex-start; gap: 12px; }
+.directory-student-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.directory-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 700; }
+.directory-table td .directory-meta { display: flex; gap: 6px; max-width: 100%; margin: 0; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.directory-id { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.directory-email { min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.directory-email::before { content: '·'; margin-right: 6px; }
+.directory-date { min-width: 100px; font-variant-numeric: tabular-nums; }
+.directory-blocking { min-width: 120px; color: var(--nb-haze); }
 
 .directory-table tr.is-inactive td { color: var(--nb-haze); }
 .inactive-tag { display: inline-block; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-danger) 40%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-danger); background: var(--nb-danger-bg); font-size: 11px; font-weight: 700; }
@@ -109,6 +148,7 @@
 .account-tag.is-active, .standing-pill.is-success { border-color: color-mix(in srgb, var(--nb-success) 40%, transparent); color: var(--nb-success); background: var(--nb-success-bg); }
 .account-tag.is-inactive, .standing-pill.is-danger { border-color: color-mix(in srgb, var(--nb-danger) 40%, transparent); color: var(--nb-danger); background: var(--nb-danger-bg); }
 .standing-pill.is-warning { border-color: color-mix(in srgb, var(--nb-warning) 40%, transparent); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.standing-pill.is-small { padding: 1px 8px; font-size: 11px; white-space: nowrap; }
 
 /* Two groups of details side by side (they are separate topics, so each gets its own glass panel). */
 .details-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--nb-space-4); }
@@ -133,7 +173,25 @@
 /* Advising overview inside the student details (req 59) */
 .details-overview { margin-top: var(--nb-space-5); }
 
-/* Phones (390px): the ID card stacks, nothing scrolls sideways except the table wrapper. */
+/* Phones: each table row becomes a stacked card with "label: value" lines. */
+@media (max-width: 640px) {
+  .directory-table-wrap { overflow: visible; border: 0; border-radius: 0; }
+  .directory-table, .directory-table tbody, .directory-table tr, .directory-table td { display: block; width: 100%; }
+  .directory-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .directory-table tbody { display: grid; gap: var(--nb-space-3); }
+  .directory-table tbody tr { padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass); }
+  .directory-table td, .directory-table tbody tr:last-child td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--nb-space-2); padding: 5px 0; border: 0; }
+  .directory-table td::before { content: attr(data-label); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+  .directory-table td.directory-student, .directory-table tbody tr:last-child td.directory-student { display: block; min-width: 0; margin-bottom: var(--nb-space-1); padding: 0 0 var(--nb-space-3); border-bottom: 1px solid var(--nb-line); }
+  .directory-table td.directory-student::before { content: none; }
+  .directory-table .directory-number { text-align: left; }
+  .directory-blocking, .directory-date { min-width: 0; }
+  .directory-email { max-width: none; }
+  .directory-toolbar { gap: var(--nb-space-2); }
+  .directory-filter-button { padding-inline: 14px; }
+}
+
+/* Phones (390px): the ID card stacks. */
 @media (max-width: 720px) {
   .student-id-card { grid-template-columns: auto 1fr; padding: var(--nb-space-5); }
   .student-id-action { grid-column: 1 / -1; justify-self: start; }
@@ -144,11 +202,9 @@
   .details-sections { grid-template-columns: 1fr; }
   .details-grid { grid-template-columns: 1fr; gap: 3px; }
   .details-grid dd { margin-bottom: 8px; }
-  .directory-filter, .directory-filter-actions, .directory-clear-button { width: 100%; }
-  .directory-filter select { flex: 1; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .directory-filter, .directory-search, .directory-table tbody tr, .directory-name-button { transition: none; }
-  .directory-filter.is-active { transform: none; }
+  .directory-search, .directory-table tbody tr, .directory-name-button, .active-filter-chip button { transition: none; }
+  .filter-panel, .filter-panel.is-drawer, .filter-backdrop, .active-filter-chip { animation: none; }
 }
