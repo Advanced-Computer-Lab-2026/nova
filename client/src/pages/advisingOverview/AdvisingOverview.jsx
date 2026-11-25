@@ -3,6 +3,7 @@ import { getAdvisingOverview } from '../../api/advisingOverview.js';
 import BachelorProjectFact from './BachelorProjectFact.jsx';
 import ExitExamSection from './ExitExamSection.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
+import { FactIcon } from './factIcons.jsx';
 import './advisingOverview.css';
 
 // The main advising path shown by the stepper.
@@ -263,7 +264,7 @@ function AllowedHoursFact({ value, line, allowance, probation }) {
 
   return (
     <div className="overview-fact has-popover">
-      <dt className="overview-label">Allowed hours</dt>
+      <dt className="overview-label"><FactIcon name="hours" />Allowed hours</dt>
       <dd>
         <span className="overview-value">{value}</span>
         {/* Same cobalt link as "15 courses missing →", with the info icon instead of the arrow. */}
@@ -302,10 +303,10 @@ function AllowedHoursFact({ value, line, allowance, probation }) {
 
 // One fact of the box. When onLineClick is given, the line is a cobalt link that opens more
 // (e.g. the missing courses).
-function Fact({ label, value, line, onLineClick, lineRef }) {
+function Fact({ label, icon, value, line, onLineClick, lineRef }) {
   return (
     <div className="overview-fact">
-      <dt className="overview-label">{label}</dt>
+      <dt className="overview-label">{icon && <FactIcon name={icon} />}{label}</dt>
       <dd>
         <span className="overview-value">{value}</span>
         {onLineClick
@@ -505,6 +506,7 @@ function AdvisingOverview({ token, studentId }) {
           ) : (
             <Fact
               label="Bachelor project"
+              icon="project"
               {...bachelor}
               // The line ("15 courses missing") opens the list of those courses.
               onLineClick={missingCourses.length ? () => setCoursesOpen(true) : undefined}

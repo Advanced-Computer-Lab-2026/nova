@@ -2,6 +2,8 @@ import React from 'react';
 import { Pill, formatDateTime } from '../pageKit.jsx';
 import { PLAN_STATUS } from './planFormat.js';
 import './graduation.css';
+// The waypoint roadmap styles (shared with the student's accepted plan).
+import './myGraduationPlan.css';
 
 // Read-only view of one graduation plan: student, Advisor, status and the courses of each term.
 // `actions` adds buttons for the viewer (for example edit, delete or submit).
@@ -37,18 +39,22 @@ export default function GraduationPlanView({ plan, onBack, backLabel = '← Back
       {plan.terms.length === 0 ? (
         <p className="empty-state">No courses have been placed yet.</p>
       ) : (
-        <div className="plan-view-terms">
+        // Read-only roadmap: every term a waypoint, joined by a thin aurora line.
+        <ol className="gp-roadmap" aria-label="Terms of the graduation plan">
           {plan.terms.map((term) => (
-            <article key={`${term.academicYear}-${term.season}`} className="plan-view-term">
-              <header><h3>{term.label}</h3><span className="plan-hours">{term.creditHours} h</span></header>
-              <ul>
-                {term.courses.map((course) => (
-                  <li key={course.courseId}><span><strong>{course.code}</strong><small>{course.name}</small></span><span className="plan-hours">{course.creditHours} h</span></li>
-                ))}
-              </ul>
-            </article>
+            <li key={`${term.academicYear}-${term.season}`} className="gp-waypoint">
+              <span className="gp-waypoint-dot" aria-hidden="true" />
+              <article className="gp-waypoint-card">
+                <header><h3>{term.label}</h3><span className="gp-waypoint-hours">{term.creditHours} h</span></header>
+                <ul>
+                  {term.courses.map((course) => (
+                    <li key={course.courseId}><span><strong>{course.code}</strong><small>{course.name}</small></span><span className="gp-waypoint-hours">{course.creditHours} h</span></li>
+                  ))}
+                </ul>
+              </article>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
       {actions && <div className="kit-actions">{actions}</div>}
     </section>

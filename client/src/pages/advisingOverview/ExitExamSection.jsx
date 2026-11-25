@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createExitExamRequest, getStudentExitExams } from '../../api/exitExams.js';
-import { decisionMeaning, ExitExamDecision, RequestDetailsTable, Toast } from '../exitExams/ExitExamDecision.jsx';
+import { decisionMeaning, ExitExamDecision, RequestDetailsTable, RequestProgress, Toast } from '../exitExams/ExitExamDecision.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
+import { FactIcon } from './factIcons.jsx';
 
 const MIN_EXPLANATION = 10;
 const MAX_EXPLANATION = 1000;
@@ -154,6 +155,7 @@ function RequestView({ request, notice, onClose }) {
   return (
     <div className="exit-form">
       {notice && <div className="notice error exit-form-error" role="alert">{notice}</div>}
+      <RequestProgress request={request} />
       <RequestDetailsTable request={request} />
       {meaning && <p className="overview-dialog-text exit-meaning">{meaning}</p>}
       <div className="exit-actions">
@@ -211,7 +213,7 @@ function ExitExamSection({ token, studentId }) {
   // <dl> may only contain its items.
   const box = (value, line, extras = null) => (
     <div className="overview-fact">
-      <dt className="overview-label">Exit exam</dt>
+      <dt className="overview-label"><FactIcon name="exam" />Exit exam</dt>
       <dd>
         <span className="overview-value" id={`${ids}-value`}>{value}</span>
         {line}

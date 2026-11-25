@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { getMyExitExams } from '../../api/exitExams.js';
+import { RequestProgress, ResponseQuote, StatusPill } from './ExitExamDecision.jsx';
 import './myExitExams.css';
 
 // Req 115: the advising student's own exit-exam requests: status and the Coordinator's response.
@@ -7,9 +8,6 @@ import './myExitExams.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const formatDate = (value) => (value ? dateFormat.format(new Date(value)) : '—');
-
-// Status in words with an icon, never colour alone.
-const STATUS_ICONS = { pending: '○', approved: '✓', rejected: '✕' };
 
 // What each status means for the student.
 const MEANING = {
@@ -65,19 +63,25 @@ export default function MyExitExams({ token }) {
       </h3>
       <ul className="my-exit-list">
         {requests.map((request) => (
+          // One glass card per request: course as the title, a big status pill, the progress line.
           <li className="my-exit-item" key={request.id}>
-            <p className={`my-exit-status is-${request.status}`}>
-              <span aria-hidden="true">{STATUS_ICONS[request.status] ?? '•'}</span> {request.statusLabel}
-            </p>
-            <p className="my-exit-course">
-              <strong className="my-exit-code">{request.course.code}</strong> {request.course.name}
-              <span className="my-exit-date"> · Requested {formatDate(request.requestedAt)}</span>
-            </p>
+            <div className="my-exit-head">
+              <p className="my-exit-course">
+                <strong className="my-exit-code">{request.course.code}</strong> {request.course.name}
+                <span className="my-exit-date"> · Requested {formatDate(request.requestedAt)}</span>
+              </p>
+              <p className={`my-exit-status is-${request.status}`}>
+                <StatusPill status={request.status} label={request.statusLabel} large />
+              </p>
+            </div>
+            <RequestProgress request={request} />
             {MEANING[request.status] && <p className="my-exit-meaning">{MEANING[request.status]}</p>}
             {request.decision && (
               <div className="my-exit-response">
-                <p className="my-exit-response-label">Coordinator&apos;s response · {formatDate(request.decision.decidedAt)}</p>
-                <p className="my-exit-note">{request.decision.note || 'No note.'}</p>
+                <ResponseQuote
+                  note={<span className="my-exit-note">{request.decision.note || 'No note.'}</span>}
+                  label={<span className="my-exit-response-label">Coordinator&apos;s response · {formatDate(request.decision.decidedAt)}</span>}
+                />
               </div>
             )}
           </li>

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { listExitExamRequests } from '../../api/exitExams.js';
 import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
-import { decisionMeaning, ExitExamDecision, formatDate, RequestDetailsTable, Toast } from './ExitExamDecision.jsx';
+import { decisionMeaning, ExitExamDecision, formatDate, RequestDetailsTable, RequestProgress, StatusPill, Toast } from './ExitExamDecision.jsx';
+import { EmptyState } from '../pageKit.jsx';
 import './exitExams.css';
 
 const STATUS_FILTERS = [
@@ -11,14 +12,8 @@ const STATUS_FILTERS = [
   { value: 'all', label: 'All' }
 ];
 
-const STATUS_ICONS = { pending: '○', approved: '✓', rejected: '✕' };
-
 function StatusText({ request }) {
-  return (
-    <span className={`ee-status is-${request.status}`}>
-      <span aria-hidden="true">{STATUS_ICONS[request.status] ?? '•'}</span> {request.statusLabel}
-    </span>
-  );
+  return <StatusPill status={request.status} label={request.statusLabel} />;
 }
 
 function SkeletonRows() {
@@ -137,8 +132,10 @@ export default function ExitExamRequests({ session }) {
 
       {!loading && !error && requests.length === 0 ? (
         <div className="ee-empty">
-          <p><strong>{search ? 'No requests match this search.' : emptyText}</strong></p>
-          {search && <button type="button" className="secondary-button" onClick={clearSearch}>Clear search</button>}
+          <EmptyState
+            title={search ? 'No requests match this search.' : emptyText}
+            action={search && <button type="button" className="secondary-button" onClick={clearSearch}>Clear search</button>}
+          />
         </div>
       ) : (
         <div className="ee-table-wrap" aria-busy={loading}>
@@ -210,6 +207,7 @@ export default function ExitExamRequests({ session }) {
         )}
         {selected && selected.status !== 'pending' && (
           <div className="exit-form">
+            <RequestProgress request={selected} />
             <RequestDetailsTable request={selected} showStudent />
             {decisionMeaning(selected) && <p className="overview-dialog-text exit-meaning">{decisionMeaning(selected)}</p>}
             <div className="exit-actions">

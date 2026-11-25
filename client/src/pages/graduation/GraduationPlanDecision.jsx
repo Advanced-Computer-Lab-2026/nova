@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { decideGraduationPlan } from '../../api/graduationPlanDecisions.js';
+import { celebrate } from '../../theme/nebulaMotion.jsx';
 import '../advisingOverview/advisingOverview.css';
 import './graduationDecision.css';
 
@@ -113,6 +114,8 @@ export default function GraduationPlanDecision({ token, plan, onDecided, onConfl
       const result = await decideGraduationPlan(token, plan.id, { decision, note: note.trim() });
       setBusy(false);
       setConfirming(null);
+      // A big win (plan accepted): celebrate once, only after the server confirmed.
+      if (decision === 'accepted') celebrate();
       onDecided(result.plan, decision);
     } catch (error) {
       setBusy(false);

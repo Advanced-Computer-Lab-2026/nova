@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { decideExitExamRequest } from '../../api/exitExams.js';
 import '../advisingOverview/advisingOverview.css';
+// The shared status pill, progress line and response quote are styled in exitExams.css.
+import './exitExams.css';
 
 // Req 109 pieces shared by the student's Advising overview (EXIT EXAM box) and the Coordinator's
 // "Exit Exams" page: the request details, the decision form, and the toast.
@@ -32,6 +34,67 @@ export function decisionMeaning(request) {
   // Req 109: after a rejection the course must be placed in a valid term (no new request is offered).
   if (request.status === 'rejected') return `Place ${code} in a valid term in the graduation plan.`;
   return null;
+}
+
+// ---- Shared look (UI guide, Area G) ----
+
+// Status icons: clock = pending, tick = approved, cross = rejected (always next to the words).
+const STATUS_ICON_PATHS = {
+  pending: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  approved: <path d="m5.5 12.5 4.2 4L18.5 7.5" />,
+  rejected: <path d="M7 7l10 10M17 7 7 17" />
+};
+
+export function StatusPill({ status, label, large = false }) {
+  return (
+    <span className={`ee-pill is-${status}${large ? ' is-large' : ''}`}>
+      <svg viewBox="0 0 24 24" width={large ? 18 : 14} height={large ? 18 : 14} fill="none" stroke="currentColor"
+        strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {STATUS_ICON_PATHS[status] ?? <circle cx="12" cy="12" r="3" />}
+      </svg>
+      {label}
+    </span>
+  );
+}
+
+// The 3-dot progress line: Sent → In review → Decided, with who and when under the dots.
+export function RequestProgress({ request }) {
+  const decided = request.status === 'approved' || request.status === 'rejected';
+  const steps = [
+    { label: 'Sent', state: 'done', detail: [request.requestedBy?.fullName, formatDate(request.requestedAt)].filter(Boolean).join(' · ') },
+    { label: 'In review', state: decided ? 'done' : 'current', detail: decided ? null : 'Waiting for the Coordinator' },
+    {
+      label: 'Decided',
+      state: decided ? `done is-${request.status}` : 'todo',
+      detail: request.decision ? [request.decision.decidedBy?.fullName, formatDate(request.decision.decidedAt)].filter(Boolean).join(' · ') : null
+    }
+  ];
+  const stateWords = { done: 'completed', current: 'current', todo: 'not reached' };
+
+  return (
+    <ol className="ee-progress" aria-label="Request progress">
+      {steps.map((step) => (
+        <li key={step.label} className={`ee-progress-step is-${step.state}`} aria-current={step.state === 'current' ? 'step' : undefined}>
+          <span className="ee-progress-dot" aria-hidden="true" />
+          <span className="ee-progress-label">
+            {step.label}
+            <span className="ee-visually-hidden">, {stateWords[step.state.split(' ')[0]]}</span>
+          </span>
+          {step.detail && <span className="ee-progress-detail">{step.detail}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// The Coordinator's response as a quote-style glass block.
+export function ResponseQuote({ label, note }) {
+  return (
+    <figure className="ee-quote">
+      <blockquote>{note}</blockquote>
+      <figcaption>{label}</figcaption>
+    </figure>
+  );
 }
 
 // The request as a two-column table (shaded labels, a line between rows).

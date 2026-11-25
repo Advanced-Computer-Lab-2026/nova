@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getBachelorProject, removeBachelorProject, setBachelorProject } from '../../api/advisingOverview.js';
 import { Toast } from '../exitExams/ExitExamDecision.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
+import { FactIcon } from './factIcons.jsx';
 
 // Req 60: the BACHELOR PROJECT box of the advising overview for an ELIGIBLE student. Same shape
 // as the other boxes (label, value, one line). The line adds the project to the student's draft
@@ -244,7 +245,7 @@ function BachelorProjectFact({ token, studentId, summary }) {
 
   return (
     <div className="overview-fact">
-      <dt className="overview-label">Bachelor project</dt>
+      <dt className="overview-label"><FactIcon name="project" />Bachelor project</dt>
       <dd>
         <span className="overview-value">{value}</span>
         {line}
