@@ -7,7 +7,7 @@ No existing screens, records or seed accounts are removed by this feature.
 
 - **83:** An Advisor selects an assigned advising student, an academic term, courses and requested credit hours. The student must have a schedule for that term. Preview calculates eligibility and an itemized quote; submission recalculates it on the server.
 - **84–86:** Coordinators see requests with student, requesting Advisor, term, courses, hours, eligibility, prices, decision, settlement and submission date. Search uses a full GUC student ID. Advisor, decision, settlement-option and settlement-status filters combine, with 25 requests per page.
-- **87:** A Coordinator approves or rejects a pending request with a response note. Approval rechecks eligibility and prices. A changed price requires withdrawal and resubmission. Approval sets settlement to **Awaiting Payment Choice** and leaves schedules and usable hour allowances untouched.
+- **87:** A Coordinator approves or rejects a pending request with a response note. Approval rechecks eligibility and prices. A changed price requires withdrawal and resubmission. Approval sets settlement to **Awaiting Payment Choice** and immediately makes the approved hours available in the schedule builder.
 - **88:** Students can inspect their approved requests, itemized course prices and totals.
 - **95:** Students see their own requests, Advisors see requests they submitted, and Coordinators see all requests. Details include immutable submission/decision/withdrawal events, response notes, actor names and timestamps, plus the current settlement status.
 - **96:** Only the requesting Advisor can withdraw a still-pending request. The record and history remain available. A conditional database update prevents withdrawal and approval from both succeeding.
@@ -21,7 +21,7 @@ Because the existing profile has no expected-graduation date, the larger limit r
 
 Prior failed or unattended attempts identify repeated courses (EGP 1,000/hour); other requested courses cost EGP 800/hour. Completed courses cannot be requested again. Clients cannot set prices, totals, eligibility, decisions or settlement values at creation. One active request per student and term prevents parallel requests bypassing limits. Rejected and withdrawn records release that slot without deleting history.
 
-Settlement options and statuses are represented for filtering and display: Not chosen / Pay now / Next university installment, and Not available / Awaiting Payment Choice / Paid / Deferred to Next Installment / Failed / Cancelled / Refunded. Payment, deferral, cancellation, refund and schedule activation belong to other requirements and are not executed by these endpoints. A future settlement implementation must update the settlement state and append the corresponding history event atomically; it must also revalidate the current load before activation.
+Settlement options and statuses are represented for filtering and display: Not chosen / Pay now / Next university installment, and Not available / Awaiting Payment Choice / Paid / Deferred to Next Installment / Failed / Cancelled / Refunded. Payment, deferral, cancellation and refund belong to other requirements and are not executed by these endpoints. A future settlement implementation must update the settlement state and append the corresponding history event atomically.
 
 ## API
 

@@ -40,14 +40,14 @@ describe('Requirement 73: schedule credit-hour summary', () => {
     assert.equal(overage.remaining, -3);
   });
 
-  it('includes only paid or confirmed deferred settlements, excluding pending and unsettled requests', async (t) => {
+  it('counts active approved hours immediately, including requests awaiting payment', async (t) => {
     let filter;
     const requests = [
       { active: true, decision: 'pending', settlementStatus: 'not_available', requestedHours: 2 },
       { active: true, decision: 'approved', settlementStatus: 'awaiting_payment_choice', requestedHours: 3 },
       { active: true, decision: 'approved', settlementStatus: 'paid', requestedHours: 3 },
       { active: true, decision: 'approved', settlementStatus: 'deferred_to_next_installment', requestedHours: 2 },
-      { active: true, decision: 'approved', settlementStatus: 'refunded', requestedHours: 4 },
+      { active: false, decision: 'approved', settlementStatus: 'refunded', requestedHours: 4 },
       { active: false, decision: 'approved', settlementStatus: 'paid', requestedHours: 5 },
       { active: true, decision: 'rejected', settlementStatus: 'paid', requestedHours: 7 }
     ];
@@ -56,14 +56,13 @@ describe('Requirement 73: schedule credit-hour summary', () => {
       return { select: () => ({ lean: async () => requests.filter((request) =>
         request.active === query.active
         && request.decision === query.decision
-        && query.settlementStatus.$in.includes(request.settlementStatus)
       ) }) };
     });
     const result = await getActivatedExtraHours('507f1f77bcf86cd799439011', '507f1f77bcf86cd799439012');
-    assert.equal(result, 5);
+    assert.equal(result, 8);
     assert.equal(filter.decision, 'approved');
     assert.equal(filter.active, true);
-    assert.deepEqual(filter.settlementStatus.$in, ['paid', 'deferred_to_next_installment']);
+    assert.equal(Object.hasOwn(filter, 'settlementStatus'), false);
     assert.ok(ExtraHoursRequest.schema.indexes().some(([, options]) => options.unique && options.partialFilterExpression?.active === true));
   });
 });

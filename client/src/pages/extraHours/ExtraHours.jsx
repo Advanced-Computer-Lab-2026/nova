@@ -94,7 +94,7 @@ function Details({ request, role, busy, onAction, token, onSettled, focusSettlem
     <dl className="eh-facts"><div><dt>Coordinator decision</dt><dd>{labels[request.decision]}</dd></div><div><dt>Settlement choice</dt><dd>{labels[request.settlementOption]}</dd></div><div><dt>Settlement status</dt><dd>{labels[request.settlementStatus]}</dd></div></dl>
     {request.responseNote && <p><strong>Coordinator response:</strong> {request.responseNote} — {request.decidedBy?.fullName}, {date(request.decidedAt)}</p>}
     <ItemTable request={request} /><h3>Eligibility checks</h3><Eligibility value={request.eligibility} />
-    {request.decision === 'approved' && <p>Approval confirms eligibility and cost. Extra hours become usable only after settlement is confirmed.</p>}
+    {request.decision === 'approved' && <p>Active approved requests count toward your schedule’s credit-hour limit.</p>}
     {role === 'advising_student' && request.decision === 'approved' && <SettlementPanel token={token} requestId={request._id} onSettled={onSettled} scrollIntoView={focusSettlement} />}
     {role === 'coordinator' && request.decision === 'pending' && <form onSubmit={event => { event.preventDefault(); onAction('decision', { decision, note }); }}>
       <fieldset disabled={busy} className="eh-fields"><legend>Coordinator decision</legend>

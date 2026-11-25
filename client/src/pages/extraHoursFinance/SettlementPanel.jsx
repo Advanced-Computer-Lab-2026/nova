@@ -187,10 +187,10 @@ export default function SettlementPanel({ token, requestId, onSettled, scrollInt
         <legend>How do you want to settle it?</legend>
         <div className="ehf-choices" role="radiogroup" aria-label="Settlement option">
           <Choice name={`${id}-option`} value="pay_now" checked={choice === 'pay_now'} onChange={value => { setChoice(value); setConfirmed(false); }} title="Pay now">
-            <span>Pay the full amount today from your wallet or by card. Your hours activate as soon as the payment succeeds.</span>
+            <span>Pay the full amount today from your wallet or by card.</span>
           </Choice>
           <Choice name={`${id}-option`} value="next_installment" checked={choice === 'next_installment'} onChange={value => { setChoice(value); setMethod(''); }} title="Add to my next installment">
-            <span>Nothing is charged today. {money(options.amount)} is added to your {options.nextInstallment.label}, due {dateOnly(options.nextInstallment.dueDate)}. Your hours activate right away.</span>
+            <span>Nothing is charged today. {money(options.amount)} is added to your {options.nextInstallment.label}, due {dateOnly(options.nextInstallment.dueDate)}.</span>
           </Choice>
         </div>
       </fieldset>
