@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { changeStudentScheduleSlot, getDraftCourseSlotOptions } from '../../api/schedules.js';
+import { MiniWeek, scheduleSessions, SeatBar } from './ScheduleSlotAssignment.jsx';
 
 export default function ScheduleSlotChange({ token, schedule, course, slot, onCancel, onChanged }) {
   const [options, setOptions] = useState(null);
@@ -26,6 +28,12 @@ export default function ScheduleSlotChange({ token, schedule, course, slot, onCa
   }, [token, schedule.id, schedule.student.studentId, course.courseId]);
 
   const alternatives = (options?.slots ?? []).filter((candidate) => candidate.type === slot.type && candidate.slotId !== slot.slotId);
+  // Live preview: the current slot dimmed, the chosen replacement springing in.
+  const replacement = alternatives.find((candidate) => candidate.slotId === replacementSlotId);
+  const previewSessions = [
+    ...scheduleSessions(schedule, { except: slot.slotId }),
+    ...(replacement ? [{ key: `new-${replacement.slotId}`, code: course.code, type: replacement.type, day: replacement.day, startTime: replacement.startTime, endTime: replacement.endTime, state: 'pending' }] : [])
+  ];
 
   async function submit(event) {
     event.preventDefault();
@@ -51,9 +59,12 @@ export default function ScheduleSlotChange({ token, schedule, course, slot, onCa
     }
   }
 
-  return (
+  // Rendered on the app shell (like the shared ConfirmDialog): the glass card's backdrop-filter
+  // would otherwise trap this fixed pop-up inside the card.
+  const host = document.querySelector('.app-shell') || document.body;
+  return createPortal(
     <div className="slot-confirm-backdrop" role="presentation">
-      <section className="slot-confirm-dialog slot-change-dialog" role="dialog" aria-modal="true" aria-labelledby="change-slot-title">
+      <section className="slot-confirm-dialog slot-change-dialog sp-change-dialog" role="dialog" aria-modal="true" aria-labelledby="change-slot-title">
         <h3 id="change-slot-title">Change assigned {slot.type} slot</h3>
         <p>Choose a replacement {slot.type} slot for {course.code}, currently group {slot.groupNumber}.</p>
         {loading && <p className="empty-state" role="status">Loading replacement slots…</p>}
@@ -67,24 +78,27 @@ export default function ScheduleSlotChange({ token, schedule, course, slot, onCa
                 const assigned = assignedSlotIds.has(candidate.slotId);
                 const full = candidate.remainingCapacity <= 0;
                 const disabled = assigned || full;
-                return <label className="schedule-slot-change-option" key={candidate.slotId}>
+                const picked = replacementSlotId === candidate.slotId;
+                return <label className={`schedule-slot-change-option sp-slot-card${picked ? ' is-picked' : ''}${disabled ? ' is-full' : ''}`} key={candidate.slotId}>
                   <input
                     type="radio"
                     name="replacement-slot"
                     value={candidate.slotId}
-                    checked={replacementSlotId === candidate.slotId}
+                    checked={picked}
                     disabled={disabled || saving}
                     onChange={() => setReplacementSlotId(candidate.slotId)}
                   />
                   <span><strong>Group {candidate.groupNumber}</strong></span>
                   <span>{candidate.day} · {candidate.startTime}–{candidate.endTime} · Room {candidate.room}</span>
+                  <SeatBar remaining={candidate.remainingCapacity} maximum={candidate.maximumCapacity} />
                   <span className={full ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>
-                    {candidate.remainingCapacity} seats remaining{assigned ? ' · already assigned' : ''}
+                    {candidate.remainingCapacity} seats remaining{assigned ? ' · already assigned' : ''}{full && <span className="sp-full-tag">Full</span>}
                   </span>
                 </label>;
               })}
             </fieldset>
           )}
+          <MiniWeek sessions={previewSessions} label="Week preview" />
           <div className="schedule-actions">
             <button type="button" className="action-button" disabled={saving} onClick={onCancel}>Cancel</button>
             <button type="submit" className="primary-button" disabled={saving || loading || !replacementSlotId}>
@@ -96,6 +110,7 @@ export default function ScheduleSlotChange({ token, schedule, course, slot, onCa
           <button type="button" className="action-button" onClick={onCancel}>Close</button>
         </div>}
       </section>
-    </div>
+    </div>,
+    host
   );
 }
