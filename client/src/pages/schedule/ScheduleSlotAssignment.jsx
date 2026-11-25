@@ -2,6 +2,105 @@ import React, { useEffect, useState } from 'react';
 import { assignDraftCourseSlots, getDraftCourseSlotOptions, getStudentSchedule } from '../../api/schedules.js';
 
 const SLOT_TYPES = ['lecture', 'tutorial', 'lab'];
+const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
+
+// ---- Shared staff-tool pieces (also used by ScheduleSlotChange) ----
+
+// GUC teaching week, in order. Other days are added if a slot uses them.
+const MINI_WEEK_DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+const toMinutes = (time) => {
+  const [hours, minutes] = String(time ?? '0:0').split(':').map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+};
+
+// A small read-only week: the schedule's slots as chips. state "assigned" = already in the
+// schedule, "pending" = picked but not saved yet (springs in), "current" = the slot being replaced.
+// Overlapping chips on the same day sit side by side and are marked as a clash.
+export function MiniWeek({ sessions, label = 'Week preview' }) {
+  const days = [...MINI_WEEK_DAYS, ...new Set(sessions.map((item) => item.day).filter((day) => !MINI_WEEK_DAYS.includes(day)))];
+  const starts = sessions.map((item) => toMinutes(item.startTime));
+  const ends = sessions.map((item) => toMinutes(item.endTime));
+  const first = Math.min(8 * 60 + 15, ...starts);
+  const last = Math.max(17 * 60 + 45, ...ends);
+  const span = Math.max(last - first, 60);
+
+  return (
+    <figure className="sp-week" aria-label={label}>
+      <figcaption className="sp-week-title">{label}</figcaption>
+      <div className="sp-week-grid" style={{ '--sp-days': days.length }}>
+        {days.map((day) => {
+          const daySessions = sessions
+            .filter((item) => item.day === day)
+            .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
+          // Simple lanes: a chip that overlaps an earlier one moves to the next lane.
+          const laneEnds = [];
+          const placed = daySessions.map((item) => {
+            const start = toMinutes(item.startTime);
+            let lane = laneEnds.findIndex((end) => end <= start);
+            if (lane === -1) { lane = laneEnds.length; laneEnds.push(0); }
+            laneEnds[lane] = toMinutes(item.endTime);
+            return { ...item, lane };
+          });
+          const lanes = Math.max(1, laneEnds.length);
+          return (
+            <div className="sp-week-day" key={day}>
+              <span className="sp-week-day-name" title={day}>{day.slice(0, 3)}</span>
+              <div className="sp-week-day-body">
+                {placed.map((item) => (
+                  <span
+                    key={item.key}
+                    className={`sp-week-chip is-${item.type} is-${item.state}${lanes > 1 && item.state !== 'current' ? ' is-clash' : ''}`}
+                    style={{
+                      top: `${((toMinutes(item.startTime) - first) / span) * 100}%`,
+                      height: `${((toMinutes(item.endTime) - toMinutes(item.startTime)) / span) * 100}%`,
+                      left: `${(item.lane / lanes) * 100}%`,
+                      width: `${100 / lanes}%`
+                    }}
+                    title={`${item.code} · ${TYPE_LABELS[item.type] ?? item.type} · ${item.day} ${item.startTime}–${item.endTime}${item.state === 'pending' ? ' · new' : ''}${item.state === 'current' ? ' · current' : ''}`}
+                  >
+                    <strong>{item.code}</strong>
+                    <span>{item.state === 'pending' ? 'New' : item.state === 'current' ? 'Current' : (TYPE_LABELS[item.type] ?? item.type)}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="sp-week-legend">
+        <span className="sp-key is-assigned">In schedule</span>
+        <span className="sp-key is-pending">New</span>
+        {sessions.some((item) => item.state === 'current') && <span className="sp-key is-current">Being replaced</span>}
+      </p>
+    </figure>
+  );
+}
+
+// Thin seat bar: the fill shows the seats taken. Amber when under 10% is left, rose and "Full" when full.
+export function SeatBar({ remaining, maximum }) {
+  const total = Math.max(Number(maximum) || 0, 0);
+  const taken = total ? Math.min(Math.max(total - remaining, 0), total) : 0;
+  const full = remaining <= 0;
+  const low = !full && total > 0 && remaining / total < 0.1;
+  return (
+    <span className={`sp-seats${full ? ' is-full' : low ? ' is-low' : ''}`} aria-hidden="true">
+      <span className="sp-seats-fill" style={{ width: `${total ? (taken / total) * 100 : full ? 100 : 0}%` }} />
+    </span>
+  );
+}
+
+// Every slot already assigned in the schedule, as mini-week sessions.
+export function scheduleSessions(schedule, { except } = {}) {
+  return (schedule.courses ?? []).flatMap((course) => (course.slots ?? []).map((slot) => ({
+    key: slot.slotId,
+    code: course.code,
+    type: slot.type,
+    day: slot.day,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    state: except === slot.slotId ? 'current' : 'assigned'
+  })));
+}
 
 export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) {
   const [courseId, setCourseId] = useState('');
@@ -82,57 +181,92 @@ export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) 
     }
   }
 
+  // Same steps as before when a course is picked.
+  function chooseCourse(value) {
+    setCourseId(value);
+    setSelectedSlotIds([]);
+    setError('');
+    setMessage('');
+  }
+
+  // Live preview: the schedule's slots plus the slots picked but not saved yet.
+  const previewSessions = [
+    ...scheduleSessions(schedule),
+    ...(options?.slots ?? [])
+      .filter((slot) => selectedSlotIds.includes(slot.slotId))
+      .map((slot) => ({ key: `new-${slot.slotId}`, code: selectedCourse?.code ?? '', type: slot.type, day: slot.day, startTime: slot.startTime, endTime: slot.endTime, state: 'pending' }))
+  ];
+
   return (
-    <section className="schedule-slot-assignment" aria-labelledby="schedule-slot-assignment-title">
+    <section className="schedule-slot-assignment sp-tool" aria-labelledby="schedule-slot-assignment-title">
       <h3 id="schedule-slot-assignment-title">Assign course slots</h3>
       <p className="section-hint">Choose a course already in this schedule, then select one or more available slots.</p>
       {!courses.length ? <p className="empty-state">Add a course to the schedule before assigning its slots.</p> : (
         <>
-          <label className="eligible-course-select">
-            Course in draft
-            <select value={courseId} onChange={(event) => {
-              setCourseId(event.target.value);
-              setSelectedSlotIds([]);
-              setError('');
-              setMessage('');
-            }}>
-              <option value="">Select a course</option>
-              {courses.map((course) => <option key={course.courseId} value={course.courseId}>{course.code} — {course.name}</option>)}
-            </select>
-          </label>
+          {/* Course rows (one radio each); picking one does exactly what the old dropdown did. */}
+          <fieldset className="eligible-course-select sp-course-rows">
+            <legend>Course in draft</legend>
+            {courses.map((course) => {
+              const assignedCount = (course.slots ?? []).length;
+              const checked = courseId === String(course.courseId);
+              return (
+                <label key={course.courseId} className={checked ? 'sp-course-row is-selected' : 'sp-course-row'}>
+                  <input
+                    type="radio"
+                    name="assignment-course"
+                    value={course.courseId}
+                    checked={checked}
+                    onChange={(event) => chooseCourse(event.target.value)}
+                  />
+                  <span className="sp-course-code">{course.code}</span>
+                  <span className="sp-course-name">{course.name}</span>
+                  <span className={assignedCount ? 'sp-course-count is-some' : 'sp-course-count'}>
+                    {assignedCount} slot{assignedCount === 1 ? '' : 's'} assigned
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
           {loading && <p className="empty-state" role="status">Loading available slots…</p>}
           {error && <div className="notice error schedule-notice" role="alert">{error}</div>}
           {message && <div className="notice success schedule-notice" role="status">{message}</div>}
-          {options && <form onSubmit={submit}>
-            {!options.slots.length ? <p className="empty-state">No lecture, tutorial or lab slots are listed for this offering.</p> : <div className="eligible-slot-results">
-              {SLOT_TYPES.map((type) => {
-                const slots = options.slots.filter((slot) => slot.type === type);
-                return <section className="eligible-slot-type" key={type} aria-labelledby={`assignment-slots-${type}`}>
-                  <h4 id={`assignment-slots-${type}`}>{type}</h4>
-                  {!slots.length ? <p className="eligible-slot-empty">No {type} groups are listed.</p> : <ul className="eligible-slot-list">
-                    {slots.map((slot) => {
-                      const full = slot.remainingCapacity <= 0;
-                      const disabled = slot.isAssigned || full;
-                      return <li key={slot.slotId}>
-                        <label className="schedule-slot-option">
-                          <input
-                            type="checkbox"
-                            checked={slot.isAssigned || selectedSlotIds.includes(slot.slotId)}
-                            disabled={disabled || saving}
-                            onChange={() => toggleSlot(slot.slotId)}
-                          />
-                          <span className="schedule-slot-option-details">
-                            <strong>Group {slot.groupNumber}{slot.isAssigned ? ' · Assigned' : ''}</strong>
-                            <span>{slot.day} · {slot.startTime}–{slot.endTime} · Room {slot.room}</span>
-                            <span className={full ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>{slot.remainingCapacity} seats remaining</span>
-                          </span>
-                        </label>
-                      </li>;
-                    })}
-                  </ul>}
-                </section>;
-              })}
-            </div>}
+          {options && <form onSubmit={submit} className="sp-assign-form">
+            <div className="sp-assign-body">
+              {!options.slots.length ? <p className="empty-state">No lecture, tutorial or lab slots are listed for this offering.</p> : <div className="eligible-slot-results sp-slot-columns">
+                {SLOT_TYPES.map((type) => {
+                  const slots = options.slots.filter((slot) => slot.type === type);
+                  return <section className={`eligible-slot-type sp-slot-type is-${type}`} key={type} aria-labelledby={`assignment-slots-${type}`}>
+                    <h4 id={`assignment-slots-${type}`}>{TYPE_LABELS[type]}</h4>
+                    {!slots.length ? <p className="eligible-slot-empty">No {type} groups are listed.</p> : <ul className="eligible-slot-list">
+                      {slots.map((slot) => {
+                        const full = slot.remainingCapacity <= 0;
+                        const disabled = slot.isAssigned || full;
+                        const picked = selectedSlotIds.includes(slot.slotId);
+                        return <li key={slot.slotId}>
+                          <label className={`schedule-slot-option sp-slot-card${picked ? ' is-picked' : ''}${slot.isAssigned ? ' is-assigned' : ''}${full ? ' is-full' : ''}`}>
+                            <input
+                              type="checkbox"
+                              checked={slot.isAssigned || picked}
+                              disabled={disabled || saving}
+                              onChange={() => toggleSlot(slot.slotId)}
+                            />
+                            <span className="schedule-slot-option-details">
+                              <strong>Group {slot.groupNumber}{slot.isAssigned ? ' · Assigned' : ''}</strong>
+                              <span>{slot.day} · {slot.startTime}–{slot.endTime} · Room {slot.room}</span>
+                              <SeatBar remaining={slot.remainingCapacity} maximum={slot.maximumCapacity} />
+                              <span className={full ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>
+                                {slot.remainingCapacity} seats remaining{full && <span className="sp-full-tag">Full</span>}
+                              </span>
+                            </span>
+                          </label>
+                        </li>;
+                      })}
+                    </ul>}
+                  </section>;
+                })}
+              </div>}
+              <MiniWeek sessions={previewSessions} label="Week preview" />
+            </div>
             {options.slots.length > 0 && <button className="primary-button schedule-slot-assign-button" type="submit" disabled={saving || loading || selectedSlotIds.length === 0}>
               {saving ? <><span className="inline-spinner" aria-hidden="true" /> Assigning…</> : 'Assign selected slots'}
             </button>}
