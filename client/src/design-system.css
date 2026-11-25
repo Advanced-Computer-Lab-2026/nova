@@ -284,6 +284,54 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar-title { font-size: 16px; }
 }
 
+/* Account menu: the sidebar user block is a button that opens a small glass menu above it. */
+.sidebar-account { position: relative; }
+.account-trigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: var(--nb-space-2); border: 1px solid transparent;
+  border-radius: var(--nb-radius-md); color: inherit; background: transparent; font: inherit; text-align: left;
+  transition: background var(--nb-fast), border-color var(--nb-fast);
+}
+.account-trigger:hover, .account-trigger[aria-expanded='true'] { border-color: var(--nb-line); background: var(--nb-hover); }
+.account-chevron { flex: 0 0 16px; margin-left: auto; color: var(--nb-haze); }
+.nova-theme .account-avatar.is-large { width: 40px; height: 40px; flex: 0 0 40px; font-size: var(--nb-text-sm); }
+.account-menu {
+  position: absolute; z-index: 45; right: 0; bottom: calc(100% + var(--nb-space-2)); left: 0; padding: var(--nb-space-2);
+  border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-md); color: var(--nb-starlight);
+  background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+  box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease);
+}
+.account-menu-head { display: flex; align-items: center; gap: var(--nb-space-3); padding: var(--nb-space-2); }
+.account-menu-who { display: grid; gap: 2px; min-width: 0; }
+.account-menu-who strong { overflow: hidden; color: var(--nb-starlight); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-who small { color: var(--nb-haze); font-size: var(--nb-text-xs); overflow-wrap: anywhere; }
+.account-menu-role { justify-self: start; margin-top: var(--nb-space-1); }
+.account-menu-divider { height: 1px; margin: 6px 0; background: var(--nb-line); }
+.account-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0;
+  border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: transparent; font: 600 14px var(--nb-font-ui); text-align: left;
+  transition: background var(--nb-fast);
+}
+.account-menu-item:hover, .account-menu-item:focus-visible { background: var(--nb-hover); }
+.account-menu-item svg { flex: 0 0 18px; color: var(--nb-haze); }
+@media (min-width: 921px) {
+  .nova-theme.is-sidebar-collapsed .account-trigger { justify-content: center; padding: var(--nb-space-1); }
+  .nova-theme.is-sidebar-collapsed .account-chevron { display: none; }
+  .nova-theme.is-sidebar-collapsed .account-menu { right: auto; width: 260px; }
+}
+
+/* "My profile" dialog (Req 4): label / value rows, not a card per field. */
+.kit-dialog.profile-dialog { width: min(100%, 520px); max-height: calc(100vh - 32px); overflow: auto; }
+.profile-dialog-header { display: flex; align-items: center; gap: var(--nb-space-3); margin-bottom: var(--nb-space-4); }
+.profile-dialog-header h2 { margin: 0; }
+.profile-dialog-header p { margin: 2px 0 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.profile-rows { margin: 0; border-top: 1px solid var(--nb-line); }
+.profile-rows > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--nb-space-3); padding: 10px 0; border-bottom: 1px solid var(--nb-line); }
+.profile-rows dt { color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; }
+.profile-rows dd { margin: 0; color: var(--nb-starlight); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .profile-rows > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
 /* Readability (WCAG AA) of shared elements on the dark glass. */
 /* Links: Glacier instead of the browser's default blue / purple. */
 .nova-theme a, .nova-theme a:visited { color: var(--nb-glacier); }
