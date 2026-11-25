@@ -6,27 +6,14 @@
 .nova-theme .workspace-dashboard h1, .nova-theme .workspace-dashboard h2 { margin: 0; }
 .workspace-dashboard .eyebrow { margin: 0 0 4px; }
 
-/* ---------- Hero ---------- */
-.workspace-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 46%); gap: var(--nb-space-6); align-items: stretch; }
-.workspace-hero-copy { align-self: center; padding: var(--nb-space-3) 0; }
+/* ---------- Hero: the greeting takes the full width; the stat tiles follow directly ---------- */
+.workspace-hero { display: block; }
+.workspace-hero-copy { padding: var(--nb-space-3) 0 0; }
 .nova-theme .workspace-hero h1 { margin: 6px 0 12px; font-size: clamp(32px, 3.6vw, 46px); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; }
 .hero-greeting { color: var(--nb-starlight); }
 .workspace-hero-copy > p:not(.eyebrow) { max-width: 46ch; margin: 0; color: var(--nb-haze); font-size: var(--nb-text-md); }
 .hero-chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-top: var(--nb-space-4); }
 .hero-chips .nb-pill { text-transform: capitalize; }
-
-/* ---------- Campus viewport (picture, with a CSS-drawn campus underneath as a fallback) ---------- */
-.campus-viewport { position: relative; min-height: 220px; margin: 0; overflow: hidden; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); background: var(--nb-deep); box-shadow: var(--nb-shadow); isolation: isolate; }
-.campus-scene, .campus-photo { position: absolute; inset: 0; }
-.campus-scene { background: var(--nb-deep); }
-.campus-illustration { display: block; width: 100%; height: 100%; animation: campus-zoom 24s var(--nb-ease) infinite alternate; transform-origin: 60% 70%; }
-.campus-photo { background: url('/nova/campus.webp') center / cover no-repeat, url('/nebula/campus.webp') center / cover no-repeat; animation: campus-zoom 24s var(--nb-ease) infinite alternate; }
-.campus-viewport::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--nb-void) 80%, transparent), transparent 55%); pointer-events: none; }
-.campus-viewport figcaption { position: absolute; z-index: 1; inset: auto 18px 16px; display: flex; align-items: center; gap: 10px; color: var(--nb-starlight); }
-.campus-viewport figcaption > svg { color: var(--nb-aurora); }
-.campus-viewport figcaption strong { display: block; font-family: var(--nb-font-display); font-size: var(--nb-text-sm); letter-spacing: .08em; }
-.campus-viewport figcaption small { display: block; color: var(--nb-haze); font-size: var(--nb-text-xs); }
-@keyframes campus-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 
 /* ---------- Stat tiles ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--nb-space-4); margin: 0; padding: 0; perspective: 900px; }
@@ -218,8 +205,6 @@
 }
 @media (max-width: 760px) { .now-layer { display: none; } }
 @media (max-width: 920px) {
-  .workspace-hero { grid-template-columns: 1fr; gap: var(--nb-space-4); }
-  .campus-viewport { min-height: 190px; }
   .workspace-columns { grid-template-columns: 1fr; }
   .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-notifications { grid-column: 1 / -1; }
@@ -246,6 +231,6 @@
   .wallet-card-amount { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .campus-photo, .campus-illustration, .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
+  .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
   .stat-tile { transform: none !important; }
 }
