@@ -1,2 +1,81 @@
-.eligible-courses-panel{margin-top:30px;padding-top:26px;border-top:1px solid #edf1ef}.eligible-courses-panel h2{margin:0 0 8px;color:#244640;font:700 20px/1.3 'Manrope',sans-serif}.eligible-courses-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1fr) auto;align-items:end;gap:12px;margin-top:18px}.eligible-courses-form label{display:grid;gap:6px;color:#29443e;font-size:13px;font-weight:600}.eligible-courses-form input,.eligible-courses-form select{box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border:1px solid #cfdcd6;border-radius:8px;color:#173532;background:#fff;font:inherit}.eligible-courses-form input:focus,.eligible-courses-form select:focus{outline:2px solid #b9d9d0;border-color:#147968}.eligible-courses-form button{min-height:42px}.eligible-courses-summary{margin:18px 0 10px;color:#526963;font-size:13px}.eligible-courses-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}.eligible-courses-list li{padding:14px;border:1px solid #e2ebe6;border-left:3px solid #147968;border-radius:8px;background:#fbfdfc}.eligible-courses-list li div{display:flex;flex-wrap:wrap;gap:4px 10px;color:#29443e}.eligible-courses-list li strong{color:#173532;font-family:'Manrope',sans-serif}.eligible-courses-list li p{margin:8px 0 0;color:#677b76;font-size:12.5px}@media(max-width:760px){.eligible-courses-form,.eligible-courses-list{grid-template-columns:1fr}.eligible-courses-form button{width:100%}}
-.eligible-course-select{display:grid;max-width:560px;gap:6px;color:#29443e;font-size:13px;font-weight:600}.eligible-course-select select{box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border:1px solid #cfdcd6;border-radius:8px;color:#173532;background:#fff;font:inherit}.eligible-course-select select:focus{outline:2px solid #b9d9d0;border-color:#147968}.eligible-slot-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}.eligible-slot-type{min-width:0;padding:14px;border:1px solid #e2ebe6;border-radius:8px;background:#fbfdfc}.eligible-slot-type h3{margin:0 0 10px;color:#244640;font:700 15px/1.3 'Manrope',sans-serif;text-transform:capitalize}.eligible-slot-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}.eligible-slot-list li{display:grid;gap:4px;padding:10px;border:1px solid #e2ebe6;border-radius:7px;background:#fff;color:#526963;font-size:12.5px}.eligible-slot-list li strong{color:#173532;font-size:13px}.eligible-slot-capacity{color:#147968;font-weight:700}.eligible-slot-capacity.is-full{color:#9b4d35}.eligible-slot-empty{margin:0;color:#677b76;font-size:12.5px}.eligible-course-select{margin-top:10px}@media(max-width:900px){.eligible-slot-results{grid-template-columns:1fr}}
+/* Eligible courses (read-only browser), the "Add an eligible course" panel and the shared slot
+   lists. Nebula tokens only: no hex colours. Seat bars and the "Full" tag come from
+   schedulePanel.css (same page). */
+
+/* ---- "Other eligible courses": a glass section ---- */
+.nova-theme .eligible-courses-panel.ec-panel {
+  margin-top: var(--nb-space-5); padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
+  background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+}
+.nova-theme .eligible-courses-panel h2 { margin: 0 0 var(--nb-space-1); color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.nova-theme .eligible-courses-panel .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+.eligible-courses-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr) auto; align-items: end; gap: var(--nb-space-3); margin-top: var(--nb-space-4); }
+.eligible-courses-form label { display: grid; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.nova-theme .eligible-courses-form input,
+.nova-theme .eligible-courses-form select { box-sizing: border-box; width: 100%; min-height: 44px; transition: border-color var(--nb-fast), box-shadow var(--nb-fast); }
+.nova-theme .eligible-courses-form input:focus,
+.nova-theme .eligible-courses-form select:focus { border-color: var(--nb-aurora); outline: none; box-shadow: var(--nb-glow-aurora); }
+.nova-theme .eligible-courses-form select option { color: var(--nb-starlight); background: var(--nb-deep); }
+.nova-theme .eligible-courses-form button { min-height: 44px; margin: 0; }
+.eligible-courses-summary { margin: var(--nb-space-4) 0 var(--nb-space-2); color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+/* ---- Course cards with credit pills (shared by both panels) ---- */
+.nova-theme .ec-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--nb-space-2); min-width: 0; max-width: none; margin: var(--nb-space-3) 0 0; padding: 0; border: 0; }
+.nova-theme .ec-cards legend { grid-column: 1 / -1; margin-bottom: var(--nb-space-2); padding: 0; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.ec-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 12px 14px;
+  border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); color: var(--nb-starlight); background: var(--nb-hover); cursor: pointer;
+  transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-fast), transform var(--nb-fast) var(--nb-ease);
+}
+.ec-card:hover { border-color: var(--nb-line-strong); transform: translateY(-1px); }
+.ec-card input { grid-row: span 3; margin: 0; accent-color: var(--nb-aurora); }
+.ec-card.is-selected { border-color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 10%, transparent); box-shadow: var(--nb-glow-aurora); }
+.ec-card-code { font: 650 var(--nb-text-sm) var(--nb-font-display); }
+.ec-card-name { overflow: hidden; color: var(--nb-haze); font-size: var(--nb-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ec-card-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ec-pill { padding: 1px 9px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ec-pill.is-credit { border-color: color-mix(in srgb, var(--nb-violet) 45%, transparent); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-violet) 16%, transparent); }
+
+/* ---- "Add an eligible course": a glass section; the cards open with <Expand> ---- */
+.nova-theme .ec-add-panel {
+  margin-top: var(--nb-space-5); padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
+  background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+}
+.ec-add-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nb-space-3); }
+.nova-theme .ec-add-head h3 { margin: 0 0 var(--nb-space-1); color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.nova-theme .ec-add-head .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.nova-theme .ec-add-panel .ec-add-toggle { display: inline-flex; align-items: center; min-height: 40px; margin: 0; border-radius: var(--nb-radius-pill); }
+.nova-theme .ec-add-panel .ec-add-toggle[aria-expanded="true"] { border-color: var(--nb-aurora); color: var(--nb-aurora); }
+.nova-theme .ec-add-panel .notice, .nova-theme .ec-add-panel .empty-state { margin: var(--nb-space-3) 0 0; }
+.ec-add-body { display: grid; gap: var(--nb-space-3); padding: 2px 2px var(--nb-space-1); }
+.nova-theme .ec-add-body .ec-add-button { justify-self: start; min-height: 44px; margin: 0; border-radius: var(--nb-radius-pill); }
+
+/* ---- Read-only slot lists (lecture / tutorial / lab) ---- */
+.eligible-slot-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nb-space-4); margin-top: var(--nb-space-4); }
+.eligible-slot-type { --ec-type: var(--nb-lecture); min-width: 0; }
+.eligible-slot-type.is-tutorial { --ec-type: var(--nb-tutorial); }
+.eligible-slot-type.is-lab { --ec-type: var(--nb-lab); }
+.nova-theme .eligible-slot-type h3 { display: flex; align-items: center; gap: var(--nb-space-2); margin: 0 0 var(--nb-space-2); color: var(--nb-starlight); font: 650 var(--nb-text-sm) var(--nb-font-display); }
+.eligible-slot-type h3::before { width: 8px; height: 8px; border-radius: 50%; content: ''; background: var(--ec-type); box-shadow: 0 0 8px var(--ec-type); }
+.eligible-slot-list { display: grid; gap: var(--nb-space-2); margin: 0; padding: 0; list-style: none; }
+.eligible-slot-list li { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--nb-line); border-left: 3px solid var(--ec-type, var(--nb-lecture)); border-radius: var(--nb-radius-md); color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-sm); }
+.eligible-slot-list li strong { color: var(--nb-starlight); font-size: var(--nb-text-sm); }
+.eligible-slot-capacity { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; font-variant-numeric: tabular-nums; }
+.eligible-slot-capacity.is-full { color: var(--nb-danger); }
+.eligible-slot-empty { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+@media (max-width: 900px) {
+  .eligible-slot-results { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .eligible-courses-form { grid-template-columns: 1fr; }
+  .nova-theme .eligible-courses-form button { width: 100%; }
+  .nova-theme .eligible-courses-panel.ec-panel, .nova-theme .ec-add-panel { padding: var(--nb-space-4); }
+  .nova-theme .ec-add-panel .ec-add-toggle, .nova-theme .ec-add-body .ec-add-button { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-card { transition: none; }
+  .ec-card:hover { transform: none; }
+}
