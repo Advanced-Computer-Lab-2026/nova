@@ -21,7 +21,7 @@ function AcademicRecordPanel({ token, studentId = null, title, onBack, backLabel
   const content = (
     <>
       {onBack && (
-        <button type="button" className="academic-back-button" onClick={onBack}>{backLabel}</button>
+        <button type="button" className="secondary-button academic-back-button" onClick={onBack}>{backLabel}</button>
       )}
       {title && <h2 className="academic-title">{title}</h2>}
       {/* Req 115: the advising student's own exit-exam requests (own record only; hidden when none). */}

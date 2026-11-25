@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createExitExamRequest, getStudentExitExams } from '../../api/exitExams.js';
 import { decisionMeaning, ExitExamDecision, RequestDetailsTable, Toast } from '../exitExams/ExitExamDecision.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
+import { FactIcon } from './factIcons.jsx';
 
 const MIN_EXPLANATION = 10;
 const MAX_EXPLANATION = 1000;
@@ -211,7 +212,7 @@ function ExitExamSection({ token, studentId }) {
   // <dl> may only contain its items.
   const box = (value, line, extras = null) => (
     <div className="overview-fact">
-      <dt className="overview-label">Exit exam</dt>
+      <dt className="overview-label"><FactIcon name="exam" />Exit exam</dt>
       <dd>
         <span className="overview-value" id={`${ids}-value`}>{value}</span>
         {line}
