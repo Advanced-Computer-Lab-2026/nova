@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createExitExamRequest, getStudentExitExams } from '../../api/exitExams.js';
-import { decisionMeaning, ExitExamDecision, RequestDetailsTable, Toast } from '../exitExams/ExitExamDecision.jsx';
+import { decisionMeaning, ExitExamDecision, RequestDetailsTable, RequestProgress, Toast } from '../exitExams/ExitExamDecision.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
 import { FactIcon } from './factIcons.jsx';
 
@@ -155,6 +155,7 @@ function RequestView({ request, notice, onClose }) {
   return (
     <div className="exit-form">
       {notice && <div className="notice error exit-form-error" role="alert">{notice}</div>}
+      <RequestProgress request={request} />
       <RequestDetailsTable request={request} />
       {meaning && <p className="overview-dialog-text exit-meaning">{meaning}</p>}
       <div className="exit-actions">
