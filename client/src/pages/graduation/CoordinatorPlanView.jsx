@@ -28,6 +28,10 @@ export default function CoordinatorPlanView({ plan, onBack, backLabel = '← Bac
         <Pill tone={status.tone}>{status.label}</Pill>
       </div>
 
+      {/* Decision screen (UI guide, Area H): the plan summary on the left, the decision panel on
+          the right while the plan is submitted; stacked on smaller screens. */}
+      <div className={actions ? 'cpv-body has-decision' : 'cpv-body'}>
+      <div className="cpv-summary">
       {/* The facts on one line (wraps on small screens). */}
       <dl className="cpv-facts">
         <div><dt>Advisor</dt><dd>{plan.advisor.fullName ?? '—'}{plan.advisor.email && <span className="cpv-muted"> ({plan.advisor.email})</span>}</dd></div>
@@ -93,8 +97,10 @@ export default function CoordinatorPlanView({ plan, onBack, backLabel = '← Bac
           </table>
         </div>
       )}
+      </div>
 
-      {actions && <div className="kit-actions">{actions}</div>}
+      {actions && <aside className="cpv-decision" aria-label="Decision">{actions}</aside>}
+      </div>
     </section>
   );
 }
