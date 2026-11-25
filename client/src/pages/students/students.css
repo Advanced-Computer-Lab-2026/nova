@@ -22,7 +22,8 @@
 
 /* Filters (req 8): one button that opens a panel. The count shows how many filters are on. */
 .directory-filter-anchor { position: relative; flex: none; }
-.directory-filter-button { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding-inline: 18px; border-radius: var(--nb-radius-pill); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* ".directory-toolbar" makes this stronger than the shared .secondary-button rule, whose top margin pushed it down. */
+.directory-toolbar .directory-filter-button { display: inline-flex; align-items: center; gap: 8px; height: 46px; min-height: 46px; margin: 0; padding-block: 0; padding-inline: 18px; border-radius: var(--nb-radius-pill); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .directory-filter-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .directory-filter-button.is-active { border-color: var(--nb-aurora); color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); }
 .directory-filter-button[aria-expanded="true"] { box-shadow: var(--nb-glow-aurora); }
@@ -42,6 +43,7 @@
 .filter-field.is-active { color: var(--nb-aurora); }
 .nova-theme .filter-field.is-active select { border-color: var(--nb-aurora); }
 .filter-panel-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); }
+.filter-panel-actions button { margin: 0; }
 .filter-panel-actions .secondary-button:disabled { opacity: .45; cursor: default; }
 @keyframes student-panel-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
 
@@ -125,7 +127,7 @@
 .student-avatar.is-large { width: 72px; height: 72px; font-size: var(--nb-text-xl); box-shadow: 0 0 0 3px var(--ring), 0 0 24px -6px var(--ring); }
 
 /* Student details (req 9): the "ID card" header. */
-.details-back-button { margin: 0 0 var(--nb-space-5); }
+.student-details .details-back-button { display: inline-flex; align-items: center; margin: 0 0 var(--nb-space-5); }
 .student-id-card {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--nb-space-5);
   margin: 0 0 var(--nb-space-5); padding: var(--nb-space-5) var(--nb-space-6); border-radius: var(--nb-radius-lg);
@@ -188,7 +190,7 @@
   .directory-blocking, .directory-date { min-width: 0; }
   .directory-email { max-width: none; }
   .directory-toolbar { gap: var(--nb-space-2); }
-  .directory-filter-button { padding-inline: 14px; }
+  .directory-toolbar .directory-filter-button { padding-inline: 14px; }
 }
 
 /* Phones (390px): the ID card stacks. */
