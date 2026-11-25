@@ -295,7 +295,7 @@ export async function startGatewayPayment(requestId, user) {
 }
 
 // Req 92: confirm that the amount is added to the next university installment. This creates an
-// outstanding deferred charge and activates the hours immediately, without any wallet or gateway
+// outstanding deferred charge without any wallet or gateway
 // charge.
 export async function deferToNextInstallment(requestId, user, { confirm } = {}) {
   if (confirm !== true) throw new PaymentError(400, 'Confirm that the amount will be added to your next university installment.');

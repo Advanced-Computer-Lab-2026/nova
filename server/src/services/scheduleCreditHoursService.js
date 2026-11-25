@@ -2,18 +2,15 @@ import mongoose from 'mongoose';
 import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
 import { calculateAllowance } from './advisingOverviewService.js';
 
-// Only settled extra-hours requests grant usable hours. Coordinator approval alone
-// leaves settlementStatus at awaiting_payment_choice.
 export async function getActivatedExtraHours(studentId, termId) {
   if (!mongoose.isValidObjectId(studentId) || !mongoose.isValidObjectId(termId)) return 0;
-  const settled = await ExtraHoursRequest.find({
+  const approved = await ExtraHoursRequest.find({
     student: studentId,
     term: termId,
     active: true,
-    decision: 'approved',
-    settlementStatus: { $in: ['paid', 'deferred_to_next_installment'] }
+    decision: 'approved'
   }).select('requestedHours').lean();
-  return settled.reduce((sum, request) => sum + (Number.isFinite(request.requestedHours) ? request.requestedHours : 0), 0);
+  return approved.reduce((sum, request) => sum + (Number.isFinite(request.requestedHours) ? request.requestedHours : 0), 0);
 }
 
 export function calculateScheduleCreditHours({ courses, student, extra = 0 }) {

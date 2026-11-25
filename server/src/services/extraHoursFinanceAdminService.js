@@ -114,7 +114,7 @@ export async function getFinancialRecordDetails(recordId) {
       responseNote: request.responseNote || null,
       settlementOption: request.settlementOption,
       settlementStatus: request.settlementStatus,
-      hoursActive: request.active && request.decision === 'approved' && ['paid', 'deferred_to_next_installment'].includes(request.settlementStatus),
+      hoursActive: request.active && request.decision === 'approved',
       history: (request.history ?? []).map((event) => ({
         action: event.action,
         actor: event.actor?.fullName ?? null,

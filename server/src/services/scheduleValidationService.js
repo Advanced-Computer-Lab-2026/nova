@@ -38,7 +38,7 @@ const sessionsOverlap = (a, b) =>
 //  - mandatoryCourses: [{ courseId, code }] failed or unattended courses with no approved removal
 //  - completedCourseIds: courses the student has passed
 //  - allowance: result of calculateAllowance (allowedHours is null for first-year students)
-//  - approvedExtraHours: hours from an approved request with a paid or confirmed deferred settlement
+//  - approvedExtraHours: hours from an active, coordinator-approved request
 export function findDraftValidationIssues({
   courses,
   mandatoryCourses = [],
