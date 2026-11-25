@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
-import CampusIllustration from './CampusIllustration.jsx';
 import { CountUp, StaggerList, ease, staggerItem, useSpotlight } from '../../theme/nebulaMotion.jsx';
 import { findCurrentClass, findNextClass, formatCountdown, greeting, minutesNow, todayName, toMinutes } from './dashboardTime.js';
 import './dashboard.css';
@@ -76,17 +75,6 @@ function StatTile({ icon: Icon, label, value, note, ring }) {
       <span className="stat-tile-label">{label}</span>
       {note && <small className="stat-tile-note">{note}</small>}
     </motion.article>
-  );
-}
-
-// The campus "viewport": the Nova University picture when it exists, drawn in CSS underneath otherwise.
-function CampusViewport() {
-  return (
-    <figure className="campus-viewport" role="img" aria-label="Nova University campus at night under the aurora">
-      <div className="campus-scene" aria-hidden="true"><CampusIllustration /></div>
-      <div className="campus-photo" aria-hidden="true" />
-      <figcaption><Orbit size={16} strokeWidth={1.75} aria-hidden="true" /><span><strong>Nova University</strong><small>Planet Nova Prime</small></span></figcaption>
-    </figure>
   );
 }
 
@@ -178,7 +166,6 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
             {!isStudent && <span className="nb-pill is-violet">{(profile?.role || user.role).replaceAll('_', ' ')}</span>}
           </div>
         </div>
-        <CampusViewport />
       </section>
 
       <StaggerList as="div" className="stat-row">
