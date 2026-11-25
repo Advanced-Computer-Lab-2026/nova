@@ -65,7 +65,12 @@
 .sp-slot-type.is-lecture { --sp-type: var(--nb-lecture); }
 .sp-slot-type.is-tutorial { --sp-type: var(--nb-tutorial); }
 .sp-slot-type.is-lab { --sp-type: var(--nb-lab); }
+/* Reset the old light column / list-item boxes from eligibleCourses.css inside this tool:
+   the slot cards themselves are the boxes here. */
+.nova-theme .schedule-slot-assignment .sp-slot-type { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .nova-theme .sp-slot-type .eligible-slot-list { display: grid; gap: var(--nb-space-2); margin: 0; padding: 0; list-style: none; }
+.nova-theme .sp-slot-type .eligible-slot-list li { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.nova-theme .schedule-slot-assignment .sp-course-rows { max-width: none; color: var(--nb-starlight); }
 .nova-theme .sp-slot-type .eligible-slot-empty { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
 
 /* A slot as a selectable card (assignment checkboxes and change radios). */
