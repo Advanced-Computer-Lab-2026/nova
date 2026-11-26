@@ -247,25 +247,31 @@ function Sun() {
 const PATH = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0, 46, 78), new THREE.Vector3(8, 22, 38), new THREE.Vector3(5, 4, 2), new THREE.Vector3(2, 2.4, -62),
   new THREE.Vector3(9, 4, -126), new THREE.Vector3(-4, 2.6, -147.5), new THREE.Vector3(-3.1, 1.3, -151.4)
-], false, 'centripetal');
+], false, 'catmullrom', 0.5);
+// Same number of points as PATH and no repeated points, so both curves move together without jumps.
 const LOOK = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -12), new THREE.Vector3(0, 0, -70), PLANET.clone(),
-  PLANET.clone(), PLANET.clone().add(new THREE.Vector3(-3, 1.5, 2)), PLANET.clone().add(new THREE.Vector3(-6, 1, 6))
-], false, 'centripetal');
+  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -14), new THREE.Vector3(0, 0, -80), PLANET.clone().add(new THREE.Vector3(0, 0, 4)),
+  PLANET.clone().add(new THREE.Vector3(-1, 0.5, 1)), PLANET.clone().add(new THREE.Vector3(-3, 1.5, 2)), PLANET.clone().add(new THREE.Vector3(-6, 1, 6))
+], false, 'catmullrom', 0.5);
+// Even speed along the path: a table from "fraction of time" to "fraction of distance", eased gently.
+const easeInOut = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
 
 function Director({ clock, onFinish, onLanding, hazeRef }) {
   const { camera } = useThree();
   const position = useMemo(() => new THREE.Vector3(), []);
-  const look = useMemo(() => new THREE.Vector3(), []);
+  const look = useMemo(() => new THREE.Vector3(0, 0, 0), []);
+  const target = useMemo(() => new THREE.Vector3(), []);
   const finished = useRef(false);
   const landed = useRef(false);
   useFrame((_, delta) => {
     // Real time, so a slow computer skips frames instead of playing in slow motion.
-    clock.current += Math.min(delta, 0.25);
+    clock.current += Math.min(delta, 0.05);
     const time = clock.current;
-    const u = smoother(clamp01(time / DURATION));
+    const u = easeInOut(clamp01(time / DURATION));
     PATH.getPointAt(u, position);
-    LOOK.getPointAt(u, look);
+    // The aim follows the same progress; it is smoothed so it never snaps.
+    LOOK.getPoint(PATH.getUtoTmapping(u), target);
+    look.lerp(target, Math.min(1, delta * 6));
     camera.position.copy(position);
     camera.lookAt(look);
     // Entering the atmosphere: the view fills with haze, then the campus appears behind it.
@@ -291,7 +297,7 @@ export default function NovaIntro({ onDone, onLanding }) {
 
   // Safety net: whatever happens (slow GPU, lost WebGL context), the intro ends on time.
   useEffect(() => {
-    const timer = window.setTimeout(finish, (DURATION + 1.5) * 1000);
+    const timer = window.setTimeout(finish, (DURATION + 4) * 1000);
     return () => window.clearTimeout(timer);
   }, []);
 

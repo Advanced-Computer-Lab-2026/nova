@@ -176,10 +176,10 @@ function Drift({ still }) {
   return null;
 }
 
-export default function CampusScene() {
+export default function CampusScene({ active = true }) {
   const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return (
-    <Canvas className="campus-scene" frameloop={still ? 'demand' : 'always'} dpr={[1, 1.5]}
+    <Canvas className="campus-scene" frameloop={still || !active ? 'demand' : 'always'} dpr={[1, 1.5]}
       camera={{ fov: 42, near: 0.5, far: 1400, position: [-8, 3.6, 40] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}>
       <fog attach="fog" args={[HAZE, 70, 420]} />

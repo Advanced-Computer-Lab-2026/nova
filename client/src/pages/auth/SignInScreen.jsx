@@ -51,7 +51,8 @@ export default function SignInScreen({
 }) {
   const [introPlaying, setIntroPlaying] = useState(shouldPlayIntro);
   const [webgl] = useState(hasWebGL);
-  // One 3D scene at a time: the campus starts while the intro descends through the atmosphere.
+  // The campus is prepared (shaders compiled, one frame drawn) at the start, so nothing freezes later,
+  // but it only animates once the intro descends into the atmosphere: one moving 3D scene at a time.
   const [campusReady, setCampusReady] = useState(() => !shouldPlayIntro());
 
   function introDone() {
@@ -64,7 +65,7 @@ export default function SignInScreen({
     <div className="signin-stage">
       <div className="signin-backdrop" aria-hidden="true">
         {webgl ? (
-          campusReady && <Suspense fallback={null}><CampusScene /></Suspense>
+          <Suspense fallback={null}><CampusScene active={campusReady} /></Suspense>
         ) : (
           <CampusIllustration />
         )}
