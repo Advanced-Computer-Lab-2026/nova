@@ -40,6 +40,14 @@ body:has(.exit-dialog[open] .eh-request-dialog) { overflow: hidden; }
    ".eh-page button" rule above would otherwise paint them like every other button. */
 .nova-theme .eh-page button.danger-button { border: 1px solid color-mix(in srgb, var(--nb-danger) 55%, transparent); color: var(--nb-danger); background: var(--nb-danger-bg); }
 .nova-theme .eh-page button.danger-button:hover:not(:disabled) { border-color: var(--nb-danger); color: var(--nb-void); background: var(--nb-danger); }
+/* Shared filter bar inside this page: keep the chip "×" and the "Clear all" link small (the
+   ".eh-page button" rule above would otherwise turn them into big pill buttons). */
+.nova-theme .eh-page .sh-chip button { width: 24px; min-width: 24px; height: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.nova-theme .eh-page .sh-chips .text-button { min-height: 0; padding: 4px; border: 0; background: transparent; color: var(--nb-glacier); }
+/* Students have no search box: put the Filters button on the right so its panel opens on screen. */
+.eh-page .sh-toolbar:not(:has(.sh-search)) { justify-content: flex-end; }
+.eh-list-actions { justify-content: flex-end; margin-bottom: var(--nb-space-3); }
+
 /* Reject and Approve: one row, the same size, Approve on the right. */
 .eh-decision-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); }
 .eh-decision-actions button { min-width: 144px; }

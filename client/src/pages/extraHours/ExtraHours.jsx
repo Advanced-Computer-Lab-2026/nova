@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { extraHoursRequest, listExtraHours } from '../../api/extraHours.js';
 import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
 import { EmptyState, Skeleton } from '../pageKit.jsx';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import './extraHours.css';
@@ -15,6 +16,12 @@ const labels = {
   // Settlement events added by Reqs 90-93.
   deferred: 'Added to next installment', payment_failed: 'Card payment failed', payment_cancelled: 'Card payment cancelled'
 };
+// The list filters: [filter key, label, values]. Same keys and values as before.
+const FILTER_FIELDS = [
+  ['decision', 'Coordinator decision', ['pending', 'approved', 'rejected', 'withdrawn']],
+  ['settlementOption', 'Settlement option', ['none', 'pay_now', 'next_installment']],
+  ['settlementStatus', 'Settlement status', ['not_available', 'awaiting_payment_choice', 'paid', 'deferred_to_next_installment', 'failed', 'cancelled', 'refunded']]
+];
 const money = value => new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(value);
 const date = value => value ? new Date(value).toLocaleString() : '—';
 function ItemTable({ request }) {
@@ -180,6 +187,16 @@ export default function ExtraHours({ session }) {
   // The same reset the "Clear filters" button always did (also offered by the empty state).
   function clearFilters() { setStudentSearch(''); setFilters({ studentId: '', advisorId: '', decision: '', settlementOption: '', settlementStatus: '', page: 1 }); }
   const filterActive = Boolean(filters.studentId || filters.advisorId || filters.decision || filters.settlementOption || filters.settlementStatus);
+  // The active filters as chips. Removing one sets it back to "All" with the same filter() call.
+  const chips = [
+    filters.studentId && { name: 'studentId', text: `Student ID: ${filters.studentId}` },
+    filters.advisorId && { name: 'advisorId', text: `Advisor: ${data?.advisors?.find(advisor => advisor._id === filters.advisorId)?.fullName ?? 'Selected advisor'}` },
+    ...FILTER_FIELDS.filter(([key]) => filters[key]).map(([key, label]) => ({ name: key, text: `${label}: ${labels[filters[key]] ?? filters[key]}` }))
+  ].filter(Boolean);
+  function removeChip(name) {
+    if (name === 'studentId') setStudentSearch('');
+    filter(name, '');
+  }
   // Empty list: explain why and what to do next (only mention filters when one is active).
   const emptyCopy = filterActive
     ? { title: 'No requests match these filters.', text: 'Change or clear the filters to see more requests.' }
@@ -212,15 +229,21 @@ export default function ExtraHours({ session }) {
   return <div className="kit-page eh-page"><header><h1>Extra-hours requests</h1><p>{user.role === 'advising_student' ? 'Review your requested courses, Coordinator decisions and settlement history.' : 'Manage extra-hours requests and track their decisions and settlement status.'}</p></header>
     {user.role === 'advisor' && <CreateRequest token={token} onCreated={() => { setMessage('Request submitted to the Coordinator.'); setRevision(value => value + 1); }} />}
     <section className="kit-panel eh-panel"><h2>{user.role === 'advising_student' ? 'My requests' : 'Requests'}</h2>
-      {user.role !== 'advising_student' && <form className="eh-filters" onSubmit={event => { event.preventDefault(); filter('studentId', studentSearch.trim()); }}><label htmlFor={`${id}-search`}>Student ID<input id={`${id}-search`} placeholder="61-1001" value={studentSearch} onChange={event => setStudentSearch(event.target.value)} /></label><button type="submit" disabled={busy}>Search</button></form>}
-      <div className="eh-filters">
-        {user.role === 'coordinator' && <label htmlFor={`${id}-advisor`}>Requesting Advisor<select id={`${id}-advisor`} value={filters.advisorId} onChange={event => filter('advisorId', event.target.value)}><option value="">All Advisors</option>{data?.advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>)}</select></label>}
-        {[
-          ['decision', 'Coordinator decision', ['pending', 'approved', 'rejected', 'withdrawn']],
-          ['settlementOption', 'Settlement option', ['none', 'pay_now', 'next_installment']],
-          ['settlementStatus', 'Settlement status', ['not_available', 'awaiting_payment_choice', 'paid', 'deferred_to_next_installment', 'failed', 'cancelled', 'refunded']]
-        ].map(([key, label, values]) => <label key={key} htmlFor={`${id}-${key}`}>{label}<select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>)}
-        <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button>
+      {/* One "Filters (n)" button with the same filters (same state, same filter() calls, same
+          request params); active filters as removable chips with "Clear all". */}
+      <FilterBar
+        id={`${id}-filters`} label="Search and filters" panelTitle="Filter extra-hours requests"
+        {...(user.role !== 'advising_student' ? {
+          searchLabel: 'Student ID', searchValue: studentSearch, onSearchChange: setStudentSearch,
+          onSearchSubmit: () => filter('studentId', studentSearch.trim()), searchPlaceholder: 'Student ID, e.g. 61-1001'
+        } : {})}
+        activeCount={chips.filter(chip => chip.name !== 'studentId').length} chips={chips} onRemoveChip={removeChip}
+        onClearAll={clearFilters} canClear={filterActive || Boolean(studentSearch)}
+      >
+        {user.role === 'coordinator' && <FilterField id={`${id}-advisorId`} label="Requesting advisor" active={Boolean(filters.advisorId)}><select id={`${id}-advisorId`} value={filters.advisorId} onChange={event => filter('advisorId', event.target.value)}><option value="">All advisors</option>{data?.advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>)}</select></FilterField>}
+        {FILTER_FIELDS.map(([key, label, values]) => <FilterField key={key} id={`${id}-${key}`} label={label} active={Boolean(filters[key])}><select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></FilterField>)}
+      </FilterBar>
+      <div className="eh-filters eh-list-actions">
         <button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>
       </div>
       {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
