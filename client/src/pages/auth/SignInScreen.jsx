@@ -2,13 +2,15 @@ import React, { Suspense, lazy, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import CampusIllustration from '../dashboard/CampusIllustration.jsx';
-import { markIntroSeen, prefersReducedMotion, shouldPlayIntro } from '../../theme/intro/introSupport.js';
+import { hasWebGL, markIntroSeen, prefersReducedMotion, shouldPlayIntro } from '../../theme/intro/introSupport.js';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
 // state and the handlers; this component only displays them. The 3D intro is loaded lazily, so
 // three.js is only downloaded here, and only when the intro actually plays.
 const NovaIntro = lazy(() => import('../../theme/intro/NovaIntro.jsx'));
+// The campus at dusk in real-time 3D; the flat drawing stays as the fallback without WebGL.
+const CampusScene = lazy(() => import('./CampusScene.jsx'));
 
 // The logout "lift-off": the workspace pulls away into the stars before the sign-in screen returns.
 // App.jsx awaits it at the start of handleLogout.
@@ -48,17 +50,24 @@ export default function SignInScreen({
   message, error, busy, onSubmit, moveTo
 }) {
   const [introPlaying, setIntroPlaying] = useState(shouldPlayIntro);
+  const [webgl] = useState(hasWebGL);
+  // One 3D scene at a time: the campus starts while the intro descends through the atmosphere.
+  const [campusReady, setCampusReady] = useState(() => !shouldPlayIntro());
 
   function introDone() {
     markIntroSeen();
+    setCampusReady(true);
     setIntroPlaying(false);
   }
 
   return (
     <div className="signin-stage">
       <div className="signin-backdrop" aria-hidden="true">
-        <CampusIllustration />
-        <div className="signin-photo" />
+        {webgl ? (
+          campusReady && <Suspense fallback={null}><CampusScene /></Suspense>
+        ) : (
+          <CampusIllustration />
+        )}
         <div className="signin-shade" />
       </div>
 
@@ -141,7 +150,7 @@ export default function SignInScreen({
 
       {introPlaying && (
         <Suspense fallback={<div className="nova-intro is-loading" aria-hidden="true" />}>
-          <NovaIntro onDone={introDone} />
+          <NovaIntro onDone={introDone} onLanding={() => setCampusReady(true)} />
         </Suspense>
       )}
     </div>
