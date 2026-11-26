@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { extraHoursRequest, listExtraHours } from '../../api/extraHours.js';
-import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
-import { EmptyState, Skeleton } from '../pageKit.jsx';
+import { ConfirmDialog, EmptyState, Skeleton } from '../pageKit.jsx';
 import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
@@ -43,31 +42,8 @@ function Eligibility({ value }) {
   </dl>;
 }
 
-// A short confirmation before a final action. A native <dialog>, so it also shows on top of the
-// request dialog (same look as the exit-exam confirmation). Confirm only runs the action that the
-// button ran before; Cancel or Esc does nothing.
-function ConfirmAction({ open, title, text, confirmLabel, tone, onCancel, onConfirm }) {
-  const dialogRef = useRef(null);
-  const cancelRef = useRef(null);
-  const ids = useId();
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) { dialog.showModal(); cancelRef.current?.focus(); }
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-  return <dialog ref={dialogRef} className="exit-dialog is-compact exit-confirm-dialog" aria-labelledby={`${ids}-title`} aria-describedby={`${ids}-text`} onCancel={event => { event.preventDefault(); onCancel(); }}>
-    {open && <>
-      <h3 className="exit-dialog-title exit-confirm-title" id={`${ids}-title`}>{title}</h3>
-      <p className="exit-confirm-text" id={`${ids}-text`}>{text}</p>
-      <div className="exit-actions exit-actions-equal">
-        <button type="button" ref={cancelRef} onClick={onCancel}>Cancel</button>
-        <button type="button" className={tone === 'danger' ? 'danger-button' : 'primary-button'} onClick={onConfirm}>{confirmLabel}</button>
-      </div>
-    </>}
-  </dialog>;
-}
-
+// Texts of the short confirmations (shared pageKit ConfirmDialog). Confirm only runs the action that
+// the button ran before; Cancel or Esc does nothing.
 const CONFIRM_COPY = {
   approved: { title: 'Approve this request?', text: 'Your response note is saved with the decision.', confirmLabel: 'Approve', tone: 'primary' },
   rejected: { title: 'Reject this request?', text: 'Your response note is saved with the decision.', confirmLabel: 'Reject', tone: 'danger' },
@@ -157,7 +133,7 @@ function Details({ request, role, busy, onAction, token, onSettled, focusSettlem
       </fieldset>
     </form>}
     {role === 'advisor' && request.decision === 'pending' && <button type="button" className="danger-button" disabled={busy} onClick={() => setConfirming('withdraw')}>Withdraw pending request</button>}
-    <ConfirmAction open={Boolean(confirming)} {...(CONFIRM_COPY[confirming] ?? CONFIRM_COPY.approved)} onCancel={() => setConfirming(null)} onConfirm={confirmAction} />
+    {confirming && <ConfirmDialog title={CONFIRM_COPY[confirming].title} confirmLabel={CONFIRM_COPY[confirming].confirmLabel} busyLabel="Saving…" busy={busy} tone={CONFIRM_COPY[confirming].tone} onConfirm={confirmAction} onCancel={() => setConfirming(null)}>{CONFIRM_COPY[confirming].text}</ConfirmDialog>}
     <h3>Status and decision history</h3>
     <ol className="eh-history">{request.history.map((event, index) => <li key={index}><strong>{labels[event.action] || event.action}</strong> — {event.actor?.fullName || 'Staff'} — {date(event.occurredAt)}<p>{labels[event.decision]} · {labels[event.settlementStatus]}{event.note ? ` · ${event.note}` : ''}</p></li>)}</ol>
   </section>;
@@ -226,7 +202,22 @@ export default function ExtraHours({ session }) {
       setData(previous => previous && { ...previous, requests: previous.requests.map(item => (item._id === request._id ? request : item)) });
     } catch { /* the list refresh button still works */ }
   }
+  // The request details show as a full view in the page (no modal), under the same condition the
+  // dialog used. The list and the request form stay mounted (only hidden), so nothing typed is lost.
+  const showDetails = Boolean(selected) && !loading;
+  const detailRef = useRef(null);
+  useEffect(() => {
+    if (!showDetails) return;
+    detailRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    detailRef.current?.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [showDetails, selected?._id]);
+  // "← Back to requests": what closing the dialog did (same state change, focus back to the row button).
+  function backToRequests() {
+    setSelected(null);
+    requestAnimationFrame(() => returnFocusTo.current?.focus());
+  }
   return <div className="kit-page eh-page"><header><h1>Extra-hours requests</h1><p>{user.role === 'advising_student' ? 'Review your requested courses, Coordinator decisions and settlement history.' : 'Manage extra-hours requests and track their decisions and settlement status.'}</p></header>
+    <div className="eh-list-view" hidden={showDetails}>
     {user.role === 'advisor' && <CreateRequest token={token} onCreated={() => { setMessage('Request submitted to the Coordinator.'); setRevision(value => value + 1); }} />}
     <section className="kit-panel eh-panel"><h2>{user.role === 'advising_student' ? 'My requests' : 'Requests'}</h2>
       {/* One "Filters (n)" button with the same filters (same state, same filter() calls, same
@@ -247,15 +238,15 @@ export default function ExtraHours({ session }) {
         <button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>
       </div>
       {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
-        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
+        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
       </tbody></table></div>}<div className="eh-filters"><button disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page}</span><button disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div></>}
     </section>
     {!selected && <>{message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}</>}
-    <OverviewDialog open={Boolean(selected) && !loading} title="Extra-hours request" onClose={() => setSelected(null)} returnFocusTo={returnFocusTo} busy={busy}>
-      <div className="eh-request-dialog">
-        {selected && <Details request={selected} role={user.role} busy={busy} onAction={action} token={token} onSettled={refreshSelected} focusSettlement={focusSettlement} />}
-        {message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}
-      </div>
-    </OverviewDialog>
+    </div>
+    {showDetails && <div className="eh-detail-view" ref={detailRef}>
+      <button type="button" className="kit-back" onClick={backToRequests} disabled={busy}>← Back to requests</button>
+      <Details request={selected} role={user.role} busy={busy} onAction={action} token={token} onSettled={refreshSelected} focusSettlement={focusSettlement} />
+      {message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}
+    </div>}
   </div>;
 }
