@@ -48,19 +48,14 @@
 .signin-card footer svg { color: var(--nb-aurora); }
 
 /* ---------- Intro overlay ---------- */
-.nova-intro { position: fixed; inset: 0; z-index: 200; background: var(--nb-void); transition: opacity .6s var(--nb-ease); }
+.nova-intro { position: fixed; inset: 0; z-index: 200; background: var(--nb-void); transition: opacity .65s var(--nb-ease); }
 .nova-intro canvas { display: block; }
 .nova-intro.is-leaving { opacity: 0; pointer-events: none; }
-/* A film title card: the word fades in slowly while its tracking widens a little, then fades out. */
-.nova-intro-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; pointer-events: none; color: var(--nb-starlight); }
-.nova-intro-word { padding-left: .5em; font-family: var(--nb-font-display); font-size: clamp(44px, 7vw, 96px); font-weight: 200; letter-spacing: .5em; opacity: 0; animation: intro-title 2.3s cubic-bezier(.45, 0, .2, 1) 1.2s forwards; }
-.nova-intro-caption { padding-left: .4em; color: var(--nb-haze); font: 500 var(--nb-text-sm) var(--nb-font-ui); letter-spacing: .4em; text-transform: uppercase; opacity: 0; animation: intro-caption 2s cubic-bezier(.45, 0, .2, 1) 1.45s forwards; }
-@keyframes intro-title { 0% { opacity: 0; letter-spacing: .42em; } 30% { opacity: .95; } 75% { opacity: .95; } 100% { opacity: 0; letter-spacing: .56em; } }
-@keyframes intro-caption { 0% { opacity: 0; } 35% { opacity: .8; } 75% { opacity: .8; } 100% { opacity: 0; } }
-/* Entering Nova Prime's atmosphere: the view fills with scattered light (opacity driven by the camera). */
-.nova-intro-haze { position: absolute; inset: 0; pointer-events: none; opacity: 0; background:
-  radial-gradient(ellipse 120% 80% at 30% 70%, color-mix(in srgb, var(--nb-peach) 55%, transparent), transparent 70%),
-  linear-gradient(180deg, color-mix(in srgb, var(--nb-glacier) 55%, var(--nb-deep)) 0%, color-mix(in srgb, var(--nb-violet) 35%, var(--nb-deep)) 55%, color-mix(in srgb, var(--nb-pink) 30%, var(--nb-deep)) 100%); }
+.nova-intro-title { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .35em; pointer-events: none; font-family: var(--nb-font-display); font-size: clamp(48px, 9vw, 120px); font-weight: 300; color: var(--nb-starlight); text-shadow: 0 0 30px color-mix(in srgb, var(--nb-glacier) 70%, transparent); }
+.nova-intro-title span { opacity: 0; transform: translateY(14px); filter: blur(8px); animation: intro-letter 2.2s var(--nb-ease) forwards; animation-delay: calc(.25s + var(--i) * .14s); }
+@keyframes intro-letter { 0% { opacity: 0; transform: translateY(14px); filter: blur(8px); } 35% { opacity: 1; transform: none; filter: blur(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); filter: blur(6px); } }
+.nova-intro-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--nb-peach) 85%, transparent), color-mix(in srgb, var(--nb-pink) 55%, transparent) 40%, color-mix(in srgb, var(--nb-violet) 40%, transparent) 70%, transparent); animation: intro-flash 1.1s ease-in-out 3.7s forwards; }
+@keyframes intro-flash { 0% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: .85; } }
 .nova-theme .nova-intro-skip, .nova-intro-skip { position: absolute; right: 28px; bottom: 28px; min-height: 40px; padding: 0 18px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-void) 50%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font: 650 var(--nb-text-sm) var(--nb-font-ui); cursor: pointer; transition: border-color var(--nb-fast), background var(--nb-fast); }
 .nova-intro-skip:hover { border-color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 15%, transparent); }
 
