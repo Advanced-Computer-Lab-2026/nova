@@ -164,14 +164,40 @@
 .workspace-dashboard.is-staff { gap: var(--nb-space-4); }
 .staff-greeting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .nova-theme .staff-greeting h1 { margin: 0; font: 600 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
-.staff-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: var(--nb-space-5); align-items: stretch; }
-.staff-main-primary { display: grid; gap: var(--nb-space-5); align-content: start; min-width: 0; }
+.staff-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--nb-space-5); align-items: stretch; }
+.staff-main-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nb-space-5); align-content: start; min-width: 0; }
+/* Grid items may shrink to their column (they would otherwise grow to their content and spill
+   under the Notifications column). */
+.staff-main > *, .staff-main-primary > *, .staff-tools > * { min-width: 0; }
 .staff-main > .staff-notifications { min-width: 0; }
 .staff-tools { display: grid; gap: var(--nb-space-3); min-width: 0; }
 .nova-theme .staff-tools > h2 { font-size: var(--nb-text-lg); }
 .staff-tools .quick-action-list { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .nova-theme :is(.pending-table, .pending-work-table) .pending-nowrap { white-space: nowrap; }
 .pending-work-panel .sh-toolbar { margin-top: var(--nb-space-2); }
+
+/* Pending work on the dashboard fits its card: no forced table width, text wraps inside cells. */
+.nova-theme .workspace-dashboard .pending-table-wrap { overflow-x: visible; }
+.nova-theme .workspace-dashboard .pending-table { min-width: 0; table-layout: auto; }
+.nova-theme .workspace-dashboard .pending-table td { overflow-wrap: anywhere; }
+.nova-theme .workspace-dashboard .pending-table td small { white-space: normal; overflow-wrap: anywhere; }
+.pending-work-panel .sh-toolbar { flex-wrap: wrap; }
+.pending-work-panel .sh-search { flex: 1 1 220px; }
+
+/* ---------- Student dashboard: balanced columns, no empty area ----------
+   With a timetable both columns stretch to the same height and Notifications fills the rest of
+   the right column. Without one (.is-compact) the schedule note is a compact full-width row and
+   At a glance and Notifications sit side by side under it. */
+.workspace-columns:not(.is-compact) { align-items: stretch; }
+@media (min-width: 921px) {
+  .workspace-columns:not(.is-compact) .dashboard-rail { display: flex; flex-direction: column; gap: var(--nb-space-4); }
+  .workspace-columns:not(.is-compact) .dashboard-rail > .dashboard-notifications { flex: 1 1 auto; }
+}
+.workspace-columns.is-compact { grid-template-columns: minmax(0, 1fr); }
+.workspace-columns.is-compact .week-overview { padding: 18px 22px; }
+.workspace-columns.is-compact .dashboard-empty { min-height: 0; margin-top: 12px; padding: 14px 18px; }
+.workspace-columns.is-compact .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+@media (max-width: 760px) { .workspace-columns.is-compact .dashboard-rail { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Calendar sync (dashboard panel and the Calendar page) ---------- */
 .calendar-card { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; }
@@ -221,11 +247,13 @@
   .nova-theme .pending-filters { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) { .now-layer { display: none; } }
-@media (max-width: 1080px) { .staff-main { grid-template-columns: 1fr; } }
+@media (max-width: 1280px) { .staff-main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 920px) {
   .workspace-columns { grid-template-columns: 1fr; }
   .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-notifications { grid-column: 1 / -1; }
+  /* Without a next-class card, At a glance and Notifications share the row (no half-empty row). */
+  .dashboard-rail:not(:has(.next-class)) > .dashboard-notifications, .workspace-columns.is-compact .dashboard-rail > .dashboard-notifications { grid-column: auto; }
   .mandatory-candidates-panel { grid-template-columns: 1fr; }
   .mandatory-candidates-panel .candidate-results { grid-column: auto; }
   .group-meters { grid-template-columns: 1fr; }

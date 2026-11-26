@@ -185,7 +185,6 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
 
   const name = profile?.fullName || user.fullName || 'there';
   const roleLabel = ROLE_LABELS[user.role] || 'NOVA workspace';
-  const quickLinks = navigation.filter((item) => item.id !== 'dashboard').slice(0, 4);
   const unreadCount = notifications.filter((item) => !item.isRead).length;
   const hasWeek = schedule?.courses?.length > 0;
   const creditHours = schedule?.courses?.reduce((total, course) => total + (course.creditHours || 0), 0) ?? null;
@@ -281,7 +280,9 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
         <StatTile icon={Moon} label="Days off" value={daysOff} ring={daysOff === null ? undefined : daysOff / teachingDays} note={`Out of ${teachingDays} days`} />
       </StaggerList>
 
-      <div className="workspace-columns">
+      {/* With a timetable: two balanced columns. Without one: a compact schedule note, then At a glance
+          and Notifications side by side (no empty area). */}
+      <div className={!scheduleLoading && !hasWeek ? "workspace-columns is-compact" : "workspace-columns"}>
         <section className="week-overview nb-spotlight" ref={weekRef} aria-labelledby="week-title">
           <header className="dashboard-panel-heading">
             <div><p className="eyebrow">Your timetable</p><h2 id="week-title">Weekly schedule</h2></div>
@@ -317,19 +318,7 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
             {profile?.blockingStep && <p className="snapshot-next-step"><span>Next step</span>{profile.blockingStep}</p>}
           </section>
 
-          <section className="quick-actions">
-            <header><p className="eyebrow">Navigate</p><h2>Quick actions</h2></header>
-            {quickLinks.length ? <div className="quick-action-list">{quickLinks.map((item) => {
-              const Icon = QUICK_ICONS[item.id] ?? Compass;
-              return (
-                <button type="button" key={item.id} onClick={() => onNavigate(item.id)}>
-                  <span className="quick-action-icon"><Icon size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-                  <strong>{item.label}</strong>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
-              );
-            })}</div> : <p className="empty-state">Your main workspace is ready.</p>}
-          </section>
+          {/* Quick actions were removed here: they only repeated the sidebar links. */}
 
           {notificationsPanel()}
         </aside>
