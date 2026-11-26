@@ -1,4 +1,26 @@
 // Pieces shared by the create and edit course offering pages.
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ease } from '../../theme/nebulaMotion.jsx';
+
+// Rows that slide in when added and fade out when removed (transform + opacity only).
+export function AnimatedList({ className, children }) {
+  return <div className={className}><AnimatePresence initial={false}>{children}</AnimatePresence></div>;
+}
+export function AnimatedItem({ className, children }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      layout={!reduce}
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -8, transition: { duration: 0.2, ease } }}
+      transition={{ duration: 0.28, ease }}
+    >
+      {children}
+    </motion.div>
+  );
+}
 
 export const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 export const SLOT_TYPES = [
@@ -188,25 +210,25 @@ export function SlotsTable({ slots, renderActions }) {
             <th>Day</th>
             <th>Time</th>
             <th>Room</th>
-            <th>Capacity</th>
-            <th>Assigned</th>
-            <th>Remaining</th>
+            <th className="is-num">Capacity</th>
+            <th className="is-num">Assigned</th>
+            <th className="is-num">Remaining</th>
             {renderActions && <th aria-label="Actions" />}
           </tr>
         </thead>
         <tbody>
           {slots.map((slot) => (
             <tr key={slot._id}>
-              <td>{capitalize(slot.type)}</td>
-              <td>{slot.groupNumber}</td>
-              <td>{slot.day}</td>
-              <td>
+              <td data-label="Type">{capitalize(slot.type)}</td>
+              <td data-label="Group">{slot.groupNumber}</td>
+              <td data-label="Day">{slot.day}</td>
+              <td data-label="Time">
                 {slot.startTime}–{slot.endTime}
               </td>
-              <td>{slot.room}</td>
-              <td>{slot.maximumCapacity}</td>
-              <td>{slot.assignedStudentCount}</td>
-              <td>{slot.remainingCapacity}</td>
+              <td data-label="Room">{slot.room}</td>
+              <td data-label="Capacity" className="is-num">{slot.maximumCapacity}</td>
+              <td data-label="Assigned" className="is-num">{slot.assignedStudentCount}</td>
+              <td data-label="Remaining" className="is-num">{slot.remainingCapacity}</td>
               {renderActions && <td className="offering-table__actions">{renderActions(slot)}</td>}
             </tr>
           ))}
