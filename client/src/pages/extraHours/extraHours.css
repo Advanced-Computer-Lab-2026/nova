@@ -35,3 +35,15 @@ body:has(.exit-dialog[open] .eh-request-dialog) { overflow: hidden; }
 .eh-history { position: relative; border-left: 2px solid color-mix(in srgb, var(--nb-aurora) 45%, transparent); }
 .eh-history > * { position: relative; }
 .eh-history > *::before { content: ''; position: absolute; left: -30px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--nb-aurora); box-shadow: 0 0 10px var(--nb-aurora); }
+
+/* Destructive actions (Reject, Withdraw) look different from the rest. Needed because the
+   ".eh-page button" rule above would otherwise paint them like every other button. */
+.nova-theme .eh-page button.danger-button { border: 1px solid color-mix(in srgb, var(--nb-danger) 55%, transparent); color: var(--nb-danger); background: var(--nb-danger-bg); }
+.nova-theme .eh-page button.danger-button:hover:not(:disabled) { border-color: var(--nb-danger); color: var(--nb-void); background: var(--nb-danger); }
+/* Reject and Approve: one row, the same size, Approve on the right. */
+.eh-decision-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); }
+.eh-decision-actions button { min-width: 144px; }
+@media (max-width: 600px) {
+  .eh-decision-actions { flex-direction: column-reverse; }
+  .eh-decision-actions button { width: 100%; }
+}

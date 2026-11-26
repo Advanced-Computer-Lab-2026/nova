@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight, BellRing, BookOpen, CalendarDays, CalendarRange, CheckCheck, Clock3, Compass, GraduationCap,
-  Inbox, Layers, Moon, Orbit, Repeat, Search, Sparkles, Users, Wallet, Wrench
+  Inbox, Layers, Moon, Orbit, Repeat, Search, Sparkles, Users, Wallet
 } from 'lucide-react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
@@ -176,8 +176,6 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
           <StatTile icon={Moon} label="Days off" value={daysOff} ring={daysOff === null ? undefined : daysOff / teachingDays} note={`Out of ${teachingDays} days`} />
         </> : <>
           <StatTile icon={BellRing} label="Unread updates" value={unreadCount} note={`${notifications.length} in your inbox`} />
-          <StatTile icon={Wrench} label="Workspace tools" value={navigation.length - 1} note="In the sidebar" />
-          <StatTile icon={CalendarRange} label={now.toLocaleDateString('en-GB', { weekday: 'long' })} value={now.getDate()} note={now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })} />
         </>}
       </StaggerList>
 
