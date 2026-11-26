@@ -16,7 +16,6 @@ import './App.css';
 import SchedulePanel from './pages/schedule/SchedulePanel.jsx';
 import StudentDirectory from './pages/students/StudentDirectory.jsx';
 import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
-import CourseOfferingPublication from './pages/admin/CourseOfferingPublication.jsx';
 import CourseOfferingsPage from './pages/admin/CourseOfferingsPage.jsx';
 import RoleDashboard from './pages/advising/RoleDashboard.jsx';
 import AdvisorStudents from './AdvisorStudents.jsx';
@@ -791,7 +790,6 @@ function App({ onBeforeLogout = liftOff }) {
         {session?.user?.role === 'administrator' && activeSection === 'offerings' && (
           <div className="kit-page">
             <CourseOfferingsPage session={session} />
-            <CourseOfferingPublication session={session} />
             <section className="panel-grid">
               <CreateCourseOfferingPage session={session} />
               <EditCourseOfferingPage session={session} />

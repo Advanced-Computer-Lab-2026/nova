@@ -33,15 +33,26 @@ function publishOffering(token, offeringId, publish) {
   });
 }
 
-// The status in words with an icon, never colour alone.
-function StatusText({ published }) {
+// The publication switch: on = published. The state is always written next to it, never colour alone.
+// Turning it off asks first (ConfirmUnpublish); turning it on publishes straight away.
+const PublishSwitch = React.forwardRef(function PublishSwitch({ published, action, code, onToggle }, ref) {
+  const busyText = action === 'publish' ? 'Publishing…' : action === 'unpublish' ? 'Unpublishing…' : '';
   return (
-    <span className={published ? 'pub-status is-published' : 'pub-status'}>
-      <span className="pub-status-icon" aria-hidden="true">{published ? '✓' : '○'}</span>
-      {published ? 'Published' : 'Unpublished'}
-    </span>
+    <button
+      ref={ref}
+      type="button"
+      role="switch"
+      aria-checked={published}
+      aria-label={`Published: ${code}`}
+      className={`pub-switch${published ? ' is-on' : ''}${action ? ' is-busy' : ''}`}
+      disabled={Boolean(action)}
+      onClick={onToggle}
+    >
+      <span className="pub-switch-track" aria-hidden="true"><span className="pub-switch-thumb" /></span>
+      <span className="pub-switch-text" aria-live="off">{busyText || (published ? 'Published' : 'Unpublished')}</span>
+    </button>
   );
-}
+});
 
 // Short confirmation before unpublishing (native <dialog>: focus stays inside, Esc closes).
 function ConfirmUnpublish({ offering, onCancel, onConfirm, returnFocusTo }) {
@@ -92,7 +103,6 @@ function SkeletonRows() {
     <tr key={row} className="pub-skeleton-row" aria-hidden="true">
       <td><span className="pub-skeleton is-short" /></td>
       <td><span className="pub-skeleton" /></td>
-      <td><span className="pub-skeleton is-short" /></td>
       <td><span className="pub-skeleton is-button" /></td>
     </tr>
   ));
@@ -267,7 +277,7 @@ export default function CourseOfferingPublication({ session }) {
       {!loading && !error && counts.total === 0 && (
         <div className="pub-empty">
           <p><strong>This term has no course offerings yet.</strong></p>
-          <p>Create one in “Create course offering” above, or choose another term.</p>
+          <p>Create one in “Create course offering” below, or choose another term.</p>
         </div>
       )}
 
@@ -286,14 +296,13 @@ export default function CourseOfferingPublication({ session }) {
               <tr>
                 <th scope="col">Code</th>
                 <th scope="col">Course</th>
-                <th scope="col">Status</th>
-                <th scope="col"><span className="pub-visually-hidden">Action</span></th>
+                <th scope="col" className="pub-action-head">Published</th>
               </tr>
             </thead>
             <tbody>
               {loading ? <SkeletonRows /> : visible.map((offering) => {
                 const id = offering._id;
-                const code = offering.course?.code ?? '—';
+                const code = offering.course?.code ?? 'Unknown course';
                 const action = busy[id];
                 const message = rowMessages[id];
                 return (
@@ -301,38 +310,21 @@ export default function CourseOfferingPublication({ session }) {
                     <tr className={message ? 'has-message' : undefined}>
                       <td className="pub-code">{code}</td>
                       <td className="pub-name">{offering.course?.name ?? 'Course no longer in the catalogue'}</td>
-                      <td><StatusText published={offering.isPublished} /></td>
                       <td className="pub-action">
-                        {offering.isPublished ? (
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            ref={(node) => { if (node) buttonRefs.current.set(id, node); }}
-                            disabled={Boolean(action)}
-                            aria-label={action ? undefined : `Unpublish ${code}`}
-                            onClick={() => askUnpublish(offering)}
-                          >
-                            {action === 'unpublish' ? 'Unpublishing…' : 'Unpublish'}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="primary-button"
-                            ref={(node) => { if (node) buttonRefs.current.set(id, node); }}
-                            disabled={Boolean(action)}
-                            aria-label={action ? undefined : `Publish ${code}`}
-                            onClick={() => runAction(offering, true)}
-                          >
-                            {action === 'publish' ? 'Publishing…' : 'Publish'}
-                          </button>
-                        )}
+                        <PublishSwitch
+                          ref={(node) => { if (node) buttonRefs.current.set(id, node); }}
+                          published={offering.isPublished}
+                          action={action}
+                          code={code}
+                          onToggle={() => (offering.isPublished ? askUnpublish(offering) : runAction(offering, true))}
+                        />
                       </td>
                     </tr>
                     {message && (
                       <tr className="pub-message-row">
-                        <td colSpan={4}>
+                        <td colSpan={3}>
                           <p className={message.type === 'error' ? 'pub-row-message is-error' : 'pub-row-message is-success'}>
-                            <span aria-hidden="true">{message.type === 'error' ? '⚠' : '✓'}</span> {message.text}
+                            {message.text}
                           </p>
                         </td>
                       </tr>

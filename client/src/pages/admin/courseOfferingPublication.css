@@ -1,101 +1,114 @@
-/* Req 27: publish / unpublish course offerings. NOVA tokens only (design-system.css), 8px rhythm,
-   shared .primary-button / .secondary-button / .notice / .text-button. */
+/* Req 27: publish / unpublish course offerings, and the tabs of the offerings page.
+   Nova tokens only (theme/nebula-theme.css), 8px rhythm. */
+
+/* Offerings page tabs: a pill slides behind the chosen tab. */
+.offer-tabs { display: inline-flex; justify-self: start; width: fit-content; gap: 4px; padding: 4px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); background: color-mix(in srgb, var(--nb-void) 45%, transparent); }
+.offer-tabs button { position: relative; min-height: 38px; padding: 0 18px; border: 0; border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent; font: 650 13px var(--nb-font-ui); cursor: pointer; transition: color var(--nb-fast); }
+.offer-tabs button:hover { color: var(--nb-starlight); }
+.offer-tabs button[aria-selected='true'] { color: var(--nb-void); }
+.offer-tabs button:focus-visible { outline: 3px solid color-mix(in srgb, var(--nb-aurora) 40%, transparent); outline-offset: 2px; }
+.offer-tab-pill { position: absolute; inset: 0; border-radius: inherit; background: var(--nb-aurora-button); box-shadow: 0 6px 18px -8px var(--nb-aurora); }
+.offer-tab-label { position: relative; }
 
 .pub-card h2 { margin: 0 0 4px; }
 .pub-hint { margin: 0 0 16px; font-size: 14px; }
 
-/* Filters: term, status, search on one row; they wrap and stack on small screens. */
+/* Filters: term, status, search on one row; labels stay visible above the field. */
 .pub-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
-.pub-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.pub-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .pub-field-grow { flex: 1 1 220px; }
-.pub-field-label { color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.pub-field-label { color: var(--nb-haze); font-size: 12px; font-weight: 650; }
 .pub-field select,
-.pub-field input { height: 40px; padding: 0 12px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); font: inherit; font-size: 13px; }
+.pub-field input { height: 40px; padding: 0 12px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-void) 55%, transparent); font: inherit; font-size: 13px; }
 .pub-field select:focus-visible,
-.pub-field input:focus-visible { outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 1px; border-color: var(--nova-cobalt, #3156d8); }
+.pub-field input:focus-visible { border-color: var(--nb-aurora); outline: 3px solid color-mix(in srgb, var(--nb-aurora) 30%, transparent); outline-offset: 1px; }
 
-/* Status filter: three joined buttons; the chosen one is cobalt and aria-pressed. */
-.pub-segmented { display: inline-flex; height: 40px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; overflow: hidden; background: var(--nova-surface, #fffefa); }
-.pub-segmented button { padding: 0 14px; border: 0; border-left: 1px solid var(--nova-border, #dedbd3); color: var(--nova-ink, #18212b); background: transparent; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.pub-segmented button:first-child { border-left: 0; }
-.pub-segmented button:hover { background: var(--nova-soft, #f1efe8); }
-.pub-segmented button.is-active { color: #fff; background: var(--nova-cobalt, #3156d8); }
-.pub-segmented button:focus-visible { position: relative; outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: -3px; }
+/* Status filter: three joined buttons; the chosen one is filled and aria-pressed. */
+.pub-segmented { display: inline-flex; height: 40px; padding: 3px; gap: 2px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); background: color-mix(in srgb, var(--nb-void) 45%, transparent); }
+.pub-segmented button { padding: 0 14px; border: 0; border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: color var(--nb-fast), background var(--nb-fast); }
+.pub-segmented button:hover { color: var(--nb-starlight); }
+.pub-segmented button.is-active { color: var(--nb-void); background: var(--nb-aurora-button); }
+.pub-segmented button:focus-visible { outline: 3px solid color-mix(in srgb, var(--nb-aurora) 40%, transparent); outline-offset: 1px; }
 
-.pub-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--nova-muted, #65717d); font-size: 13px; }
-.pub-clear { padding: 0; border: 0; background: transparent; font-weight: 650; cursor: pointer; }
+.pub-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--nb-haze); font-size: 13px; }
+.pub-clear { padding: 0; border: 0; color: var(--nb-glacier); background: transparent; font-weight: 650; cursor: pointer; }
 
-/* The table: same look as the other NOVA tables, rows are not clickable (the button is the action). */
-.pub-table-wrap { border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; overflow: hidden; background: var(--nova-surface, #fffefa); }
+/* The table: rows are not clickable; the switch is the action and is always visible. */
+.pub-table-wrap { border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); overflow: hidden; background: color-mix(in srgb, var(--nb-void) 28%, transparent); }
 .pub-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.pub-table th { padding: 10px 12px; color: #606d77; background: var(--nova-soft, #f1efe8); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
-.pub-table td { padding: 8px 12px; border-top: 1px solid #e7e4dc; color: #303b45; vertical-align: middle; }
+.pub-table th { padding: 10px 12px; color: var(--nb-haze); background: color-mix(in srgb, var(--nb-starlight) 5%, transparent); font-size: 12px; font-weight: 650; text-align: left; }
+.pub-table td { padding: 8px 12px; border-top: 1px solid var(--nb-line); color: var(--nb-starlight); vertical-align: middle; }
+.pub-table tbody tr { transition: background var(--nb-fast); }
+.pub-table tbody tr:hover td { background: color-mix(in srgb, var(--nb-starlight) 4%, transparent); }
 .pub-table tr.has-message td { padding-bottom: 4px; }
-.pub-code { width: 112px; color: var(--nova-ink, #18212b); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 650; white-space: nowrap; }
-.pub-name { color: var(--nova-ink, #18212b); }
-.pub-action { width: 1%; text-align: right; white-space: nowrap; }
-/* Stable button width, so "Unpublishing…" does not make the column jump. */
-.pub-action .primary-button,
-.pub-action .secondary-button { display: inline-flex; min-width: 128px; min-height: 36px; align-items: center; justify-content: center; margin: 0; font-family: inherit; }
-/* The old global App.css gives .secondary-button "DM Sans"; use the NOVA font everywhere here. */
-.pub-card .secondary-button { font-family: inherit; }
-.pub-action button:disabled { cursor: progress; opacity: .7; }
+.pub-code { width: 120px; color: var(--nb-aurora); font: 600 13px var(--nb-font-display); white-space: nowrap; }
+.pub-name { color: var(--nb-starlight); }
+.pub-action, .pub-action-head { width: 1%; white-space: nowrap; }
 
-.pub-status { display: inline-flex; align-items: center; gap: 6px; color: var(--nova-muted, #65717d); font-weight: 600; white-space: nowrap; }
-.pub-status.is-published { color: #405a39; }
-.pub-status-icon { display: inline-grid; width: 16px; height: 16px; place-items: center; font-size: 12px; }
+/* The switch. */
+.pub-switch { display: inline-flex; align-items: center; gap: 10px; min-width: 156px; min-height: 36px; padding: 0 4px; border: 0; border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent; font: 650 13px var(--nb-font-ui); cursor: pointer; }
+.pub-switch:focus-visible { outline: 3px solid color-mix(in srgb, var(--nb-aurora) 40%, transparent); outline-offset: 2px; }
+.pub-switch-track { position: relative; flex: 0 0 auto; width: 40px; height: 22px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); background: color-mix(in srgb, var(--nb-void) 60%, transparent); transition: background var(--nb-base), border-color var(--nb-base), box-shadow var(--nb-base); }
+.pub-switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--nb-haze); transition: transform var(--nb-base) cubic-bezier(.34, 1.56, .64, 1), background var(--nb-base); }
+.pub-switch.is-on { color: var(--nb-success); }
+.pub-switch.is-on .pub-switch-track { border-color: transparent; background: linear-gradient(90deg, var(--nb-success), var(--nb-aurora)); box-shadow: 0 0 14px -4px var(--nb-aurora); }
+.pub-switch.is-on .pub-switch-thumb { background: var(--nb-starlight); transform: translateX(18px); }
+.pub-switch:hover:not(:disabled) .pub-switch-track { border-color: var(--nb-glacier); }
+.pub-switch.is-busy { cursor: progress; }
+.pub-switch.is-busy .pub-switch-thumb { animation: pub-pulse .9s ease-in-out infinite; }
 
 /* The result of an action, directly under its row. */
 .pub-message-row td { padding-top: 0; border-top: 0; }
-.pub-row-message { margin: 0; padding: 8px 12px; border-left: 3px solid var(--nova-sage, #829779); border-radius: 6px; color: #405a39; background: #f1f5ed; font-size: 13px; line-height: 1.45; }
-.pub-row-message.is-error { border-left-color: var(--nova-danger, #a83f36); color: #7f302b; background: #fff2ee; }
+.pub-row-message { margin: 0; padding: 8px 12px; border-left: 3px solid var(--nb-success); border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: var(--nb-success-bg); font-size: 13px; line-height: 1.45; }
+.pub-row-message.is-error { border-left-color: var(--nb-danger); background: var(--nb-danger-bg); }
 
 /* Loading and empty states. */
-.pub-skeleton { display: block; width: 70%; height: 12px; border-radius: 4px; background: #ebe8e0; animation: pub-pulse 1.2s ease-in-out infinite; }
+.pub-skeleton { display: block; width: 70%; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--nb-starlight) 10%, transparent); animation: pub-pulse 1.2s ease-in-out infinite; }
 .pub-skeleton.is-short { width: 64px; }
-.pub-skeleton.is-button { width: 128px; height: 32px; margin-left: auto; border-radius: 7px; }
+.pub-skeleton.is-button { width: 128px; height: 24px; border-radius: var(--nb-radius-pill); }
 @keyframes pub-pulse { 50% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .pub-skeleton { animation: none; } }
 
-.pub-empty { padding: 24px 16px; border: 1px dashed var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-muted, #65717d); text-align: center; font-size: 14px; }
+.pub-empty { padding: 24px 16px; border: 1px dashed var(--nb-line-strong); border-radius: var(--nb-radius-md); color: var(--nb-haze); text-align: center; font-size: 14px; }
 .pub-empty p { margin: 0 0 8px; }
-.pub-empty strong { color: var(--nova-ink, #18212b); }
+.pub-empty strong { color: var(--nb-starlight); }
 .pub-empty .secondary-button { margin: 8px auto 0; }
 
 .pub-load-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .pub-load-error .secondary-button { margin: 0; }
 
-/* Confirmation modal (native <dialog>). Unpublish is outlined in the danger colour, not cobalt. */
-.pub-dialog { width: min(100% - 32px, 400px); padding: 24px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 10px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); box-shadow: 0 18px 50px rgba(24, 33, 43, .2); }
-.pub-dialog::backdrop { background: rgba(24, 33, 43, .45); }
-.pub-dialog .pub-dialog-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
-.pub-dialog-text { margin: 0 0 24px; color: #39434d; font-size: 14px; line-height: 1.5; }
+/* Confirmation modal (native <dialog>). Unpublish is outlined in the danger colour. */
+.pub-dialog { width: min(100% - 32px, 420px); padding: 24px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: linear-gradient(160deg, var(--nb-deep), var(--nb-void)); box-shadow: var(--nb-shadow); }
+.pub-dialog[open] { animation: pub-open var(--nb-base) var(--nb-ease) both; }
+@keyframes pub-open { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.pub-dialog::backdrop { background: color-mix(in srgb, var(--nb-void) 70%, transparent); backdrop-filter: blur(3px); }
+.pub-dialog .pub-dialog-title { margin: 0 0 8px; font: 600 17px var(--nb-font-display); }
+.pub-dialog-text { margin: 0 0 24px; color: var(--nb-haze); font-size: 14px; line-height: 1.5; }
 .pub-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.pub-dialog-actions .secondary-button { min-width: 112px; margin: 0; }
+.pub-dialog-actions .secondary-button { min-width: 112px; margin: 0; font-family: inherit; }
 .nova-theme .secondary-button.pub-danger,
-.secondary-button.pub-danger { border-color: var(--nova-danger, #a83f36); color: var(--nova-danger, #a83f36); }
+.secondary-button.pub-danger { border-color: var(--nb-danger); color: var(--nb-danger); background: var(--nb-danger-bg); }
 .nova-theme .secondary-button.pub-danger:hover,
-.secondary-button.pub-danger:hover { color: #fff; background: var(--nova-danger, #a83f36); }
+.secondary-button.pub-danger:hover { color: var(--nb-void); background: var(--nb-danger); }
 
 .pub-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* Phones: each offering becomes a stacked block (code + name, status, full-width button). */
+@media (prefers-reduced-motion: reduce) {
+  .pub-skeleton, .pub-switch.is-busy .pub-switch-thumb, .pub-dialog[open] { animation: none; }
+  .pub-switch-thumb { transition: none; }
+}
+
+/* Phones: each offering becomes a stacked block (code + name, then the switch). */
 @media (max-width: 640px) {
   .pub-toolbar { flex-direction: column; align-items: stretch; }
   .pub-segmented { width: 100%; }
   .pub-segmented button { flex: 1; }
   .pub-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pub-table, .pub-table tbody, .pub-table tr, .pub-table td { display: block; width: 100%; }
-  .pub-table tr { padding: 12px; border-top: 1px solid #e7e4dc; }
+  .pub-table tr { padding: 12px; border-top: 1px solid var(--nb-line); }
   .pub-table tbody tr:first-child { border-top: 0; }
   .pub-table td { padding: 0; border: 0; }
   .pub-code { width: auto; }
   .pub-name { margin: 2px 0 8px; }
-  .pub-action { width: 100%; margin-top: 8px; text-align: left; }
-  .pub-action .primary-button,
-  .pub-action .secondary-button { width: 100%; }
-  .pub-message-row { padding-top: 0 !important; border-top: 0 !important; }
-  .pub-skeleton.is-button { width: 100%; margin: 8px 0 0; }
   .pub-dialog-actions { flex-direction: column-reverse; }
   .pub-dialog-actions .secondary-button { width: 100%; }
 }

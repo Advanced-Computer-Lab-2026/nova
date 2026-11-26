@@ -351,7 +351,7 @@ function EditPlanBoard({ session, plan, planning, onSaved, onCancel }) {
       initialAssignments={initial}
       renderActions={({ terms }) => (
         <>
-          {error && <div className="notice error" role="alert" style={{ marginTop: 12 }}><strong>Not saved.</strong> {error} Your changes are kept — Retry.</div>}
+          {error && <div className="notice error" role="alert" style={{ marginTop: 12 }}><strong>Not saved.</strong> {error} Your changes are kept. Try again.</div>}
           <div className="kit-actions">
             <BusyButton type="button" busy={busy} busyLabel="Saving…" onClick={() => save(terms)}>Save changes</BusyButton>
             <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>Cancel</button>

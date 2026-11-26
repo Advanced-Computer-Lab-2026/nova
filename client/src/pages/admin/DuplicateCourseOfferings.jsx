@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { duplicateCourseOfferings } from '../../api/courseOfferings.js';
 import { BusyButton, EmptyState, FieldError, Pill, capitalize } from '../pageKit.jsx';
 import { termName } from './CourseOfferingsView.jsx';
+import { CountUp } from '../../theme/nebulaMotion.jsx';
+import './courseOfferingsView.css';
 
 const SEASONS = ['winter', 'spring', 'summer'];
 
@@ -10,7 +12,13 @@ function DuplicationReport({ report }) {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div className={`notice ${report.dryRun ? '' : 'success'}`} role="status">
-        <strong>{report.dryRun ? 'Preview — nothing saved yet.' : 'Saved.'}</strong> {report.message}
+        <strong>{report.dryRun ? 'Preview only, nothing is saved yet.' : 'Saved.'}</strong> {report.message}
+      </div>
+
+      <div className="dup-counters">
+        <div className="dup-counter is-copied"><strong><CountUp value={report.created.length} /></strong><span>{report.dryRun ? 'Will be copied' : 'Copied'}</span></div>
+        <div className="dup-counter is-conflicts"><strong><CountUp value={report.conflictCount ?? 0} /></strong><span>Conflicts to review</span></div>
+        <div className="dup-counter is-skipped"><strong><CountUp value={report.skipped.length} /></strong><span>Skipped</span></div>
       </div>
 
       {withConflicts.length > 0 && (
@@ -117,14 +125,15 @@ export default function DuplicateCourseOfferings({ session, terms, initialTarget
     <section className="kit-card" aria-labelledby="duplicate-title">
       <div className="kit-card-heading">
         <div>
-          <p className="eyebrow">Duplicate offerings</p>
           <h2 id="duplicate-title">Copy offerings from a previous term</h2>
         </div>
         <p>Copies courses, instructors, eligible groups and lecture, tutorial and lab groups (days, times, rooms, maximum capacities). Students, assigned counts, schedules, requests and history are not copied.</p>
       </div>
 
       {terms.length < 2 ? (
-        <EmptyState title="At least two terms are needed">Create the target term on the Academic Terms page first.</EmptyState>
+        <EmptyState title="At least two terms are needed" action={<button type="button" className="secondary-button" onClick={onClose}>Close</button>}>
+          Copying needs a previous term to copy from and a target term. Create the missing term on the Academic Terms page first.
+        </EmptyState>
       ) : (
         <>
           <div className="kit-form-grid">

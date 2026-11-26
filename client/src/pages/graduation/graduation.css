@@ -1,48 +1,76 @@
-/* Graduation plans (reqs 103-107, 110, 111). Uses the NOVA tokens from design-system.css. */
+/* Graduation plans (reqs 103-107, 110, 111). Nova tokens only (theme/nebula-theme.css). */
 
 .plan-student { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .plan-student dl { flex: 1 1 520px; }
 
-.plan-board { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.plan-board { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
 .plan-side { position: sticky; top: 96px; display: grid; gap: 20px; }
 
+/* Step 1: the course table. */
 .plan-course-table td { vertical-align: top; }
-.plan-course-table tr.has-issue td:first-child { box-shadow: inset 3px 0 0 var(--nova-terracotta); }
-.plan-course-table .kit-field-error { margin-top: 4px; font-size: 11px; }
+.plan-course-table tr.has-issue td:first-child { box-shadow: inset 3px 0 0 var(--nb-pink); }
+.plan-course-table .kit-field-error { margin-top: 4px; font-size: 12px; }
 .plan-term-select { width: 100%; min-width: 170px; min-height: 36px !important; padding: 0 8px; font-size: 13px; }
-.plan-prerequisite { display: block; color: var(--nova-ink) !important; font-weight: 650; }
-.plan-prerequisite span { color: var(--nova-muted); font-weight: 450; }
-.plan-note { color: #405a39 !important; font-weight: 650; }
+.plan-prerequisite { display: block; color: var(--nb-starlight) !important; font-weight: 650; }
+.plan-prerequisite span { color: var(--nb-haze); font-weight: 450; }
+.plan-note { color: var(--nb-success) !important; font-weight: 650; }
+.plan-none { color: var(--nb-haze); font-size: 12px; }
 
+/* Courses assigned, as a ring. */
+.plan-ring { position: relative; display: inline-grid; place-items: center; width: 56px; height: 56px; }
+.plan-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.plan-ring circle { fill: none; stroke-width: 5; }
+.plan-ring-track { stroke: color-mix(in srgb, var(--nb-starlight) 12%, transparent); }
+.plan-ring-value { stroke: url(#plan-ring-gradient); stroke-linecap: round; transition: stroke-dashoffset .6s var(--nb-ease); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--nb-aurora) 60%, transparent)); }
+.plan-ring-text { position: relative; color: var(--nb-starlight); font: 600 14px var(--nb-font-display); font-variant-numeric: tabular-nums; }
+.plan-ring-text small { color: var(--nb-haze); font-size: 10px; }
+
+/* Step 2: each term with its hours and course chips. */
 .plan-term-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.plan-term-list li { padding: 10px 0; border-top: 1px solid #ebe8e0; }
+.plan-term-list li { padding: 12px 0; border-top: 1px solid var(--nb-line); }
 .plan-term-list li:first-child { border-top: 0; padding-top: 0; }
-.plan-term-list p { margin: 4px 0 0; color: var(--nova-muted); font-size: 12px; overflow-wrap: anywhere; }
-.plan-term-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-.plan-hours { color: var(--nova-muted); font-size: 12px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.plan-hours.is-over { color: var(--nova-danger); }
-.plan-meter { height: 4px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: var(--nova-soft); }
-.plan-meter span { display: block; height: 100%; background: var(--nova-cobalt); }
-.plan-term-list li.is-over .plan-meter span { background: var(--nova-danger); }
+.plan-term-head { display: flex; justify-content: space-between; gap: 8px; color: var(--nb-starlight); font-size: 13px; }
+.plan-hours { color: var(--nb-haze); font-size: 12px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plan-hours.is-over { color: var(--nb-pink); }
+.plan-meter { height: 6px; margin-top: 8px; overflow: hidden; border-radius: var(--nb-radius-pill); background: color-mix(in srgb, var(--nb-starlight) 10%, transparent); }
+.plan-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--nb-aurora), var(--nb-glacier)); transition: width .5s var(--nb-ease); }
+.plan-term-list li.is-over .plan-meter span { background: linear-gradient(90deg, var(--nb-pink), var(--nb-danger)); box-shadow: 0 0 10px var(--nb-pink); }
+.plan-term-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.plan-chip { padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-aurora) 40%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-aurora) 10%, transparent); font-size: 12px; font-weight: 600; }
+
+/* Step 3: the rule checklist. */
+.plan-rules { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.plan-rules li { display: flex; align-items: flex-start; gap: 10px; color: var(--nb-starlight); font-size: 13px; line-height: 1.4; }
+.plan-rules li small { display: block; margin-top: 2px; color: var(--nb-pink); font-size: 12px; }
+.plan-rule-icon { display: grid; flex: 0 0 22px; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--nb-void); transition: background var(--nb-base), box-shadow var(--nb-base); }
+.plan-rules li.is-ok .plan-rule-icon { background: var(--nb-success); box-shadow: 0 0 10px -2px var(--nb-success); animation: plan-tick .4s cubic-bezier(.34, 1.56, .64, 1); }
+.plan-rules li.is-failing .plan-rule-icon { background: var(--nb-pink); }
+.plan-rules li.is-ok { color: var(--nb-haze); }
+@keyframes plan-tick { from { transform: scale(.4); } }
+.plan-all-ok { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--nb-success); border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: var(--nb-success-bg); font-size: 13px; font-weight: 650; }
 
 .plan-side .kit-actions { flex-direction: column; align-items: stretch; }
 .plan-side .kit-actions .kit-actions-spacer { display: none; }
 /* The plan view's buttons (e.g. "Submit plan", "Edit plan"): the old global App.css gives
-   .secondary-button block display, a 1rem top margin and another font, which pushed it lower
-   and made it a different size. Keep both on one line, the same height and font. */
+   .secondary-button block display, a 1rem top margin and another font. Keep them on one line. */
 .plan-view .kit-actions .primary-button,
 .plan-view .kit-actions .secondary-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin: 0; font-family: inherit; }
 
-/* Read-only plan */
+/* Read-only plan (older markup kept for any page still using it). */
 .plan-view-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.plan-view-term { padding: 16px; border: 1px solid var(--nova-border); border-radius: 8px; background: #fff; }
+.plan-view-term { padding: 16px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: color-mix(in srgb, var(--nb-void) 32%, transparent); }
 .plan-view-term header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.plan-view-term h3 { margin: 0; font-size: 15px; }
+.plan-view-term h3 { margin: 0; color: var(--nb-starlight); font-size: 15px; }
 .plan-view-term ul { margin: 0; padding: 0; list-style: none; }
-.plan-view-term li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #ebe8e0; font-size: 13px; }
-.plan-view-term li small { display: block; color: var(--nova-muted); }
+.plan-view-term li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--nb-line); color: var(--nb-starlight); font-size: 13px; }
+.plan-view-term li small { display: block; color: var(--nb-haze); }
 
+@media (prefers-reduced-motion: reduce) {
+  .plan-rules li.is-ok .plan-rule-icon { animation: none; }
+  .plan-ring-value, .plan-meter span { transition: none; }
+}
 @media (max-width: 1100px) {
   .plan-board { grid-template-columns: 1fr; }
   .plan-side { position: static; }
 }
+.plan-side .kit-actions .primary-button, .plan-side .kit-actions .secondary-button { width: 100%; margin: 0; font-family: inherit; }
