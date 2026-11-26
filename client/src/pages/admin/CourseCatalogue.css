@@ -208,3 +208,6 @@
   .catalogue-file, .catalogue-table tbody tr, .nova-theme .catalogue-page .catalogue-button { transition: none; }
   .catalogue-file.is-dragging { transform: none; }
 }
+
+/* Faculty / major left empty: rose border; the message is shown right under the field. */
+.catalogue-multiselect.is-invalid summary { border-color: var(--nb-danger); }

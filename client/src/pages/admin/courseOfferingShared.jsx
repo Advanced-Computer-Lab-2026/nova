@@ -1,6 +1,45 @@
 // Pieces shared by the create and edit course offering pages.
+import { useId } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ease } from '../../theme/nebulaMotion.jsx';
+import { FieldError } from '../pageKit.jsx';
+
+// The server's validation messages start with the field they are about, e.g.
+// "instructors must be…", "eligibleGroups[0].major is required.", "slots[1].room is required."
+// or "slot.endTime must be after startTime." These patterns only decide WHERE a message is shown
+// (under its field); the messages and the validation are unchanged. Other messages (duplicates,
+// room conflicts) stay in the summary at the top.
+const FIELD_PATTERNS = [
+  [/^instructors\b/, () => 'instructors'],
+  [/^eligibleGroups\[(\d+)\]\.(major|semester)\b/, (match) => `eligibleGroups.${match[1]}.${match[2]}`],
+  [/^slots\[(\d+)\]\.(type|groupNumber|day|startTime|endTime|room|maximumCapacity)\b/, (match) => `slots.${match[1]}.${match[2]}`],
+  [/^slot\.(type|groupNumber|day|startTime|endTime|room|maximumCapacity)\b/, (match) => `slot.${match[1]}`]
+];
+const SLOT_FIELDS = ['type', 'groupNumber', 'day', 'startTime', 'endTime', 'room', 'maximumCapacity'];
+
+function fieldKey(detail) {
+  if (typeof detail !== 'string') return null;
+  for (const [pattern, toKey] of FIELD_PATTERNS) {
+    const match = detail.match(pattern);
+    if (match) return toKey(match);
+  }
+  return null;
+}
+
+// { 'instructors': message, 'eligibleGroups.0.major': message, 'slots.1.room': message, … }
+export function fieldErrorsFrom(error) {
+  const byField = {};
+  for (const detail of error?.details ?? []) {
+    const key = fieldKey(detail);
+    if (key) byField[key] = byField[key] ? `${byField[key]} ${detail}` : detail;
+  }
+  return byField;
+}
+
+// The messages for one slot editor: prefix "slots.0" (create page) or "slot" (edit page).
+export function slotErrorsFrom(byField, prefix) {
+  return Object.fromEntries(SLOT_FIELDS.filter((field) => byField[`${prefix}.${field}`]).map((field) => [field, byField[`${prefix}.${field}`]]));
+}
 
 // Rows that slide in when added and fade out when removed (transform + opacity only).
 export function AnimatedList({ className, children }) {
@@ -69,14 +108,20 @@ export function slotToPayload(slot) {
   };
 }
 
-export function ErrorAlert({ error }) {
+// The summary at the top. With placeFields, messages that are shown under their field are left out
+// here (a short line points to them instead).
+export function ErrorAlert({ error, placeFields = false }) {
   if (!error) return null;
+  const details = error.details ?? [];
+  const shown = placeFields ? details.filter((detail) => !fieldKey(detail)) : details;
+  const placedCount = details.length - shown.length;
   return (
     <div className="offering-alert offering-alert--error" role="alert">
       <p>{error.message}</p>
-      {error.details?.length > 0 && (
+      {placedCount > 0 && <p>Check the {placedCount === 1 ? 'field' : 'fields'} marked below.</p>}
+      {shown.length > 0 && (
         <ul>
-          {error.details.map((detail) => (
+          {shown.map((detail) => (
             <li key={detail}>{detail}</li>
           ))}
         </ul>
@@ -111,7 +156,11 @@ export function RemoveButton({ label, disabled, onClick }) {
 
 // Inputs for one lecture/tutorial/lab group.
 // `assignedCount` is shown when editing an existing group; capacity cannot go below it.
-export function SlotEditor({ slot, title, assignedCount, onChange, children }) {
+export function SlotEditor({ slot, title, assignedCount, onChange, children, errors = {} }) {
+  const ids = useId();
+  // Server messages for this slot, shown under the matching field (aria-invalid + described by).
+  const invalid = (field) => (errors[field] ? { 'aria-invalid': true, 'aria-describedby': `${ids}-${field}` } : {});
+  const message = (field) => <FieldError id={`${ids}-${field}`} message={errors[field]} />;
   const typeInfo = SLOT_TYPES.find((t) => t.value === slot.type) ?? SLOT_TYPES[0];
   const minCapacity = Math.max(1, assignedCount ?? 0);
 
@@ -121,71 +170,83 @@ export function SlotEditor({ slot, title, assignedCount, onChange, children }) {
       <div className="offering-grid offering-grid--slot">
         <label className="offering-field">
           <span>Type</span>
-          <select value={slot.type} onChange={(e) => onChange('type', e.target.value)}>
+          <select {...invalid('type')} value={slot.type} onChange={(e) => onChange('type', e.target.value)}>
             {SLOT_TYPES.map((type) => (
               <option key={type.value} value={type.value}>
                 {type.label}
               </option>
             ))}
           </select>
+          {message('type')}
         </label>
         <label className="offering-field">
           <span>Group number</span>
           <input
+            {...invalid('groupNumber')}
             required
             type="text"
             placeholder={`e.g. ${typeInfo.prefix}1`}
             value={slot.groupNumber}
             onChange={(e) => onChange('groupNumber', e.target.value)}
           />
+          {message('groupNumber')}
         </label>
         <label className="offering-field">
           <span>Day</span>
-          <select value={slot.day} onChange={(e) => onChange('day', e.target.value)}>
+          <select {...invalid('day')} value={slot.day} onChange={(e) => onChange('day', e.target.value)}>
             {DAYS.map((day) => (
               <option key={day} value={day}>
                 {day}
               </option>
             ))}
           </select>
+          {message('day')}
         </label>
         <label className="offering-field">
           <span>Starts</span>
           <input
+            {...invalid('startTime')}
             required
             type="time"
             value={slot.startTime}
             onChange={(e) => onChange('startTime', e.target.value)}
           />
+          {message('startTime')}
         </label>
         <label className="offering-field">
           <span>Ends</span>
           <input
+            {...invalid('endTime')}
             required
             type="time"
             value={slot.endTime}
             onChange={(e) => onChange('endTime', e.target.value)}
           />
+          {message('endTime')}
         </label>
         <label className="offering-field">
           <span>Room</span>
           <input
+            {...invalid('room')}
             required
             type="text"
             placeholder="e.g. C7.301"
             value={slot.room}
             onChange={(e) => onChange('room', e.target.value)}
           />
+          {message('room')}
         </label>
         <label className="offering-field">
           <span>Max capacity</span>
           <input
+            {...invalid('maximumCapacity')}
             required
             type="number"
             min={minCapacity}
             value={slot.maximumCapacity}
             onChange={(e) => onChange('maximumCapacity', e.target.value)}
           />
+          {message('maximumCapacity')}
         </label>
       </div>
       {assignedCount > 0 && (
