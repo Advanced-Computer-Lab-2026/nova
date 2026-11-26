@@ -324,21 +324,7 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
         </aside>
       </div>
 
-      <details className="account-details-disclosure" open>
-        <summary>Account details</summary>
-        <dl>
-          {profile?.fullName && <div><dt>Full name</dt><dd>{profile.fullName}</dd></div>}
-          {profile?.email && <div><dt>GUC email</dt><dd><a href={`mailto:${profile.email}`}>{profile.email}</a></dd></div>}
-          {profile?.role && <div><dt>Role</dt><dd>{profile.role.replaceAll('_', ' ')}</dd></div>}
-          {profile?.studentType && <div><dt>Student type</dt><dd>{profile.studentType}</dd></div>}
-          {profile?.studentId && <div><dt>Student ID</dt><dd>{profile.studentId}</dd></div>}
-          {profile?.major && <div><dt>Major</dt><dd>{profile.major}</dd></div>}
-          {profile?.currentSemester && <div><dt>Current semester</dt><dd>{profile.currentSemester}</dd></div>}
-          {profile?.academicStanding && <div><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></div>}
-          {profile?.scheduleStatus && <div><dt>Schedule status</dt><dd>{profile.scheduleStatus}</dd></div>}
-          {profile?.assignedAdvisor && <div><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></div>}
-        </dl>
-      </details>
+      {/* Account details live in the account menu (View profile), with the same student fields. */}
     </div>
   );
 }

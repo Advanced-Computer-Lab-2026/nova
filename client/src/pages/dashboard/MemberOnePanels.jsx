@@ -19,8 +19,8 @@ function CalendarPanel({ status, busy, message, error, onConnect, onSync, onDisc
           {message && <div className="notice success" role="status">{message}</div>}
           {error && <div className="notice error" role="alert">{error}</div>}
           {!status && <div className="profile-skeleton" aria-label="Checking calendar connection"><span /><span /></div>}
-          {status && !status.configured && <p className="empty-state">Google Calendar connection is not configured for this NOVA deployment.</p>}
-          {status?.connected && <p className="calendar-card-status"><span className="nb-pill is-success">Connected</span>Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
+          {status && !status.configured && <p className="calendar-card-status"><span className="nb-pill is-warning">Not configured</span>Google Calendar connection is not configured for this NOVA deployment.</p>}
+          {status?.configured && status.connected && <p className="calendar-card-status"><span className="nb-pill is-success">Connected</span>Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
           {status?.configured && !status.connected && <p className="calendar-card-status"><span className="nb-pill">Not connected</span></p>}
           {status?.configured && <div className="calendar-actions">
             {!status.connected && <button type="button" className="primary-button" onClick={onConnect} disabled={busy}>{busy && <span className="orbit-spinner" aria-hidden="true" />}{busy ? 'Opening Google…' : 'Connect Google Calendar'}</button>}

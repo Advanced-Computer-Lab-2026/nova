@@ -43,8 +43,9 @@ export default function StudentWallet({ token }) {
   }, [token, refreshVersion]);
 
   return (
-    <section className="role-dashboard" aria-label="My wallet">
-      <div className="dashboard-intro">
+    <section className="role-dashboard wallet-page" aria-label="My wallet">
+      {/* Heading row: "Refresh wallet" on the right (same button and handler as before). */}
+      <div className="dashboard-intro wallet-heading">
         <h2>My wallet</h2>
         <button
           className="secondary-button compact-button"
@@ -61,11 +62,19 @@ export default function StudentWallet({ token }) {
 
       {!loading && !error && wallet && (
         <>
+          {/* Balance card beside a short summary of the transactions already loaded (no empty half). */}
+          <div className="wallet-overview">
           <article className="wallet-card nb-aurora-border" aria-label="Current balance">
             <span className="wallet-card-chip" aria-hidden="true" />
             <h3 className="wallet-card-label"><WalletCards size={16} strokeWidth={1.75} aria-hidden="true" />Current balance</h3>
             <p className="wallet-card-amount"><CountUp value={wallet.balance} decimals={2} /></p>
           </article>
+          <dl className="wallet-summary">
+            <div><dt>Transactions</dt><dd>{wallet.transactions.length}</dd></div>
+            <div><dt>Money in</dt><dd className="is-credit">+{amountFormat.format(wallet.transactions.filter(item => item.type === 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
+            <div><dt>Money out</dt><dd className="is-debit">−{amountFormat.format(wallet.transactions.filter(item => item.type !== 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
+          </dl>
+          </div>
 
           <h3>Transaction history</h3>
 

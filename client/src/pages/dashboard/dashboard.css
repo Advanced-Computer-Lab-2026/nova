@@ -296,3 +296,21 @@
   .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
   .stat-tile { transform: none !important; }
 }
+
+/* ---------- My wallet: heading row, balance card beside a summary (stacks on phones) ---------- */
+.nova-theme .wallet-page .wallet-heading { align-items: center; flex-direction: row; flex-wrap: wrap; }
+.nova-theme .wallet-page .wallet-heading .secondary-button { display: inline-flex; align-items: center; min-height: 36px; margin: 0 0 0 auto; padding: 0 14px; font-size: var(--nb-text-sm); }
+.wallet-overview { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: var(--nb-space-5); align-items: stretch; margin: 0 0 22px; }
+.wallet-overview .wallet-card { max-width: none; margin: 0; }
+.wallet-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--nb-space-3); margin: 0; }
+.wallet-summary > div { display: grid; align-content: center; gap: 4px; padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-hover); }
+.wallet-summary dt { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.wallet-summary dd { margin: 0; color: var(--nb-starlight); font: 600 var(--nb-text-lg)/1.2 var(--nb-font-display); font-variant-numeric: tabular-nums; }
+.wallet-summary dd.is-credit { color: var(--nb-success); }
+.wallet-summary dd.is-debit { color: var(--nb-danger); }
+@media (max-width: 900px) {
+  .wallet-overview { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .wallet-summary { grid-template-columns: minmax(0, 1fr); }
+}

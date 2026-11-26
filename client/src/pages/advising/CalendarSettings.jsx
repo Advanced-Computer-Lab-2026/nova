@@ -35,8 +35,8 @@ export default function CalendarSettings({ token }) {
     {message && <div className="notice success" role="status">{message}</div>}
     {error && <div className="notice error" role="alert">{error}</div>}
     {!status && !error && <div className="profile-skeleton" role="status" aria-label="Checking calendar setup"><span /><span /></div>}
-    {status && !status.configured && <p className="empty-state">Google Calendar credentials are not configured for this NOVA server.</p>}
-    {status?.connected && <p className="calendar-connected calendar-card-status"><span className="nb-pill is-success">Connected</span>Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
+    {status && !status.configured && <p className="calendar-card-status"><span className="nb-pill is-warning">Not configured</span>Google Calendar credentials are not configured for this NOVA server.</p>}
+    {status?.configured && status.connected && <p className="calendar-connected calendar-card-status"><span className="nb-pill is-success">Connected</span>Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
     {status?.configured && !status.connected && <p className="calendar-card-status"><span className="nb-pill">Not connected</span></p>}
     <div className="button-row">{status?.configured && !status.connected && <button className="primary-button compact-button" onClick={connect} disabled={loading}>{loading && <span className="orbit-spinner" aria-hidden="true" />}{loading ? 'Opening Google…' : 'Connect Google Calendar'}</button>}{status?.connected && <><button className="primary-button compact-button" onClick={sync} disabled={loading}>{loading && <span className="orbit-spinner" aria-hidden="true" />}{loading ? 'Syncing…' : 'Sync processed schedule'}</button><button className="text-button" onClick={disconnect} disabled={loading}>Disconnect</button></>}</div>
   </div></div></section>;
