@@ -152,9 +152,10 @@
 .standing-pill.is-warning { border-color: color-mix(in srgb, var(--nb-warning) 40%, transparent); color: var(--nb-warning); background: var(--nb-warning-bg); }
 .standing-pill.is-small { padding: 1px 8px; font-size: 11px; white-space: nowrap; }
 
-/* Two groups of details side by side (they are separate topics, so each gets its own glass panel). */
-.details-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--nb-space-4); }
-.details-section { padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass); }
+/* One student's details: two groups side by side, separated by headings and a thin divider line
+   (no boxes: cards are only for separate items). */
+.details-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--nb-space-4) var(--nb-space-6); }
+.details-section { padding: var(--nb-space-4) 0 0; border-top: 1px solid var(--nb-line); }
 .details-section h4, .details-overview h4 { margin: 0 0 var(--nb-space-3); color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
 .details-grid { display: grid; grid-template-columns: minmax(120px, .8fr) 1.4fr; gap: 10px 16px; margin: 0; font-size: var(--nb-text-sm); }
 .details-grid dt { color: var(--nb-haze); }

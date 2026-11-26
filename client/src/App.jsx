@@ -104,20 +104,6 @@ function currentTermLabel(date = new Date()) {
   return `Summer ${pair(year - 1)}`;
 }
 
-// A live clock for the topbar (updates every 15 seconds; no animation).
-function TopbarClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <time className="topbar-clock" dateTime={now.toISOString()} title={now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
-      {now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-    </time>
-  );
-}
-
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 // ---- Account menu and profile (Req 4) ----
@@ -679,7 +665,6 @@ function App({ onBeforeLogout = liftOff }) {
           <div className="topbar-brand"><PlanetLogo size={30} /><div><strong className="nova-wordmark">NOVA</strong><small>University Schedule Management</small></div></div>
         )}
         <div className="topbar-actions">
-          {session && <TopbarClock />}
           {session && <span className="nb-pill is-info topbar-term" title="Current term">{currentTermLabel()}</span>}
           {/* The connection as a small star plus a word (never colour alone): teal "Connected",
               amber "Checking...", rose "Offline". The full status stays in the label and tooltip. */}
