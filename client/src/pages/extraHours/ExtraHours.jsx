@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { extraHoursRequest, listExtraHours } from '../../api/extraHours.js';
-import { ConfirmDialog, EmptyState, Skeleton } from '../pageKit.jsx';
+import { ConfirmDialog, EmptyState, FieldError, Skeleton } from '../pageKit.jsx';
 import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
@@ -61,6 +61,9 @@ function CreateRequest({ token, onCreated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  // Shown under the course list when no course is checked (checked before the same submit as before).
+  const [courseError, setCourseError] = useState('');
+  const courseListRef = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     extraHoursRequest(token, '/options', { signal: controller.signal }).then(setOptions).catch(err => { if (!controller.signal.aborted) setError(err.message); });
@@ -80,22 +83,31 @@ function CreateRequest({ token, onCreated }) {
   }
   return <section className="kit-panel eh-panel"><h2>Request extra hours</h2>
     <p>Select the courses being requested and their total credit hours. Repeated courses cost EGP 1,000 per hour; new courses cost EGP 800 per hour.</p>
-    {!options ? <><p role="status">{error || 'Loading your students and courses…'}</p>{error && <button onClick={() => { setError(''); setRetry(value => value + 1); }}>Retry</button>}</> : <form onSubmit={event => submit(event, false)}>
+    {!options ? <><p role="status">{error || 'Loading your students and courses…'}</p>{error && <button onClick={() => { setError(''); setRetry(value => value + 1); }}>Retry</button>}</> : <form onSubmit={event => {
+      if (!courseIds.length) {
+        event.preventDefault();
+        setCourseError('Choose at least one course');
+        (courseListRef.current?.querySelector('input') ?? courseListRef.current)?.focus();
+        return;
+      }
+      submit(event, false);
+    }}>
       <fieldset disabled={busy} className="eh-fields"><legend>Request details</legend>
         <label htmlFor={`${id}-student`}>Advising student<select id={`${id}-student`} required value={studentId} onChange={event => change(setStudentId, event.target.value)}><option value="">Choose an assigned student</option>{options.students.map(item => <option key={item._id} value={item.student.studentId}>{item.student.studentId} — {item.fullName}</option>)}</select></label>
         <label htmlFor={`${id}-term`}>Academic term<select id={`${id}-term`} required value={termId} onChange={event => { change(setTermId, event.target.value); setCourseIds([]); }}><option value="">Choose a term</option>{options.terms.map(item => <option key={item._id} value={item._id}>{item.season} {item.academicYear}</option>)}</select></label>
         {/* A checkbox list instead of a Ctrl+click multi-select. courseIds stays in list order (like
             the select's selected options) and at least one course is required, as before. */}
-        <fieldset className="eh-course-list">
+        <fieldset className="eh-course-list" ref={courseListRef} tabIndex={-1} aria-describedby={courseError ? `${id}-courses-error` : undefined}>
           <legend>Requested courses (select one or more)</legend>
           {courses.length ? courses.map(item => <label key={item._id} className="eh-course-option">
             <input
-              type="checkbox" value={item._id} checked={courseIds.includes(item._id)} required={courseIds.length === 0}
-              onChange={event => change(setCourseIds, courses.filter(course => (course._id === item._id ? event.target.checked : courseIds.includes(course._id))).map(course => course._id))}
+              type="checkbox" value={item._id} checked={courseIds.includes(item._id)} aria-invalid={courseError ? true : undefined}
+              onChange={event => { setCourseError(''); change(setCourseIds, courses.filter(course => (course._id === item._id ? event.target.checked : courseIds.includes(course._id))).map(course => course._id)); }}
             />
             <span><strong>{item.code}</strong> {item.name}</span>
             <span className="eh-course-hours">{item.creditHours} hours</span>
           </label>) : <p className="eh-course-empty">No courses are listed for this term.</p>}
+          <FieldError id={`${id}-courses-error`} message={courseError} />
         </fieldset>
         <p>Selected course hours: {options.courses.filter(item => courseIds.includes(item._id)).reduce((sum, item) => sum + item.creditHours, 0)}</p>
         <label htmlFor={`${id}-hours`}>Requested credit hours<input id={`${id}-hours`} type="number" required min="1" max="34" step="1" value={requestedHours} onChange={event => change(setRequestedHours, event.target.value)} /></label>
