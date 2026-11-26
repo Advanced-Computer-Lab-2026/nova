@@ -98,7 +98,9 @@
 @keyframes dashboard-pulse { 0% { transform: scale(.4); opacity: 0; } 50% { transform: scale(1.8); } 100% { transform: scale(1); opacity: 1; } }
 .dashboard-notifications li strong { color: var(--nb-starlight); font-size: var(--nb-text-sm); }
 .dashboard-notifications li p { margin: 3px 0 0; color: var(--nb-haze); font-size: var(--nb-text-xs); line-height: 1.45; }
-.dashboard-notifications li.is-read { opacity: .6; }
+/* Read items are quieter but still readable (Haze text, not transparency: WCAG AA contrast). */
+.dashboard-notifications li.is-read strong { color: var(--nb-haze); font-weight: 600; }
+.dashboard-notifications li.is-read p { color: var(--nb-haze); }
 .nova-theme .dashboard-notifications li button { display: inline-flex; align-items: center; gap: 4px; min-height: 0; margin-top: 6px; padding: 0; border: 0; color: var(--nb-glacier); background: transparent; font-size: var(--nb-text-xs); font-weight: 650; }
 .dashboard-notification-empty { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
 
@@ -119,10 +121,10 @@
 
 /* ---------- Staff panels under the dashboard (MemberOnePanels) ---------- */
 .nova-theme .member-one-panels { display: grid; gap: var(--nb-space-5); width: 100%; max-width: 1440px; margin: var(--nb-space-5) 0 0; }
-.nova-theme .member-one-panels .dashboard-section { margin: 0; padding: 24px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg); background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
-.nova-theme .member-one-panels h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: var(--nb-text-xl); }
-.nova-theme .member-one-panels h2 > svg { color: var(--nb-aurora); }
-.nova-theme .member-one-panels .section-hint { margin: 0 0 16px; color: var(--nb-haze); }
+.nova-theme .member-one-panels .dashboard-section, .nova-theme .workspace-dashboard .dashboard-section { margin: 0; padding: 24px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg); background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
+.nova-theme .member-one-panels h2, .nova-theme .workspace-dashboard .dashboard-section h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: var(--nb-text-xl); }
+.nova-theme .member-one-panels h2 > svg, .nova-theme .workspace-dashboard .dashboard-section h2 > svg { color: var(--nb-aurora); }
+.nova-theme .member-one-panels .section-hint, .nova-theme .workspace-dashboard .dashboard-section .section-hint { margin: 0 0 16px; color: var(--nb-haze); }
 .nova-theme .pending-filters { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(150px, 1fr)); gap: 10px; margin: 0 0 16px; }
 .nova-theme .pending-filters input, .nova-theme .pending-filters select { width: 100%; }
 .work-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 18px; }
@@ -155,6 +157,21 @@
 .activity-timeline span, .activity-timeline time { color: var(--nb-haze); font-size: var(--nb-text-xs); }
 .activity-timeline p { margin: 6px 0 0; color: var(--nb-haze); font-size: var(--nb-text-xs); }
 .activity-timeline .activity-reason { padding: 8px 10px; border-left: 2px solid var(--nb-violet); border-radius: 0 var(--nb-radius-sm) var(--nb-radius-sm) 0; background: color-mix(in srgb, var(--nb-violet) 12%, transparent); color: var(--nb-starlight); }
+
+/* ---------- Staff dashboard (coordinator, advisor, administrator): most important first ----------
+   One-line greeting, the real counters, then the main work beside Notifications (the side column
+   stretches to the main area's height), then the tools row. */
+.workspace-dashboard.is-staff { gap: var(--nb-space-4); }
+.staff-greeting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.nova-theme .staff-greeting h1 { margin: 0; font: 600 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
+.staff-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: var(--nb-space-5); align-items: stretch; }
+.staff-main-primary { display: grid; gap: var(--nb-space-5); align-content: start; min-width: 0; }
+.staff-main > .staff-notifications { min-width: 0; }
+.staff-tools { display: grid; gap: var(--nb-space-3); min-width: 0; }
+.nova-theme .staff-tools > h2 { font-size: var(--nb-text-lg); }
+.staff-tools .quick-action-list { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.nova-theme .pending-table .pending-nowrap { white-space: nowrap; }
+.pending-work-panel .sh-toolbar { margin-top: var(--nb-space-2); }
 
 /* ---------- Calendar sync (dashboard panel and the Calendar page) ---------- */
 .calendar-card { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; }
@@ -204,6 +221,7 @@
   .nova-theme .pending-filters { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) { .now-layer { display: none; } }
+@media (max-width: 1080px) { .staff-main { grid-template-columns: 1fr; } }
 @media (max-width: 920px) {
   .workspace-columns { grid-template-columns: 1fr; }
   .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }

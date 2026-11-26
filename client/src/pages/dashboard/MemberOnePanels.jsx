@@ -1,7 +1,10 @@
 import React from 'react';
 import { CalendarSync, ClipboardList, History } from 'lucide-react';
-import { CountUp } from '../../theme/nebulaMotion.jsx';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import './dashboard.css';
+
+// Student types as stored (the filter value) with sentence-case labels.
+const STUDENT_TYPES = [['Normal Student', 'Normal student'], ['Advising Student', 'Advising student']];
 
 const meterWidth = (value, max) => `${max ? Math.max(4, Math.round((value / max) * 100)) : 0}%`;
 
@@ -41,33 +44,45 @@ function GroupMeters({ title, groups }) {
   );
 }
 
-function PendingWorkPanel({ data, search, setSearch, studentType, setStudentType, requestType, setRequestType, advisor, setAdvisor, loading, error }) {
-  const total = data?.summary?.totalStudents || 0;
+// Coordinator: pending work. The four totals are shown in the dashboard's stat row; here the search,
+// one "Filters (n)" button (same four filters, same setters, same values) and the table.
+export function PendingWorkPanel({ data, search, setSearch, studentType, setStudentType, requestType, setRequestType, advisor, setAdvisor, loading, error }) {
+  const chips = [
+    studentType && { name: 'studentType', text: `Student type: ${STUDENT_TYPES.find(([value]) => value === studentType)?.[1] ?? studentType}` },
+    requestType && { name: 'requestType', text: `Request type: ${requestType}` },
+    advisor && { name: 'advisor', text: `Advisor: ${advisor}` }
+  ].filter(Boolean);
+  const setters = { studentType: setStudentType, requestType: setRequestType, advisor: setAdvisor };
+  function clearAll() { setSearch(''); setStudentType(''); setRequestType(''); setAdvisor(''); }
   return (
-    <section className="dashboard-section" aria-labelledby="pending-work-title">
+    <section className="dashboard-section pending-work-panel" aria-labelledby="pending-work-title">
       <h2 id="pending-work-title"><ClipboardList size={22} strokeWidth={1.6} aria-hidden="true" />Pending work <span className="count-pill">{data?.summary?.pending ?? '—'} open</span></h2>
       <p className="section-hint">Student workflow status is derived from saved schedule and request activity.</p>
       {error && <div className="notice error" role="alert">{error}</div>}
-      <div className="pending-filters">
-        <label><span className="visually-hidden">Search students</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search student ID, name, or email" /></label>
-        <label><span className="visually-hidden">Filter by student type</span><select value={studentType} onChange={event => setStudentType(event.target.value)}><option value="">All student types</option><option>Normal Student</option><option>Advising Student</option></select></label>
-        <label><span className="visually-hidden">Filter by request type</span><select value={requestType} onChange={event => setRequestType(event.target.value)}><option value="">All request types</option>{data?.groups?.requestType?.map(group => <option key={group.name}>{group.name}</option>)}</select></label>
-        <label><span className="visually-hidden">Filter by Advisor</span><select value={advisor} onChange={event => setAdvisor(event.target.value)}><option value="">All Advisors</option>{data?.groups?.advisor?.filter(group => group.name !== 'Unassigned').map(group => <option key={group.name} value={group.name}>{group.name}</option>)}</select></label>
-      </div>
-      {data && <div className="work-meters" aria-label="Pending work totals">
-        <div className="work-meter"><strong><CountUp value={data.summary.totalStudents} /></strong><span>students</span></div>
-        <div className="work-meter"><strong><CountUp value={data.summary.pending} /></strong><span>open workflows</span><span className="meter-bar" aria-hidden="true"><i style={{ width: meterWidth(data.summary.pending, total) }} /></span></div>
-        <div className="work-meter"><strong><CountUp value={data.summary.awaitingStudentReview} /></strong><span>ready for review</span><span className="meter-bar" aria-hidden="true"><i style={{ width: meterWidth(data.summary.awaitingStudentReview, total) }} /></span></div>
-        <div className="work-meter"><strong><CountUp value={data.summary.awaitingRequests} /></strong><span>requests awaiting action</span><span className="meter-bar" aria-hidden="true"><i style={{ width: meterWidth(data.summary.awaitingRequests, total) }} /></span></div>
-      </div>}
+      <FilterBar
+        id="pending-work-filters" label="Search and filters" panelTitle="Filter pending work"
+        searchLabel="Search students" searchValue={search} onSearchChange={setSearch} searchPlaceholder="Search student ID, name or email"
+        activeCount={chips.length} chips={chips} onRemoveChip={name => setters[name]('')}
+        onClearAll={clearAll} canClear={Boolean(search || studentType || requestType || advisor)}
+      >
+        <FilterField id="pending-student-type" label="Student type" active={Boolean(studentType)}>
+          <select id="pending-student-type" value={studentType} onChange={event => setStudentType(event.target.value)}><option value="">All student types</option>{STUDENT_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        </FilterField>
+        <FilterField id="pending-request-type" label="Request type" active={Boolean(requestType)}>
+          <select id="pending-request-type" value={requestType} onChange={event => setRequestType(event.target.value)}><option value="">All request types</option>{data?.groups?.requestType?.map(group => <option key={group.name} value={group.name}>{group.name}</option>)}</select>
+        </FilterField>
+        <FilterField id="pending-advisor" label="Advisor" active={Boolean(advisor)}>
+          <select id="pending-advisor" value={advisor} onChange={event => setAdvisor(event.target.value)}><option value="">All advisors</option>{data?.groups?.advisor?.filter(group => group.name !== 'Unassigned').map(group => <option key={group.name} value={group.name}>{group.name}</option>)}</select>
+        </FilterField>
+      </FilterBar>
       {loading && !data && <div className="profile-skeleton" aria-label="Loading pending work"><span /><span /><span /></div>}
-      {data?.students?.length ? <div className="pending-table-wrap"><table className="pending-table"><thead><tr><th>Student</th><th>Type</th><th>Advisor</th><th>Workflow</th><th>Blocking step / requests</th><th>Updated</th></tr></thead><tbody>{data.students.map(item => <tr key={item.id}><td><strong>{item.fullName}</strong><small>{item.studentId} · {item.email}</small></td><td>{item.studentType}</td><td>{item.advisor?.fullName || 'Unassigned'}</td><td>{item.status}</td><td>{item.blockingStep || '—'}{item.awaitingRequests?.map(request => <small key={request.id}>{request.type}{request.courseCode ? ` · ${request.courseCode}${request.courseName ? ` — ${request.courseName}` : ''}` : ''} · {request.status}</small>)}</td><td>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div> : data && <p className="empty-state">No students match these filters.</p>}
+      {data?.students?.length ? <div className="pending-table-wrap"><table className="pending-table"><thead><tr><th>Student</th><th>Type</th><th>Advisor</th><th>Workflow</th><th>Blocking step / requests</th><th>Updated</th></tr></thead><tbody>{data.students.map(item => <tr key={item.id}><td><strong>{item.fullName}</strong><small>{item.studentId} · {item.email}</small></td><td className="pending-nowrap">{item.studentType}</td><td>{item.advisor?.fullName || 'Unassigned'}</td><td className="pending-nowrap">{item.status}</td><td>{item.blockingStep || '—'}{item.awaitingRequests?.map(request => <small key={request.id}>{request.type}{request.courseCode ? ` · ${request.courseCode}${request.courseName ? ` — ${request.courseName}` : ''}` : ''} · {request.status}</small>)}</td><td>{item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '—'}</td></tr>)}</tbody></table></div> : data && <p className="empty-state">No students match these filters.</p>}
       {data && <div className="group-meters"><GroupMeters title="By student type" groups={data.groups.studentType} /><GroupMeters title="By request type" groups={data.groups.requestType} /><GroupMeters title="By Advisor" groups={data.groups.advisor} /></div>}
     </section>
   );
 }
 
-function ActivityPanel({ activities, studentId, setStudentId, cursor, hasMore, loading, error, onLoad }) {
+export function ActivityPanel({ activities, studentId, setStudentId, cursor, hasMore, loading, error, onLoad }) {
   return (
     <section className="dashboard-section" aria-labelledby="schedule-activity-title">
       <h2 id="schedule-activity-title"><History size={22} strokeWidth={1.6} aria-hidden="true" />Schedule activity history</h2>
@@ -89,11 +104,12 @@ function ActivityPanel({ activities, studentId, setStudentId, cursor, hasMore, l
   );
 }
 
+// Under the student dashboard: calendar sync. Staff panels (pending work, schedule activity) are now
+// placed inside the staff dashboard layout (WorkspaceDashboard), with the same role rules.
 export default function MemberOnePanels(props) {
   const role = props.session.user.role;
+  if (!['normal_student', 'advising_student'].includes(role)) return null;
   return <div className="member-one-panels">
-    {['normal_student', 'advising_student'].includes(role) && <CalendarPanel {...props.calendar} />}
-    {role === 'coordinator' && <PendingWorkPanel {...props.pending} />}
-    {['coordinator', 'administrator'].includes(role) && <ActivityPanel {...props.activity} />}
+    <CalendarPanel {...props.calendar} />
   </div>;
 }

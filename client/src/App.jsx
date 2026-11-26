@@ -704,6 +704,9 @@ function App({ onBeforeLogout = liftOff }) {
               onNavigate={setActiveSection} onOpenSchedule={() => setActiveSection('schedule')}
               studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={loadCandidates}
               candidateBusy={candidateBusy}
+              // The staff dashboard shows pending work and schedule activity in its own layout (same data).
+              pending={{ data: pendingWork, search: pendingSearch, setSearch: setPendingSearch, studentType: pendingType, setStudentType: setPendingType, requestType: pendingRequestType, setRequestType: setPendingRequestType, advisor: pendingAdvisor, setAdvisor: setPendingAdvisor, loading: pendingLoading, error: pendingError }}
+              activity={{ activities, studentId: activityStudentId, setStudentId: setActivityStudentId, cursor: activityCursor, hasMore: activityHasMore, loading: activityLoading, error: activityError, onLoad: loadScheduleActivity }}
             />
             <MemberOnePanels
               session={session}
