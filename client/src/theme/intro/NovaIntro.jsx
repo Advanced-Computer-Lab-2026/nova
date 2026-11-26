@@ -10,8 +10,8 @@ import { ATMOSPHERE_GLSL, NOISE_GLSL, PLANET_GLSL, RING_GLSL } from '../realism/
 // that dissolves into the campus behind the sign-in card. Loaded lazily by SignInScreen, so three.js
 // is only downloaded on the sign-in page. Skippable with the button or Esc.
 
-const DURATION = 4.2;
-const PLANET = new THREE.Vector3(0, 0, -160);
+const DURATION = 4.6;
+const PLANET = new THREE.Vector3(0, 0, -95);
 const PLANET_RADIUS = 8;
 const SUN_DIRECTION = new THREE.Vector3(-1, 0.28, 0.62).normalize();
 
@@ -245,12 +245,12 @@ function Sun() {
 
 // The flight: one smooth spline for the camera and one for where it looks.
 const PATH = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 46, 78), new THREE.Vector3(8, 22, 38), new THREE.Vector3(5, 4, 2), new THREE.Vector3(2, 2.4, -62),
-  new THREE.Vector3(9, 4, -126), new THREE.Vector3(-4, 2.6, -147.5), new THREE.Vector3(-3.1, 1.3, -151.4)
+  new THREE.Vector3(0, 30, 52), new THREE.Vector3(6, 12, 22), new THREE.Vector3(4, 3, -10), new THREE.Vector3(3, 2.4, -45),
+  new THREE.Vector3(8, 3.5, -72), new THREE.Vector3(-4, 2.6, -83), new THREE.Vector3(-3.1, 1.3, -86.4)
 ], false, 'catmullrom', 0.5);
 // Same number of points as PATH and no repeated points, so both curves move together without jumps.
 const LOOK = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -14), new THREE.Vector3(0, 0, -80), PLANET.clone().add(new THREE.Vector3(0, 0, 4)),
+  new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -10), new THREE.Vector3(0, 0, -50), PLANET.clone().add(new THREE.Vector3(0, 0, 4)),
   PLANET.clone().add(new THREE.Vector3(-1, 0.5, 1)), PLANET.clone().add(new THREE.Vector3(-3, 1.5, 2)), PLANET.clone().add(new THREE.Vector3(-6, 1, 6))
 ], false, 'catmullrom', 0.5);
 // Even speed along the path: a table from "fraction of time" to "fraction of distance", eased gently.
@@ -311,7 +311,7 @@ export default function NovaIntro({ onDone, onLanding }) {
 
   return (
     <div className={`nova-intro is-${phase}`} role="dialog" aria-label="Intro: arriving at Nova University">
-      <Canvas dpr={[1, 1.5]} camera={{ fov: 50, near: 0.1, far: 900, position: [0, 46, 78] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+      <Canvas dpr={[1, 1.5]} camera={{ fov: 50, near: 0.1, far: 900, position: [0, 30, 52] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
         <color attach="background" args={['#03060F']} />
         <StarField />
         <Galaxy />
