@@ -1,0 +1,65 @@
+/* Extra-hours financial records (Reqs 98–102, 127): dense table, details drawer.
+   Shahd's part. Farah owns extraHoursFinance.css; only these extra rules live here. Tokens only. */
+
+/* Dense table with tabular amounts and always-visible row actions. */
+.fr-table td, .fr-table th { padding-top: 10px; padding-bottom: 10px; }
+.fr-table .is-num { font-variant-numeric: tabular-nums; }
+.fr-table td small { display: block; margin-top: 2px; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.fr-table .kit-row-actions { opacity: 1; }
+.ehf-page .ehf-pager { color: var(--nb-haze); }
+.ehf-page .ehf-pager button { margin: 0; }
+
+/* Details drawer: glass panel sliding in from the right. */
+.fr-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 70;
+  background: color-mix(in srgb, var(--nb-void) 70%, transparent);
+  backdrop-filter: blur(4px);
+  animation: fr-fade var(--nb-base) var(--nb-ease) both;
+}
+.fr-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 71;
+  display: flex; flex-direction: column;
+  width: min(100%, 720px);
+  border-left: 1px solid var(--nb-line-strong);
+  color: var(--nb-starlight);
+  background: var(--nb-glass-strong);
+  backdrop-filter: blur(var(--nb-glass-blur));
+  box-shadow: var(--nb-shadow);
+  outline: none;
+  animation: fr-slide var(--nb-slow) var(--nb-ease) both;
+}
+.fr-drawer-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nb-space-3);
+  padding: var(--nb-space-5) var(--nb-space-5) var(--nb-space-4);
+  border-bottom: 1px solid var(--nb-line);
+}
+.fr-drawer-head h2 { margin: 0; font-family: var(--nb-font-display); font-size: var(--nb-text-lg); font-weight: 600; color: var(--nb-starlight); }
+.fr-drawer-head button { margin: 0; }
+.fr-drawer-body { flex: 1; overflow-y: auto; padding: var(--nb-space-5); }
+
+/* Record details inside the drawer: readable text on the dark glass. */
+.fr-details h4 { color: var(--nb-starlight); font-family: var(--nb-font-display); }
+.fr-details .ehf-facts dt { color: var(--nb-haze); }
+.fr-details .ehf-facts dd { color: var(--nb-starlight); }
+.fr-details .kit-table .is-num { font-variant-numeric: tabular-nums; }
+.fr-reversal {
+  border-color: color-mix(in srgb, var(--nb-danger) 40%, transparent);
+  border-left: 3px solid var(--nb-danger);
+  background: var(--nb-danger-bg);
+}
+.fr-reversal h4 { color: var(--nb-starlight); }
+.fr-reversal textarea { width: 100%; }
+.fr-reversal .ehf-reversal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--nb-space-2); }
+.fr-reversal .ehf-reversal-actions button { margin: 0; }
+
+@keyframes fr-slide { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes fr-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 640px) {
+  .fr-drawer-head, .fr-drawer-body { padding: var(--nb-space-4); }
+  .fr-drawer-head button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-drawer, .fr-drawer-backdrop { animation: none; }
+}

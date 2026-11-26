@@ -1,7 +1,9 @@
 import React, { useEffect, useId, useState } from 'react';
 import { getFinancialRecordDetails, reverseFinancialRecord } from '../../api/extraHoursFinance.js';
 import { dateTime, methodLabels, money, optionLabels, RecordStatus } from './financeFormat.jsx';
+import { BusyButton, Skeleton } from '../pageKit.jsx';
 import './extraHoursFinance.css';
+import './financeRecords.css';
 
 const MAX_REASON = 500;
 const settlementLabels = {
@@ -35,8 +37,8 @@ export default function RecordDetails({ token, recordId, onChanged }) {
     return () => controller.abort();
   }, [token, recordId]);
 
-  if (error) return <p className="eh-error" role="alert">{error}</p>;
-  if (!details) return <p role="status">Loading record details…</p>;
+  if (error) return <div className="notice error" role="alert">{error} Close the details and open the record again, or press Refresh.</div>;
+  if (!details) return <Skeleton lines={6} label="Loading record details" />;
 
   const { record, request, otherAttempts, reversal } = details;
   const isRefund = reversal.action === 'refund';
@@ -59,8 +61,8 @@ export default function RecordDetails({ token, recordId, onChanged }) {
     }
   }
 
-  return <div className="ehf-details">
-    {message && <div className="ehf-notice is-success" role="status"><p>{message}</p></div>}
+  return <div className="ehf-details fr-details">
+    {message && <div className="notice success" role="status">{message}</div>}
 
     <section aria-labelledby={`${id}-record`}>
       <div className="ehf-details-heading"><h4 id={`${id}-record`}>Record</h4><RecordStatus status={record.status} /></div>
@@ -129,24 +131,24 @@ export default function RecordDetails({ token, recordId, onChanged }) {
       </li>)}</ol>
     </section>}
 
-    {reversal.action && <section className="ehf-reversal" aria-labelledby={`${id}-reversal`}>
+    {reversal.action && <section className="ehf-reversal fr-reversal" aria-labelledby={`${id}-reversal`}>
       <h4 id={`${id}-reversal`}>{isRefund ? 'Refund this payment' : 'Cancel this deferred charge'}</h4>
       {!reversal.allowed ? <p className="ehf-sub">{reversal.reason}</p> : !reversing ? <>
         <p className="ehf-sub">
           {isRefund ? `${money(record.amount)} goes back to the student's wallet.` : 'The charge is removed from the next installment. The wallet is not credited.'}
           {' '}The extra hours are revoked{reversal.coursesToRemove?.length ? ` and ${reversal.coursesToRemove.join(', ')} ${reversal.coursesToRemove.length === 1 ? 'is' : 'are'} removed from the student's ${reversal.scheduleStatus === 'ready_for_student_review' ? 'review-ready' : 'draft'} schedule` : ''}.
         </p>
-        <div><button type="button" className="ehf-danger" onClick={() => { setReversing(true); setActionError(''); }}>{isRefund ? 'Refund to wallet' : 'Cancel deferred charge'}</button></div>
+        <div><button type="button" className="danger-button" onClick={() => { setReversing(true); setActionError(''); }}>{isRefund ? 'Refund to wallet' : 'Cancel deferred charge'}</button></div>
       </> : <form onSubmit={submitReversal} className="ehf-reversal-form">
         <label htmlFor={`${id}-reason`}>Reason <span aria-hidden="true">*</span></label>
         <textarea id={`${id}-reason`} rows={3} maxLength={MAX_REASON} value={reason} required autoFocus
           onChange={event => { setReason(event.target.value); if (actionError) setActionError(''); }}
           placeholder="e.g. The student dropped CSEN 401 before the term started." aria-describedby={`${id}-count`} />
         <small id={`${id}-count`} className="ehf-sub">{reason.length} / {MAX_REASON}</small>
-        {actionError && <p className="eh-error" role="alert">{actionError}</p>}
+        {actionError && <p className="kit-field-error" role="alert">{actionError}</p>}
         <div className="ehf-reversal-actions">
-          <button type="button" onClick={() => { setReversing(false); setActionError(''); }} disabled={busy}>Keep it</button>
-          <button type="submit" className="ehf-danger" disabled={busy}>{busy ? 'Working…' : isRefund ? `Refund ${money(record.amount)}` : 'Cancel the charge'}</button>
+          <button type="button" className="secondary-button" onClick={() => { setReversing(false); setActionError(''); }} disabled={busy}>Keep it</button>
+          <BusyButton type="submit" className="danger-button" busy={busy} busyLabel="Working…">{isRefund ? `Refund ${money(record.amount)}` : 'Cancel the charge'}</BusyButton>
         </div>
       </form>}
     </section>}
