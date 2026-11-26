@@ -186,13 +186,14 @@ export default function FinanceRecords({ session }) {
             <td data-label="Actions"><div className="kit-row-actions"><button type="button" className="secondary-button ehf-details-button" aria-haspopup="dialog" aria-label={`View details of ${record.student?.fullName ?? record.studentNumber}'s record ${record.reference ?? ''}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDetailsRecord(record); }}>View details</button></div></td>
           </tr>)}</tbody>
         </table></div>
-        <div className="ehf-pager">
+        {/* Pager only when there is more than one page (or when on a later page). */}
+        {(data.pages > 1 || data.page > 1) && <div className="ehf-pager">
           <span>Page {data.page} of {data.pages}</span>
           <div>
             <button type="button" className="secondary-button" disabled={data.page <= 1 || loading} onClick={() => set('page', data.page - 1)}>Previous</button>
             <button type="button" className="secondary-button" disabled={data.page >= data.pages || loading} onClick={() => set('page', data.page + 1)}>Next</button>
           </div>
-        </div>
+        </div>}
       </>)}
     </section>
 

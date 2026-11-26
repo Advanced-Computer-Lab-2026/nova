@@ -43,7 +43,7 @@ function FilterIcon() {
 // the finance records. `fields` are rendered inside the panel by the page (`children`).
 export function FilterBar({
   id, label, searchLabel, searchValue, onSearchChange, searchPlaceholder, searchHint, onSearchSubmit,
-  activeCount, chips, onRemoveChip, onClearAll, canClear, panelTitle, panelActions, children
+  activeCount, chips, onRemoveChip, onClearAll, canClear, panelTitle, panelActions, toolbarActions, children
 }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
@@ -106,6 +106,8 @@ export function FilterBar({
             </button>
             {!host && panel}
           </div>
+          {/* Optional extra buttons in the same row (e.g. Refresh). */}
+          {toolbarActions}
         </form>
       ) : (
         <div className="sh-toolbar" role="search">
@@ -117,6 +119,8 @@ export function FilterBar({
             </button>
             {!host && panel}
           </div>
+          {/* Optional extra buttons in the same row (e.g. Refresh). */}
+          {toolbarActions}
         </div>
       )}
       {host && createPortal(panel, host)}
