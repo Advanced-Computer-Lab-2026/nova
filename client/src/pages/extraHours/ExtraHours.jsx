@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { extraHoursRequest, listExtraHours } from '../../api/extraHours.js';
-import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
+import { ConfirmDialog, EmptyState, Skeleton } from '../pageKit.jsx';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import './extraHours.css';
@@ -14,6 +15,12 @@ const labels = {
   // Settlement events added by Reqs 90-93.
   deferred: 'Added to next installment', payment_failed: 'Card payment failed', payment_cancelled: 'Card payment cancelled'
 };
+// The list filters: [filter key, label, values]. Same keys and values as before.
+const FILTER_FIELDS = [
+  ['decision', 'Coordinator decision', ['pending', 'approved', 'rejected', 'withdrawn']],
+  ['settlementOption', 'Settlement option', ['none', 'pay_now', 'next_installment']],
+  ['settlementStatus', 'Settlement status', ['not_available', 'awaiting_payment_choice', 'paid', 'deferred_to_next_installment', 'failed', 'cancelled', 'refunded']]
+];
 const money = value => new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(value);
 const date = value => value ? new Date(value).toLocaleString() : '—';
 function ItemTable({ request }) {
@@ -34,6 +41,14 @@ function Eligibility({ value }) {
     <div><dt>Eligibility last checked</dt><dd>{date(value.checkedAt)}</dd></div>
   </dl>;
 }
+
+// Texts of the short confirmations (shared pageKit ConfirmDialog). Confirm only runs the action that
+// the button ran before; Cancel or Esc does nothing.
+const CONFIRM_COPY = {
+  approved: { title: 'Approve this request?', text: 'Your response note is saved with the decision.', confirmLabel: 'Approve', tone: 'primary' },
+  rejected: { title: 'Reject this request?', text: 'Your response note is saved with the decision.', confirmLabel: 'Reject', tone: 'danger' },
+  withdraw: { title: 'Withdraw this request?', text: 'It will no longer be pending for the Coordinator.', confirmLabel: 'Withdraw request', tone: 'danger' }
+};
 
 function CreateRequest({ token, onCreated }) {
   const id = useId();
@@ -73,10 +88,11 @@ function CreateRequest({ token, onCreated }) {
         <p>Hold Command (Mac) or Ctrl (Windows) to select several courses.</p>
         <p>Selected course hours: {options.courses.filter(item => courseIds.includes(item._id)).reduce((sum, item) => sum + item.creditHours, 0)}</p>
         <label htmlFor={`${id}-hours`}>Requested credit hours<input id={`${id}-hours`} type="number" required min="1" max="34" step="1" value={requestedHours} onChange={event => change(setRequestedHours, event.target.value)} /></label>
-        <button type="submit">{busy ? 'Checking…' : 'Check eligibility and price'}</button>
+        {/* The area's main action until a price is shown; then "Submit request" becomes the main one. */}
+        <button type="submit" className={quote ? undefined : 'primary-button'}>{busy ? 'Checking…' : 'Check eligibility and price'}</button>
       </fieldset>
       {error && <p className="eh-error" role="alert">{error}</p>}
-      {quote && <div className="eh-quote"><h3>Review before submitting</h3><Eligibility value={quote.eligibility} /><ItemTable request={quote} /><button type="button" disabled={busy} onClick={event => submit(event, true)}>{busy ? 'Submitting…' : 'Submit request to Coordinator'}</button></div>}
+      {quote && <div className="eh-quote"><h3>Review before submitting</h3><Eligibility value={quote.eligibility} /><ItemTable request={quote} /><button type="button" className="primary-button" disabled={busy} onClick={event => submit(event, true)}>{busy ? 'Submitting…' : 'Submit request to Coordinator'}</button></div>}
     </form>}
     {options && !options.students.length && <p>You have no active advising students assigned to you.</p>}
   </section>;
@@ -87,6 +103,16 @@ function Details({ request, role, busy, onAction, token, onSettled, focusSettlem
   const [note, setNote] = useState('');
   const [decision, setDecision] = useState('approved');
   useEffect(() => { setNote(''); setDecision('approved'); }, [request._id]);
+  // Which confirmation is open: 'approved' | 'rejected' | 'withdraw' | null.
+  const [confirming, setConfirming] = useState(null);
+  const decisionFormRef = useRef(null);
+  function confirmAction() {
+    const chosen = confirming;
+    setConfirming(null);
+    // Approve / Reject submit the same decision form as before (same handler, same { decision, note }).
+    if (chosen === 'approved' || chosen === 'rejected') decisionFormRef.current?.requestSubmit();
+    else if (chosen === 'withdraw') onAction('withdraw');
+  }
   return <section className="kit-panel eh-panel" aria-label="Extra-hours request details">
     <h2 tabIndex={-1} data-autofocus>{request.student?.fullName} — {request.studentNumber}</h2>
     <p>Requested by {request.requestedBy?.fullName} ({request.requestedBy?.email}) on {date(request.createdAt)}</p>
@@ -96,14 +122,18 @@ function Details({ request, role, busy, onAction, token, onSettled, focusSettlem
     <ItemTable request={request} /><h3>Eligibility checks</h3><Eligibility value={request.eligibility} />
     {request.decision === 'approved' && <p>Active approved requests count toward your schedule’s credit-hour limit.</p>}
     {role === 'advising_student' && request.decision === 'approved' && <SettlementPanel token={token} requestId={request._id} onSettled={onSettled} scrollIntoView={focusSettlement} />}
-    {role === 'coordinator' && request.decision === 'pending' && <form onSubmit={event => { event.preventDefault(); onAction('decision', { decision, note }); }}>
+    {role === 'coordinator' && request.decision === 'pending' && <form ref={decisionFormRef} onSubmit={event => { event.preventDefault(); onAction('decision', { decision, note }); }}>
       <fieldset disabled={busy} className="eh-fields"><legend>Coordinator decision</legend>
-        <label htmlFor={`${id}-decision`}>Decision<select id={`${id}-decision`} value={decision} onChange={event => setDecision(event.target.value)}><option value="approved">Approve</option><option value="rejected">Reject</option></select></label>
         <label htmlFor={`${id}-note`}><span>Response note <span className="eh-required" aria-hidden="true">*</span></span><textarea id={`${id}-note`} required maxLength="2000" value={note} onChange={event => setNote(event.target.value)} /></label>
-        <button type="submit" disabled={!note.trim()}>Confirm decision</button>
+        {/* Reject (danger) and Approve (primary), the same size; each asks for confirmation first. */}
+        <div className="eh-decision-actions">
+          <button type="button" className="danger-button" disabled={!note.trim()} onClick={() => { setDecision('rejected'); setConfirming('rejected'); }}>Reject</button>
+          <button type="button" className="primary-button" disabled={!note.trim()} onClick={() => { setDecision('approved'); setConfirming('approved'); }}>Approve</button>
+        </div>
       </fieldset>
     </form>}
-    {role === 'advisor' && request.decision === 'pending' && <button disabled={busy} onClick={() => onAction('withdraw')}>Withdraw pending request</button>}
+    {role === 'advisor' && request.decision === 'pending' && <button type="button" className="danger-button" disabled={busy} onClick={() => setConfirming('withdraw')}>Withdraw pending request</button>}
+    {confirming && <ConfirmDialog title={CONFIRM_COPY[confirming].title} confirmLabel={CONFIRM_COPY[confirming].confirmLabel} busyLabel="Saving…" busy={busy} tone={CONFIRM_COPY[confirming].tone} onConfirm={confirmAction} onCancel={() => setConfirming(null)}>{CONFIRM_COPY[confirming].text}</ConfirmDialog>}
     <h3>Status and decision history</h3>
     <ol className="eh-history">{request.history.map((event, index) => <li key={index}><strong>{labels[event.action] || event.action}</strong> — {event.actor?.fullName || 'Staff'} — {date(event.occurredAt)}<p>{labels[event.decision]} · {labels[event.settlementStatus]}{event.note ? ` · ${event.note}` : ''}</p></li>)}</ol>
   </section>;
@@ -130,6 +160,27 @@ export default function ExtraHours({ session }) {
     return () => controller.abort();
   }, [token, filters, revision]);
   function filter(key, value) { setFilters(previous => ({ ...previous, [key]: value, page: key === 'page' ? value : 1 })); }
+  // The same reset the "Clear filters" button always did (also offered by the empty state).
+  function clearFilters() { setStudentSearch(''); setFilters({ studentId: '', advisorId: '', decision: '', settlementOption: '', settlementStatus: '', page: 1 }); }
+  const filterActive = Boolean(filters.studentId || filters.advisorId || filters.decision || filters.settlementOption || filters.settlementStatus);
+  // The active filters as chips. Removing one sets it back to "All" with the same filter() call.
+  const chips = [
+    filters.studentId && { name: 'studentId', text: `Student ID: ${filters.studentId}` },
+    filters.advisorId && { name: 'advisorId', text: `Advisor: ${data?.advisors?.find(advisor => advisor._id === filters.advisorId)?.fullName ?? 'Selected advisor'}` },
+    ...FILTER_FIELDS.filter(([key]) => filters[key]).map(([key, label]) => ({ name: key, text: `${label}: ${labels[filters[key]] ?? filters[key]}` }))
+  ].filter(Boolean);
+  function removeChip(name) {
+    if (name === 'studentId') setStudentSearch('');
+    filter(name, '');
+  }
+  // Empty list: explain why and what to do next (only mention filters when one is active).
+  const emptyCopy = filterActive
+    ? { title: 'No requests match these filters.', text: 'Change or clear the filters to see more requests.' }
+    : user.role === 'advising_student'
+      ? { title: 'You have no extra-hours requests yet.', text: 'Your advisor creates a request when you need more credit hours than your allowance.' }
+      : user.role === 'advisor'
+        ? { title: 'No extra-hours requests yet.', text: 'Use “Request extra hours” above to send one to the Coordinator.' }
+        : { title: 'No extra-hours requests yet.', text: 'Requests that advisors send appear here.' };
   async function action(path, body) {
     setBusy(true); setError(''); setMessage('');
     try {
@@ -151,31 +202,51 @@ export default function ExtraHours({ session }) {
       setData(previous => previous && { ...previous, requests: previous.requests.map(item => (item._id === request._id ? request : item)) });
     } catch { /* the list refresh button still works */ }
   }
+  // The request details show as a full view in the page (no modal), under the same condition the
+  // dialog used. The list and the request form stay mounted (only hidden), so nothing typed is lost.
+  const showDetails = Boolean(selected) && !loading;
+  const detailRef = useRef(null);
+  useEffect(() => {
+    if (!showDetails) return;
+    detailRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    detailRef.current?.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [showDetails, selected?._id]);
+  // "← Back to requests": what closing the dialog did (same state change, focus back to the row button).
+  function backToRequests() {
+    setSelected(null);
+    requestAnimationFrame(() => returnFocusTo.current?.focus());
+  }
   return <div className="kit-page eh-page"><header><h1>Extra-hours requests</h1><p>{user.role === 'advising_student' ? 'Review your requested courses, Coordinator decisions and settlement history.' : 'Manage extra-hours requests and track their decisions and settlement status.'}</p></header>
+    <div className="eh-list-view" hidden={showDetails}>
     {user.role === 'advisor' && <CreateRequest token={token} onCreated={() => { setMessage('Request submitted to the Coordinator.'); setRevision(value => value + 1); }} />}
     <section className="kit-panel eh-panel"><h2>{user.role === 'advising_student' ? 'My requests' : 'Requests'}</h2>
-      {user.role !== 'advising_student' && <form className="eh-filters" onSubmit={event => { event.preventDefault(); filter('studentId', studentSearch.trim()); }}><label htmlFor={`${id}-search`}>Student ID<input id={`${id}-search`} placeholder="61-1001" value={studentSearch} onChange={event => setStudentSearch(event.target.value)} /></label><button type="submit" disabled={busy}>Search</button></form>}
-      <div className="eh-filters">
-        {user.role === 'coordinator' && <label htmlFor={`${id}-advisor`}>Requesting Advisor<select id={`${id}-advisor`} value={filters.advisorId} onChange={event => filter('advisorId', event.target.value)}><option value="">All Advisors</option>{data?.advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>)}</select></label>}
-        {[
-          ['decision', 'Coordinator decision', ['pending', 'approved', 'rejected', 'withdrawn']],
-          ['settlementOption', 'Settlement option', ['none', 'pay_now', 'next_installment']],
-          ['settlementStatus', 'Settlement status', ['not_available', 'awaiting_payment_choice', 'paid', 'deferred_to_next_installment', 'failed', 'cancelled', 'refunded']]
-        ].map(([key, label, values]) => <label key={key} htmlFor={`${id}-${key}`}>{label}<select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></label>)}
-        <button type="button" disabled={busy} onClick={() => { setStudentSearch(''); setFilters({ studentId: '', advisorId: '', decision: '', settlementOption: '', settlementStatus: '', page: 1 }); }}>Clear filters</button>
+      {/* One "Filters (n)" button with the same filters (same state, same filter() calls, same
+          request params); active filters as removable chips with "Clear all". */}
+      <FilterBar
+        id={`${id}-filters`} label="Search and filters" panelTitle="Filter extra-hours requests"
+        {...(user.role !== 'advising_student' ? {
+          searchLabel: 'Student ID', searchValue: studentSearch, onSearchChange: setStudentSearch,
+          onSearchSubmit: () => filter('studentId', studentSearch.trim()), searchPlaceholder: 'Student ID, e.g. 61-1001'
+        } : {})}
+        activeCount={chips.filter(chip => chip.name !== 'studentId').length} chips={chips} onRemoveChip={removeChip}
+        onClearAll={clearFilters} canClear={filterActive || Boolean(studentSearch)}
+      >
+        {user.role === 'coordinator' && <FilterField id={`${id}-advisorId`} label="Requesting advisor" active={Boolean(filters.advisorId)}><select id={`${id}-advisorId`} value={filters.advisorId} onChange={event => filter('advisorId', event.target.value)}><option value="">All advisors</option>{data?.advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>)}</select></FilterField>}
+        {FILTER_FIELDS.map(([key, label, values]) => <FilterField key={key} id={`${id}-${key}`} label={label} active={Boolean(filters[key])}><select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></FilterField>)}
+      </FilterBar>
+      <div className="eh-filters eh-list-actions">
         <button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>
       </div>
-      {loading ? <p role="status">Loading requests…</p> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p><div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
-        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} aria-haspopup="dialog" onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
-        {!data.requests.length && <tr><td colSpan="7">No requests match these filters.</td></tr>}
-      </tbody></table></div><div className="eh-filters"><button disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page}</span><button disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div></>}
+      {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
+        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
+      </tbody></table></div>}<div className="eh-filters"><button disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page}</span><button disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div></>}
     </section>
     {!selected && <>{message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}</>}
-    <OverviewDialog open={Boolean(selected) && !loading} title="Extra-hours request" onClose={() => setSelected(null)} returnFocusTo={returnFocusTo} busy={busy}>
-      <div className="eh-request-dialog">
-        {selected && <Details request={selected} role={user.role} busy={busy} onAction={action} token={token} onSettled={refreshSelected} focusSettlement={focusSettlement} />}
-        {message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}
-      </div>
-    </OverviewDialog>
+    </div>
+    {showDetails && <div className="eh-detail-view" ref={detailRef}>
+      <button type="button" className="kit-back" onClick={backToRequests} disabled={busy}>← Back to requests</button>
+      <Details request={selected} role={user.role} busy={busy} onAction={action} token={token} onSettled={refreshSelected} focusSettlement={focusSettlement} />
+      {message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}
+    </div>}
   </div>;
 }

@@ -83,7 +83,8 @@ export function FilterBar({
   );
   const host = isPhone && open ? document.querySelector('.app-shell') || document.body : null;
 
-  const search = (
+  // Pages without a search (no onSearchChange) get only the Filters button and chips.
+  const search = onSearchChange && (
     <div className="sh-search">
       <label className="visually-hidden" htmlFor={`${id}-search`}>{searchLabel}</label>
       <SearchIcon />

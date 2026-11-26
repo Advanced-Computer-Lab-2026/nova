@@ -27,6 +27,14 @@ export default function ScheduleSlotChange({ token, schedule, course, slot, onCa
     return () => { cancelled = true; };
   }, [token, schedule.id, schedule.student.studentId, course.courseId]);
 
+  // Esc closes the dialog, exactly like its Cancel button (and, like Cancel, not while saving).
+  useEffect(() => {
+    if (saving) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [saving, onCancel]);
+
   const alternatives = (options?.slots ?? []).filter((candidate) => candidate.type === slot.type && candidate.slotId !== slot.slotId);
   // Live preview: the current slot dimmed, the chosen replacement springing in.
   const replacement = alternatives.find((candidate) => candidate.slotId === replacementSlotId);
