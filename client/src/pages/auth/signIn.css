@@ -48,7 +48,7 @@
 .signin-card footer svg { color: var(--nb-aurora); }
 
 /* ---------- Intro overlay ---------- */
-.nova-intro { position: fixed; inset: 0; z-index: 200; background: #03060F; transition: opacity .6s var(--nb-ease); }
+.nova-intro { position: fixed; inset: 0; z-index: 200; background: var(--nb-void); transition: opacity .6s var(--nb-ease); }
 .nova-intro canvas { display: block; }
 .nova-intro.is-leaving { opacity: 0; pointer-events: none; }
 /* A film title card: the word fades in slowly while its tracking widens a little, then fades out. */
