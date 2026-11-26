@@ -183,7 +183,8 @@ export default function MandatoryRemovalRequests({ session }) {
             <Expand open={showDecided}><ul className="rr-cards" aria-label="Decided requests">{decided.map(card)}</ul></Expand>
           </div>}
         </> : !loading && <EmptyState title="No matching requests" action={Object.values(filters).some(Boolean) ? <button type="button" className="secondary-button" onClick={clearFilters}>Clear filters</button> : null}>Clear filters or wait for an advisor to submit a removal request.</EmptyState>}
-        <div className="kit-actions rr-pager"><button className="secondary-button" disabled={page === 1 || loading} onClick={() => setPage(n => n - 1)}>Previous</button><span>Page {data.page} of {data.pages}</span><button className="secondary-button" disabled={page >= data.pages || loading} onClick={() => setPage(n => n + 1)}>Next</button></div>
+        {/* Pager only when there is more than one page (or when on a later page). */}
+        {(data.pages > 1 || page > 1) && <div className="kit-actions rr-pager"><button className="secondary-button" disabled={page === 1 || loading} onClick={() => setPage(n => n - 1)}>Previous</button><span>Page {data.page} of {data.pages}</span><button className="secondary-button" disabled={page >= data.pages || loading} onClick={() => setPage(n => n + 1)}>Next</button></div>}
       </div>}
     </section>
 

@@ -300,3 +300,6 @@
   .offering-actions button, .offering-section--danger > button { width: 100%; }
   .offering-details { grid-template-columns: 1fr; }
 }
+
+/* Fields the server marked as invalid: rose border; the message is shown right under the field. */
+.nova-theme .offering-field [aria-invalid="true"] { border-color: var(--nb-danger); }

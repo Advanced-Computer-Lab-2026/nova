@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createCourse, deleteCourse, getCourse, getCourses, importCourses, updateCourse } from '../../api/courses.js';
-import { ConfirmDialog, EmptyState, Skeleton } from '../pageKit.jsx';
+import { ConfirmDialog, EmptyState, FieldError, Skeleton } from '../pageKit.jsx';
 import { CountUp } from '../../theme/nebulaMotion.jsx';
 import './CourseCatalogue.css';
 
@@ -14,6 +14,10 @@ const EMPTY_FORM = {
   code: '', name: '', creditHours: '', courseType: 'core', facultyOrMajor: [],
   recommendedSemester: '1', offeringSeasons: [], prerequisites: []
 };
+
+// The form's two checks (same messages as before), each shown under its own field.
+const FACULTY_ERROR = 'Choose CSEN, DMET, or both as the faculty/major values.';
+const SEASON_ERROR = 'Choose at least one offering season.';
 
 const normalizeFacultyMajor = (value) => {
   const normalized = String(value).trim().toUpperCase();
@@ -44,11 +48,11 @@ function CourseForm({ initial, courses, courseId, busy, onCancel, onSubmit }) {
     event.preventDefault();
     const facultyOrMajor = [...new Set(form.facultyOrMajor.map(normalizeFacultyMajor))];
     if (!facultyOrMajor.length || facultyOrMajor.some(value => !FACULTY_MAJOR_VALUES.includes(value))) {
-      setFieldError('Choose CSEN, DMET, or both as the faculty/major values.');
+      setFieldError(FACULTY_ERROR);
       return;
     }
     if (!form.offeringSeasons.length) {
-      setFieldError('Choose at least one offering season.');
+      setFieldError(SEASON_ERROR);
       return;
     }
     setFieldError('');
@@ -61,19 +65,18 @@ function CourseForm({ initial, courses, courseId, busy, onCancel, onSubmit }) {
   }
 
   return <form className="catalogue-form" onSubmit={submit}>
-    {fieldError && <div className="catalogue-alert is-error" role="alert">{fieldError}</div>}
     <div className="catalogue-form-grid">
       <label>Course code<input value={form.code} required maxLength={24} onChange={e => setForm({ ...form, code: e.target.value })} placeholder="CSEN401" /></label>
       <label>Course name<input value={form.name} required onChange={e => setForm({ ...form, name: e.target.value })} /></label>
       <label>Credit hours<input type="number" min="0" step="1" value={form.creditHours} required onChange={e => setForm({ ...form, creditHours: e.target.value })} /></label>
       <label>Course type<select value={form.courseType} onChange={e => setForm({ ...form, courseType: e.target.value })}>{COURSE_TYPES.map(type => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}</select></label>
       <label>Recommended semester<select value={form.recommendedSemester} onChange={e => setForm({ ...form, recommendedSemester: e.target.value })}>{SEMESTERS.map(n => <option key={n} value={n}>Semester {n}</option>)}</select></label>
-      <div className="catalogue-multiselect-field"><span className="catalogue-field-label">Faculty / major(s)</span><details className="catalogue-multiselect">
-        <summary aria-label="Choose faculty or major">{form.facultyOrMajor.length ? <span className="catalogue-selected-values">{FACULTY_MAJOR_VALUES.filter(value => form.facultyOrMajor.includes(value)).map(value => <span className="catalogue-selected-chip" key={value}>{value}</span>)}</span> : <span className="catalogue-placeholder">Select faculty / major</span>}<span className="catalogue-chevron" aria-hidden="true">▾</span></summary>
-        <div className="catalogue-multiselect-menu">{FACULTY_MAJOR_VALUES.map(value => <label key={value}><input type="checkbox" checked={form.facultyOrMajor.includes(value)} onChange={() => { toggle('facultyOrMajor', value); setFieldError(''); }} /><span>{value}</span></label>)}</div>
-      </details><small>Choose CSEN, DMET, or both.</small></div>
+      <div className="catalogue-multiselect-field"><span className="catalogue-field-label">Faculty / major(s)</span><details className={fieldError === FACULTY_ERROR ? "catalogue-multiselect is-invalid" : "catalogue-multiselect"}>
+        <summary aria-label="Choose faculty or major" aria-describedby={fieldError === FACULTY_ERROR ? "catalogue-faculty-error" : undefined}>{form.facultyOrMajor.length ? <span className="catalogue-selected-values">{FACULTY_MAJOR_VALUES.filter(value => form.facultyOrMajor.includes(value)).map(value => <span className="catalogue-selected-chip" key={value}>{value}</span>)}</span> : <span className="catalogue-placeholder">Select faculty / major</span>}<span className="catalogue-chevron" aria-hidden="true">▾</span></summary>
+        <div className="catalogue-multiselect-menu">{FACULTY_MAJOR_VALUES.map(value => <label key={value}><input type="checkbox" aria-invalid={fieldError === FACULTY_ERROR ? true : undefined} checked={form.facultyOrMajor.includes(value)} onChange={() => { toggle('facultyOrMajor', value); setFieldError(''); }} /><span>{value}</span></label>)}</div>
+      </details><small>Choose CSEN, DMET, or both.</small><FieldError id="catalogue-faculty-error" message={fieldError === FACULTY_ERROR ? fieldError : ""} /></div>
     </div>
-    <fieldset className="catalogue-options"><legend>Offering seasons</legend><div className="catalogue-checks">{SEASONS.map(season => <label key={season}><input type="checkbox" checked={form.offeringSeasons.includes(season)} onChange={() => toggle('offeringSeasons', season)} />{season}</label>)}</div></fieldset>
+    <fieldset className="catalogue-options"><legend>Offering seasons</legend><div className="catalogue-checks">{SEASONS.map(season => <label key={season}><input type="checkbox" aria-invalid={fieldError === SEASON_ERROR ? true : undefined} aria-describedby={fieldError === SEASON_ERROR ? "catalogue-season-error" : undefined} checked={form.offeringSeasons.includes(season)} onChange={() => toggle('offeringSeasons', season)} />{season}</label>)}</div><FieldError id="catalogue-season-error" message={fieldError === SEASON_ERROR ? fieldError : ""} /></fieldset>
     <fieldset className="catalogue-options"><legend>Prerequisites</legend>
       {courses.filter(course => course._id !== courseId).length ? <div className="catalogue-prerequisites">{courses.filter(course => course._id !== courseId).map(course => <label key={course._id}><input type="checkbox" checked={form.prerequisites.includes(course._id)} onChange={() => toggle('prerequisites', course._id)} /><span><strong>{course.code}</strong> {course.name}</span></label>)}</div> : <p className="catalogue-muted">No other courses are available to select.</p>}
     </fieldset>

@@ -348,3 +348,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Readability over the sky ----------
+   The bright planet is fixed in the top-right of the screen, behind page headers and hints that
+   sit directly on the background. This scrim darkens only that area, on signed-in pages. It is an
+   ::after of the app shell with z-index -1: painted just above the sky (rendered before the app)
+   and below every page, without creating a new stacking context for the pages. It keeps starlight
+   and haze text at WCAG AA contrast (4.5:1) there. */
+.app-shell.nova-theme:has(main.has-session)::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(70vw 48vw at 88vw 0, color-mix(in srgb, var(--nb-void) 94%, transparent) 0%, color-mix(in srgb, var(--nb-void) 94%, transparent) 52%, color-mix(in srgb, var(--nb-void) 70%, transparent) 72%, transparent 100%);
+}
+@media print { .app-shell.nova-theme::after { content: none; } }

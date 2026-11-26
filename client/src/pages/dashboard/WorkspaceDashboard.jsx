@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  ArrowUpRight, BellRing, BookOpen, CalendarDays, CalendarRange, CheckCheck, Clock3, Compass, GraduationCap,
+  ArrowUpRight, BookOpen, CalendarDays, CalendarRange, CheckCheck, Clock3, Compass, GraduationCap,
   Inbox, Layers, Moon, Orbit, Repeat, Search, Sparkles, Users, Wallet
 } from 'lucide-react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
 import { CountUp, StaggerList, ease, staggerItem, useSpotlight } from '../../theme/nebulaMotion.jsx';
 import { findCurrentClass, findNextClass, formatCountdown, greeting, minutesNow, todayName, toMinutes } from './dashboardTime.js';
+import { ActivityPanel, PendingWorkPanel } from './MemberOnePanels.jsx';
 import './dashboard.css';
 
 const ROLE_LABELS = {
@@ -122,7 +123,47 @@ function NowLine({ days, now }) {
   );
 }
 
-function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates, candidateBusy }) {
+// Notifications (same list, "View all" toggle and "Mark read" as before). The unread count is a
+// badge on the heading.
+function NotificationsPanel({ notifications, unreadCount, dashboardError, onMarkRead, showAll, onToggleAll, className = '' }) {
+  return (
+    <section className={`dashboard-notifications ${className}`.trim()} aria-labelledby="dashboard-notifications-title">
+      <header><div><p className="eyebrow">Inbox</p><h2 id="dashboard-notifications-title">Notifications <span className={unreadCount ? 'has-unread' : ''} aria-label={`${unreadCount} unread`}>{unreadCount}</span></h2></div>
+        {notifications.length > 3 && <button type="button" className="text-button" aria-expanded={showAll} aria-controls="dashboard-notification-list" onClick={onToggleAll}>{showAll ? 'Show recent' : `View all ${notifications.length}`}</button>}
+      </header>
+      {dashboardError && <p className="notice error" role="alert">{dashboardError}</p>}
+      {notifications.length ? <ul id="dashboard-notification-list">{(showAll ? notifications : notifications.slice(0, 3)).map((item) => <li key={item._id} className={item.isRead ? 'is-read' : 'is-unread'}>
+        <span className="notification-dot" aria-hidden="true" />
+        <div><strong>{item.title}</strong><p>{item.message}</p>
+          {!item.isRead && <button type="button" aria-label={`Mark ${item.title} as read`} onClick={() => onMarkRead(item._id)}><CheckCheck size={13} aria-hidden="true" /> Mark read</button>}
+        </div>
+      </li>)}</ul> : <p className="dashboard-notification-empty"><Inbox size={16} strokeWidth={1.75} aria-hidden="true" /> No new updates. You’re all caught up.</p>}
+    </section>
+  );
+}
+
+// Mandatory course candidates (advisors and coordinators): the same form and results as before.
+function MandatoryCandidatesPanel({ studentId, setStudentId, candidates, onLoadCandidates, candidateBusy }) {
+  return (
+    <section className="mandatory-candidates-panel">
+      <div><p className="eyebrow">Advising support</p><h2>Mandatory course candidates</h2><p>Review failed and unattended courses for an advising student.</p></div>
+      <form className="lookup-form" onSubmit={onLoadCandidates}>
+        <input aria-label="Advising student account ID" value={studentId} onChange={(event) => setStudentId(event.target.value)} placeholder="Student account ID" required />
+        <button className="primary-button" type="submit" disabled={candidateBusy}>{candidateBusy ? 'Looking up…' : 'View courses'}</button>
+      </form>
+      {candidateBusy && <p className="inline-progress" role="status">Checking academic records and approved removals…</p>}
+      {candidates && <div className="candidate-results">
+        <p><strong>{candidates.student.fullName}</strong> · {candidates.student.email}</p>
+        {candidates.candidates.length ? <ul className="candidate-list">{candidates.candidates.map((item) => <li key={item.course._id}>
+          <strong>{item.course.code}</strong> — {item.course.name} <span className="mandatory-tag">Mandatory</span>
+          <small>{item.attempts.map((attempt) => `${attempt.status} · ${attempt.academicYear}${attempt.season ? ` · ${attempt.season}` : ''}`).join('; ')}</small>
+        </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
+      </div>}
+    </section>
+  );
+}
+
+function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates, candidateBusy, pending, activity }) {
   const { user, token } = session;
   const isStudent = ['normal_student', 'advising_student'].includes(user.role);
   const [schedule, setSchedule] = useState(null);
@@ -144,7 +185,6 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
 
   const name = profile?.fullName || user.fullName || 'there';
   const roleLabel = ROLE_LABELS[user.role] || 'NOVA workspace';
-  const quickLinks = navigation.filter((item) => item.id !== 'dashboard').slice(0, 4);
   const unreadCount = notifications.filter((item) => !item.isRead).length;
   const hasWeek = schedule?.courses?.length > 0;
   const creditHours = schedule?.courses?.reduce((total, course) => total + (course.creditHours || 0), 0) ?? null;
@@ -152,6 +192,71 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
   const teachingDays = schedule?.days?.filter((day) => day.day !== 'Friday').length || 6;
   const daysOff = schedule ? schedule.daysOff?.length ?? 0 : null;
   const termLabel = schedule?.term ? `${schedule.term.season} ${schedule.term.academicYear}` : null;
+  const notificationsPanel = (className) => (
+    <NotificationsPanel
+      className={className} notifications={notifications} unreadCount={unreadCount} dashboardError={dashboardError}
+      onMarkRead={onMarkRead} showAll={showAllNotifications} onToggleAll={() => setShowAllNotifications(value => !value)}
+    />
+  );
+
+  // ---- Staff (coordinator, advisor, administrator): most important first, no empty gaps ----
+  // Same role rules as before: pending work for coordinators, schedule activity for coordinators
+  // and administrators, mandatory course candidates for advisors and coordinators.
+  if (!isStudent) {
+    const role = user.role;
+    const summary = pending?.data?.summary;
+    const staffLinks = navigation.filter((item) => item.id !== 'dashboard' && item.id !== 'schedule').slice(0, 4);
+    const tools = (
+      <section className="staff-tools" aria-labelledby="staff-tools-title">
+        <h2 id="staff-tools-title">Tools</h2>
+        <div className="quick-action-list">
+          <button type="button" onClick={onOpenSchedule}>
+            <span className="quick-action-icon"><Search size={17} strokeWidth={1.75} aria-hidden="true" /></span>
+            <strong>Open student schedule</strong>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </button>
+          {staffLinks.map((item) => {
+            const Icon = QUICK_ICONS[item.id] ?? Compass;
+            return (
+              <button type="button" key={item.id} onClick={() => onNavigate(item.id)}>
+                <span className="quick-action-icon"><Icon size={17} strokeWidth={1.75} aria-hidden="true" /></span>
+                <strong>{item.label}</strong>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        {['advisor', 'coordinator'].includes(role) && <MandatoryCandidatesPanel studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={onLoadCandidates} candidateBusy={candidateBusy} />}
+      </section>
+    );
+    return (
+      <div className={`workspace-dashboard is-staff role-${role}`}>
+        <header className="staff-greeting">
+          <h1 id="workspace-welcome">{greeting(now)}, <span className="nb-gradient-text">{name.split(' ')[0]}</span></h1>
+          <span className="nb-pill is-violet">{roleLabel}</span>
+        </header>
+
+        {role === 'coordinator' && pending && <StaggerList as="div" className="stat-row">
+          <StatTile icon={Users} label="Students" value={summary?.totalStudents ?? null} />
+          <StatTile icon={Layers} label="Open workflows" value={summary?.pending ?? null} />
+          <StatTile icon={CheckCheck} label="Ready for review" value={summary?.awaitingStudentReview ?? null} />
+          <StatTile icon={Inbox} label="Requests awaiting action" value={summary?.awaitingRequests ?? null} />
+        </StaggerList>}
+
+        <div className="staff-main">
+          <div className="staff-main-primary">
+            {role === 'coordinator' && pending && <PendingWorkPanel {...pending} />}
+            {role === 'administrator' && activity && <ActivityPanel {...activity} />}
+            {role === 'advisor' && tools}
+          </div>
+          {notificationsPanel('staff-notifications')}
+        </div>
+
+        {role !== 'advisor' && tools}
+        {role === 'coordinator' && activity && <ActivityPanel {...activity} />}
+      </div>
+    );
+  }
 
   return (
     <div className="workspace-dashboard">
@@ -169,17 +274,15 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
       </section>
 
       <StaggerList as="div" className="stat-row">
-        {isStudent ? <>
-          <StatTile icon={Sparkles} label="Credit hours" value={creditHours} note={schedule ? 'This term' : 'No schedule yet'} />
-          <StatTile icon={BookOpen} label="Courses" value={schedule?.courses?.length ?? null} note={schedule ? 'Registered' : 'No schedule yet'} />
-          <StatTile icon={CalendarDays} label="Classes per week" value={classCount} note="Lectures, tutorials and labs" />
-          <StatTile icon={Moon} label="Days off" value={daysOff} ring={daysOff === null ? undefined : daysOff / teachingDays} note={`Out of ${teachingDays} days`} />
-        </> : <>
-          <StatTile icon={BellRing} label="Unread updates" value={unreadCount} note={`${notifications.length} in your inbox`} />
-        </>}
+        <StatTile icon={Sparkles} label="Credit hours" value={creditHours} note={schedule ? 'This term' : 'No schedule yet'} />
+        <StatTile icon={BookOpen} label="Courses" value={schedule?.courses?.length ?? null} note={schedule ? 'Registered' : 'No schedule yet'} />
+        <StatTile icon={CalendarDays} label="Classes per week" value={classCount} note="Lectures, tutorials and labs" />
+        <StatTile icon={Moon} label="Days off" value={daysOff} ring={daysOff === null ? undefined : daysOff / teachingDays} note={`Out of ${teachingDays} days`} />
       </StaggerList>
 
-      <div className="workspace-columns">
+      {/* With a timetable: two balanced columns. Without one: a compact schedule note, then At a glance
+          and Notifications side by side (no empty area). */}
+      <div className={!scheduleLoading && !hasWeek ? "workspace-columns is-compact" : "workspace-columns"}>
         <section className="week-overview nb-spotlight" ref={weekRef} aria-labelledby="week-title">
           <header className="dashboard-panel-heading">
             <div><p className="eyebrow">Your timetable</p><h2 id="week-title">Weekly schedule</h2></div>
@@ -215,66 +318,13 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
             {profile?.blockingStep && <p className="snapshot-next-step"><span>Next step</span>{profile.blockingStep}</p>}
           </section>
 
-          <section className="quick-actions">
-            <header><p className="eyebrow">Navigate</p><h2>Quick actions</h2></header>
-            {quickLinks.length ? <div className="quick-action-list">{quickLinks.map((item) => {
-              const Icon = QUICK_ICONS[item.id] ?? Compass;
-              return (
-                <button type="button" key={item.id} onClick={() => onNavigate(item.id)}>
-                  <span className="quick-action-icon"><Icon size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-                  <strong>{item.label}</strong>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
-              );
-            })}</div> : <p className="empty-state">Your main workspace is ready.</p>}
-          </section>
+          {/* Quick actions were removed here: they only repeated the sidebar links. */}
 
-          <section className="dashboard-notifications">
-            <header><div><p className="eyebrow">Inbox</p><h2>Notifications <span className={unreadCount ? 'has-unread' : ''}>{unreadCount}</span></h2></div>
-              {notifications.length > 3 && <button type="button" className="text-button" aria-expanded={showAllNotifications} aria-controls="dashboard-notification-list" onClick={() => setShowAllNotifications(value => !value)}>{showAllNotifications ? 'Show recent' : `View all ${notifications.length}`}</button>}
-            </header>
-            {dashboardError && <p className="notice error" role="alert">{dashboardError}</p>}
-            {notifications.length ? <ul id="dashboard-notification-list">{(showAllNotifications ? notifications : notifications.slice(0, 3)).map((item) => <li key={item._id} className={item.isRead ? 'is-read' : 'is-unread'}>
-              <span className="notification-dot" aria-hidden="true" />
-              <div><strong>{item.title}</strong><p>{item.message}</p>
-                {!item.isRead && <button type="button" aria-label={`Mark ${item.title} as read`} onClick={() => onMarkRead(item._id)}><CheckCheck size={13} aria-hidden="true" /> Mark read</button>}
-              </div>
-            </li>)}</ul> : <p className="dashboard-notification-empty"><Inbox size={16} strokeWidth={1.75} aria-hidden="true" /> No new updates. You’re all caught up.</p>}
-          </section>
+          {notificationsPanel()}
         </aside>
       </div>
 
-      {['advisor', 'coordinator'].includes(user.role) && <section className="mandatory-candidates-panel">
-        <div><p className="eyebrow">Advising support</p><h2>Mandatory course candidates</h2><p>Review failed and unattended courses for an advising student.</p></div>
-        <form className="lookup-form" onSubmit={onLoadCandidates}>
-          <input aria-label="Advising student account ID" value={studentId} onChange={(event) => setStudentId(event.target.value)} placeholder="Student account ID" required />
-          <button className="primary-button" type="submit" disabled={candidateBusy}>{candidateBusy ? 'Looking up…' : 'View courses'}</button>
-        </form>
-        {candidateBusy && <p className="inline-progress" role="status">Checking academic records and approved removals…</p>}
-        {candidates && <div className="candidate-results">
-          <p><strong>{candidates.student.fullName}</strong> · {candidates.student.email}</p>
-          {candidates.candidates.length ? <ul className="candidate-list">{candidates.candidates.map((item) => <li key={item.course._id}>
-            <strong>{item.course.code}</strong> — {item.course.name} <span className="mandatory-tag">Mandatory</span>
-            <small>{item.attempts.map((attempt) => `${attempt.status} · ${attempt.academicYear}${attempt.season ? ` · ${attempt.season}` : ''}`).join('; ')}</small>
-          </li>)}</ul> : <p className="empty-state">No failed or unattended courses found.</p>}
-        </div>}
-      </section>}
-
-      <details className="account-details-disclosure" open>
-        <summary>Account details</summary>
-        <dl>
-          {profile?.fullName && <div><dt>Full name</dt><dd>{profile.fullName}</dd></div>}
-          {profile?.email && <div><dt>GUC email</dt><dd><a href={`mailto:${profile.email}`}>{profile.email}</a></dd></div>}
-          {profile?.role && <div><dt>Role</dt><dd>{profile.role.replaceAll('_', ' ')}</dd></div>}
-          {profile?.studentType && <div><dt>Student type</dt><dd>{profile.studentType}</dd></div>}
-          {profile?.studentId && <div><dt>Student ID</dt><dd>{profile.studentId}</dd></div>}
-          {profile?.major && <div><dt>Major</dt><dd>{profile.major}</dd></div>}
-          {profile?.currentSemester && <div><dt>Current semester</dt><dd>{profile.currentSemester}</dd></div>}
-          {profile?.academicStanding && <div><dt>Academic standing</dt><dd>{profile.academicStanding}</dd></div>}
-          {profile?.scheduleStatus && <div><dt>Schedule status</dt><dd>{profile.scheduleStatus}</dd></div>}
-          {profile?.assignedAdvisor && <div><dt>Assigned advisor</dt><dd>{profile.assignedAdvisor.fullName} · {profile.assignedAdvisor.email}</dd></div>}
-        </dl>
-      </details>
+      {/* Account details live in the account menu (View profile), with the same student fields. */}
     </div>
   );
 }

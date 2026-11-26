@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { extraHoursRequest, listExtraHours } from '../../api/extraHours.js';
-import { ConfirmDialog, EmptyState, Skeleton } from '../pageKit.jsx';
+import { ConfirmDialog, EmptyState, FieldError, Skeleton } from '../pageKit.jsx';
 import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
@@ -61,6 +61,9 @@ function CreateRequest({ token, onCreated }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  // Shown under the course list when no course is checked (checked before the same submit as before).
+  const [courseError, setCourseError] = useState('');
+  const courseListRef = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     extraHoursRequest(token, '/options', { signal: controller.signal }).then(setOptions).catch(err => { if (!controller.signal.aborted) setError(err.message); });
@@ -80,12 +83,32 @@ function CreateRequest({ token, onCreated }) {
   }
   return <section className="kit-panel eh-panel"><h2>Request extra hours</h2>
     <p>Select the courses being requested and their total credit hours. Repeated courses cost EGP 1,000 per hour; new courses cost EGP 800 per hour.</p>
-    {!options ? <><p role="status">{error || 'Loading your students and courses…'}</p>{error && <button onClick={() => { setError(''); setRetry(value => value + 1); }}>Retry</button>}</> : <form onSubmit={event => submit(event, false)}>
+    {!options ? <><p role="status">{error || 'Loading your students and courses…'}</p>{error && <button onClick={() => { setError(''); setRetry(value => value + 1); }}>Retry</button>}</> : <form onSubmit={event => {
+      if (!courseIds.length) {
+        event.preventDefault();
+        setCourseError('Choose at least one course');
+        (courseListRef.current?.querySelector('input') ?? courseListRef.current)?.focus();
+        return;
+      }
+      submit(event, false);
+    }}>
       <fieldset disabled={busy} className="eh-fields"><legend>Request details</legend>
         <label htmlFor={`${id}-student`}>Advising student<select id={`${id}-student`} required value={studentId} onChange={event => change(setStudentId, event.target.value)}><option value="">Choose an assigned student</option>{options.students.map(item => <option key={item._id} value={item.student.studentId}>{item.student.studentId} — {item.fullName}</option>)}</select></label>
         <label htmlFor={`${id}-term`}>Academic term<select id={`${id}-term`} required value={termId} onChange={event => { change(setTermId, event.target.value); setCourseIds([]); }}><option value="">Choose a term</option>{options.terms.map(item => <option key={item._id} value={item._id}>{item.season} {item.academicYear}</option>)}</select></label>
-        <label htmlFor={`${id}-courses`}>Requested courses (select one or more)<select id={`${id}-courses`} required multiple size="7" value={courseIds} onChange={event => change(setCourseIds, Array.from(event.target.selectedOptions, option => option.value))}>{courses.map(item => <option key={item._id} value={item._id}>{item.code} — {item.name} ({item.creditHours} hours)</option>)}</select></label>
-        <p>Hold Command (Mac) or Ctrl (Windows) to select several courses.</p>
+        {/* A checkbox list instead of a Ctrl+click multi-select. courseIds stays in list order (like
+            the select's selected options) and at least one course is required, as before. */}
+        <fieldset className="eh-course-list" ref={courseListRef} tabIndex={-1} aria-describedby={courseError ? `${id}-courses-error` : undefined}>
+          <legend>Requested courses (select one or more)</legend>
+          {courses.length ? courses.map(item => <label key={item._id} className="eh-course-option">
+            <input
+              type="checkbox" value={item._id} checked={courseIds.includes(item._id)} aria-invalid={courseError ? true : undefined}
+              onChange={event => { setCourseError(''); change(setCourseIds, courses.filter(course => (course._id === item._id ? event.target.checked : courseIds.includes(course._id))).map(course => course._id)); }}
+            />
+            <span><strong>{item.code}</strong> {item.name}</span>
+            <span className="eh-course-hours">{item.creditHours} hours</span>
+          </label>) : <p className="eh-course-empty">No courses are listed for this term.</p>}
+          <FieldError id={`${id}-courses-error`} message={courseError} />
+        </fieldset>
         <p>Selected course hours: {options.courses.filter(item => courseIds.includes(item._id)).reduce((sum, item) => sum + item.creditHours, 0)}</p>
         <label htmlFor={`${id}-hours`}>Requested credit hours<input id={`${id}-hours`} type="number" required min="1" max="34" step="1" value={requestedHours} onChange={event => change(setRequestedHours, event.target.value)} /></label>
         {/* The area's main action until a price is shown; then "Submit request" becomes the main one. */}
@@ -205,6 +228,8 @@ export default function ExtraHours({ session }) {
   // The request details show as a full view in the page (no modal), under the same condition the
   // dialog used. The list and the request form stay mounted (only hidden), so nothing typed is lost.
   const showDetails = Boolean(selected) && !loading;
+  // Number of pages, from the same total and page size the Next button already uses.
+  const totalPages = data?.limit ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
   const detailRef = useRef(null);
   useEffect(() => {
     if (!showDetails) return;
@@ -230,16 +255,14 @@ export default function ExtraHours({ session }) {
         } : {})}
         activeCount={chips.filter(chip => chip.name !== 'studentId').length} chips={chips} onRemoveChip={removeChip}
         onClearAll={clearFilters} canClear={filterActive || Boolean(studentSearch)}
+        toolbarActions={<button type="button" className="secondary-button eh-refresh" title="Reload the list" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>}
       >
         {user.role === 'coordinator' && <FilterField id={`${id}-advisorId`} label="Requesting advisor" active={Boolean(filters.advisorId)}><select id={`${id}-advisorId`} value={filters.advisorId} onChange={event => filter('advisorId', event.target.value)}><option value="">All advisors</option>{data?.advisors.map(advisor => <option key={advisor._id} value={advisor._id}>{advisor.fullName}</option>)}</select></FilterField>}
         {FILTER_FIELDS.map(([key, label, values]) => <FilterField key={key} id={`${id}-${key}`} label={label} active={Boolean(filters[key])}><select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></FilterField>)}
       </FilterBar>
-      <div className="eh-filters eh-list-actions">
-        <button type="button" disabled={loading || busy} onClick={() => setRevision(value => value + 1)}>Refresh</button>
-      </div>
-      {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p>{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap"><table className="kit-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
-        {data.requests.map(request => <tr key={request._id}><td>{request.studentNumber}<small>{request.student?.fullName}</small></td><td>{request.requestedBy?.fullName}</td><td>{date(request.createdAt)}</td><td>{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td>{labels[request.decision]}</td><td>{labels[request.settlementStatus]}</td><td><div className="kit-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
-      </tbody></table></div>}<div className="eh-filters"><button disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page}</span><button disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div></>}
+      {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p className="eh-count">{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap eh-list-wrap"><table className="kit-table eh-list-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
+        {data.requests.map(request => <tr key={request._id}><td data-label="Student">{request.studentNumber}<small>{request.student?.fullName}</small></td><td data-label="Advisor">{request.requestedBy?.fullName}</td><td data-label="Submitted">{date(request.createdAt)}</td><td data-label="Hours / cost">{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td data-label="Decision">{labels[request.decision]}</td><td data-label="Settlement">{labels[request.settlementStatus]}</td><td data-label="Details" className="eh-actions-cell"><div className="kit-row-actions eh-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
+      </tbody></table></div>}{(totalPages > 1 || filters.page > 1) && <div className="eh-pager"><button type="button" disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page} of {totalPages}</span><button type="button" disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div>}</>}
     </section>
     {!selected && <>{message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}</>}
     </div>

@@ -10,6 +10,8 @@ import {
   emptyInstructor,
   emptySlot,
   ErrorAlert,
+  fieldErrorsFrom,
+  slotErrorsFrom,
   newKey,
   RemoveButton,
   SLOT_TYPES,
@@ -18,7 +20,7 @@ import {
   slotToPayload,
   termLabel
 } from './courseOfferingShared.jsx';
-import { BusyButton, Skeleton } from '../pageKit.jsx';
+import { BusyButton, FieldError, Skeleton } from '../pageKit.jsx';
 import '../pageKit.css';
 import './CourseOffering.css';
 
@@ -157,6 +159,9 @@ export default function CreateCourseOfferingPage({ session }) {
     );
   }
 
+  // The server's validation messages, shown under their fields (display only).
+  const fieldErrors = fieldErrorsFrom(submitError);
+
   return (
     <div className="offering-page">
       <header className="offering-page__header">
@@ -164,7 +169,7 @@ export default function CreateCourseOfferingPage({ session }) {
         <p>Schedule a catalogue course for one academic term, with its lecture, tutorial and lab groups.</p>
       </header>
 
-      <ErrorAlert error={submitError} />
+      <ErrorAlert error={submitError} placeFields />
 
       <form onSubmit={handleSubmit} className="offering-form">
         <section className="offering-section">
@@ -224,6 +229,8 @@ export default function CreateCourseOfferingPage({ session }) {
                   required
                   type="text"
                   placeholder="Instructor name"
+                  aria-invalid={fieldErrors.instructors ? true : undefined}
+                  aria-describedby={fieldErrors.instructors ? 'create-instructors-error' : undefined}
                   value={instructor.name}
                   onChange={(e) => updateListItem('instructors', instructor.key, 'name', e.target.value)}
                 />
@@ -236,6 +243,7 @@ export default function CreateCourseOfferingPage({ session }) {
             </AnimatedItem>
           ))}
           </AnimatedList>
+          <FieldError id="create-instructors-error" message={fieldErrors.instructors} />
           <div className="offering-add-slot">
             <button
               type="button"
@@ -259,9 +267,12 @@ export default function CreateCourseOfferingPage({ session }) {
                   required
                   type="text"
                   placeholder="e.g. CS"
+                  aria-invalid={fieldErrors[`eligibleGroups.${index}.major`] ? true : undefined}
+                  aria-describedby={fieldErrors[`eligibleGroups.${index}.major`] ? `create-group-${index}-major-error` : undefined}
                   value={group.major}
                   onChange={(e) => updateListItem('eligibleGroups', group.key, 'major', e.target.value)}
                 />
+                <FieldError id={`create-group-${index}-major-error`} message={fieldErrors[`eligibleGroups.${index}.major`]} />
               </label>
               <label className="offering-field">
                 <span>Semester</span>
@@ -270,9 +281,12 @@ export default function CreateCourseOfferingPage({ session }) {
                   type="number"
                   min="1"
                   max="10"
+                  aria-invalid={fieldErrors[`eligibleGroups.${index}.semester`] ? true : undefined}
+                  aria-describedby={fieldErrors[`eligibleGroups.${index}.semester`] ? `create-group-${index}-semester-error` : undefined}
                   value={group.semester}
                   onChange={(e) => updateListItem('eligibleGroups', group.key, 'semester', e.target.value)}
                 />
+                <FieldError id={`create-group-${index}-semester-error`} message={fieldErrors[`eligibleGroups.${index}.semester`]} />
               </label>
               <RemoveButton
                 label={`Remove group ${index + 1}`}
@@ -305,6 +319,7 @@ export default function CreateCourseOfferingPage({ session }) {
                 key={slot.key}
                 slot={slot}
                 title={`${SLOT_TYPES.find((t) => t.value === slot.type).label} ${slot.groupNumber || `#${index + 1}`}`}
+                errors={slotErrorsFrom(fieldErrors, `slots.${index}`)}
                 onChange={(field, value) => updateListItem('slots', slot.key, field, value)}
               >
                 <RemoveButton

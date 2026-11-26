@@ -16,6 +16,8 @@ import {
   emptyInstructor,
   emptySlot,
   ErrorAlert,
+  fieldErrorsFrom,
+  slotErrorsFrom,
   newKey,
   RemoveButton,
   SlotEditor,
@@ -24,7 +26,7 @@ import {
   SuccessAlert,
   termLabel
 } from './courseOfferingShared.jsx';
-import { BusyButton } from '../pageKit.jsx';
+import { BusyButton, FieldError } from '../pageKit.jsx';
 import '../pageKit.css';
 import './CourseOffering.css';
 
@@ -208,6 +210,9 @@ export default function EditCourseOfferingPage({ session }) {
     }
   };
 
+  // The server's validation messages, shown under their fields (display only).
+  const fieldErrors = fieldErrorsFrom(error);
+
   return (
     <div className="offering-page">
       <header className="offering-page__header">
@@ -215,7 +220,7 @@ export default function EditCourseOfferingPage({ session }) {
         <p>Edit or delete an offering, its instructors, eligible groups, and lecture, tutorial and lab groups.</p>
       </header>
 
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} placeFields />
       <SuccessAlert message={success} />
 
       <section className="offering-section">
@@ -275,6 +280,8 @@ export default function EditCourseOfferingPage({ session }) {
                     required
                     type="text"
                     placeholder="Instructor name"
+                    aria-invalid={fieldErrors.instructors ? true : undefined}
+                    aria-describedby={fieldErrors.instructors ? 'edit-instructors-error' : undefined}
                     value={instructor.name}
                     onChange={(e) =>
                       updateDetailItem('instructors', instructor.key, 'name', e.target.value)
@@ -289,6 +296,7 @@ export default function EditCourseOfferingPage({ session }) {
               </AnimatedItem>
             ))}
             </AnimatedList>
+            <FieldError id="edit-instructors-error" message={fieldErrors.instructors} />
             <div className="offering-add-slot">
               <button
                 type="button"
@@ -308,11 +316,14 @@ export default function EditCourseOfferingPage({ session }) {
                   <input
                     required
                     type="text"
+                    aria-invalid={fieldErrors[`eligibleGroups.${index}.major`] ? true : undefined}
+                    aria-describedby={fieldErrors[`eligibleGroups.${index}.major`] ? `edit-group-${index}-major-error` : undefined}
                     value={group.major}
                     onChange={(e) =>
                       updateDetailItem('eligibleGroups', group.key, 'major', e.target.value)
                     }
                   />
+                  <FieldError id={`edit-group-${index}-major-error`} message={fieldErrors[`eligibleGroups.${index}.major`]} />
                 </label>
                 <label className="offering-field">
                   <span>Semester</span>
@@ -321,11 +332,14 @@ export default function EditCourseOfferingPage({ session }) {
                     type="number"
                     min="1"
                     max="10"
+                    aria-invalid={fieldErrors[`eligibleGroups.${index}.semester`] ? true : undefined}
+                    aria-describedby={fieldErrors[`eligibleGroups.${index}.semester`] ? `edit-group-${index}-semester-error` : undefined}
                     value={group.semester}
                     onChange={(e) =>
                       updateDetailItem('eligibleGroups', group.key, 'semester', e.target.value)
                     }
                   />
+                  <FieldError id={`edit-group-${index}-semester-error`} message={fieldErrors[`eligibleGroups.${index}.semester`]} />
                 </label>
                 <RemoveButton
                   label={`Remove group ${index + 1}`}
@@ -415,6 +429,7 @@ export default function EditCourseOfferingPage({ session }) {
                   slot={slotDraft}
                   title={slotDraft.slotId ? 'Edit group' : 'New group'}
                   assignedCount={slotDraft.assignedCount}
+                  errors={slotErrorsFrom(fieldErrors, 'slot')}
                   onChange={(field, value) =>
                     setSlotDraft((current) => ({ ...current, [field]: value }))
                   }
