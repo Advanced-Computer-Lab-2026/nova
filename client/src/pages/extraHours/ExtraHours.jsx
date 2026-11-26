@@ -84,8 +84,19 @@ function CreateRequest({ token, onCreated }) {
       <fieldset disabled={busy} className="eh-fields"><legend>Request details</legend>
         <label htmlFor={`${id}-student`}>Advising student<select id={`${id}-student`} required value={studentId} onChange={event => change(setStudentId, event.target.value)}><option value="">Choose an assigned student</option>{options.students.map(item => <option key={item._id} value={item.student.studentId}>{item.student.studentId} — {item.fullName}</option>)}</select></label>
         <label htmlFor={`${id}-term`}>Academic term<select id={`${id}-term`} required value={termId} onChange={event => { change(setTermId, event.target.value); setCourseIds([]); }}><option value="">Choose a term</option>{options.terms.map(item => <option key={item._id} value={item._id}>{item.season} {item.academicYear}</option>)}</select></label>
-        <label htmlFor={`${id}-courses`}>Requested courses (select one or more)<select id={`${id}-courses`} required multiple size="7" value={courseIds} onChange={event => change(setCourseIds, Array.from(event.target.selectedOptions, option => option.value))}>{courses.map(item => <option key={item._id} value={item._id}>{item.code} — {item.name} ({item.creditHours} hours)</option>)}</select></label>
-        <p>Hold Command (Mac) or Ctrl (Windows) to select several courses.</p>
+        {/* A checkbox list instead of a Ctrl+click multi-select. courseIds stays in list order (like
+            the select's selected options) and at least one course is required, as before. */}
+        <fieldset className="eh-course-list">
+          <legend>Requested courses (select one or more)</legend>
+          {courses.length ? courses.map(item => <label key={item._id} className="eh-course-option">
+            <input
+              type="checkbox" value={item._id} checked={courseIds.includes(item._id)} required={courseIds.length === 0}
+              onChange={event => change(setCourseIds, courses.filter(course => (course._id === item._id ? event.target.checked : courseIds.includes(course._id))).map(course => course._id))}
+            />
+            <span><strong>{item.code}</strong> {item.name}</span>
+            <span className="eh-course-hours">{item.creditHours} hours</span>
+          </label>) : <p className="eh-course-empty">No courses are listed for this term.</p>}
+        </fieldset>
         <p>Selected course hours: {options.courses.filter(item => courseIds.includes(item._id)).reduce((sum, item) => sum + item.creditHours, 0)}</p>
         <label htmlFor={`${id}-hours`}>Requested credit hours<input id={`${id}-hours`} type="number" required min="1" max="34" step="1" value={requestedHours} onChange={event => change(setRequestedHours, event.target.value)} /></label>
         {/* The area's main action until a price is shown; then "Submit request" becomes the main one. */}
