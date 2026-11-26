@@ -48,13 +48,13 @@
 .signin-card footer svg { color: var(--nb-aurora); }
 
 /* ---------- Intro overlay ---------- */
-.nova-intro { position: fixed; inset: 0; z-index: 200; background: #03060F; transition: opacity .9s var(--nb-ease); }
+.nova-intro { position: fixed; inset: 0; z-index: 200; background: #03060F; transition: opacity .6s var(--nb-ease); }
 .nova-intro canvas { display: block; }
 .nova-intro.is-leaving { opacity: 0; pointer-events: none; }
 /* A film title card: the word fades in slowly while its tracking widens a little, then fades out. */
 .nova-intro-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; pointer-events: none; color: var(--nb-starlight); }
-.nova-intro-word { padding-left: .5em; font-family: var(--nb-font-display); font-size: clamp(44px, 7vw, 96px); font-weight: 200; letter-spacing: .5em; opacity: 0; animation: intro-title 3.4s cubic-bezier(.45, 0, .2, 1) 2.6s forwards; }
-.nova-intro-caption { padding-left: .4em; color: var(--nb-haze); font: 500 var(--nb-text-sm) var(--nb-font-ui); letter-spacing: .4em; text-transform: uppercase; opacity: 0; animation: intro-caption 3s cubic-bezier(.45, 0, .2, 1) 3.1s forwards; }
+.nova-intro-word { padding-left: .5em; font-family: var(--nb-font-display); font-size: clamp(44px, 7vw, 96px); font-weight: 200; letter-spacing: .5em; opacity: 0; animation: intro-title 2.3s cubic-bezier(.45, 0, .2, 1) 1.2s forwards; }
+.nova-intro-caption { padding-left: .4em; color: var(--nb-haze); font: 500 var(--nb-text-sm) var(--nb-font-ui); letter-spacing: .4em; text-transform: uppercase; opacity: 0; animation: intro-caption 2s cubic-bezier(.45, 0, .2, 1) 1.45s forwards; }
 @keyframes intro-title { 0% { opacity: 0; letter-spacing: .42em; } 30% { opacity: .95; } 75% { opacity: .95; } 100% { opacity: 0; letter-spacing: .56em; } }
 @keyframes intro-caption { 0% { opacity: 0; } 35% { opacity: .8; } 75% { opacity: .8; } 100% { opacity: 0; } }
 /* Entering Nova Prime's atmosphere: the view fills with scattered light (opacity driven by the camera). */

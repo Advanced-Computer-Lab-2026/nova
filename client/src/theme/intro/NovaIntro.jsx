@@ -10,7 +10,7 @@ import { ATMOSPHERE_GLSL, NOISE_GLSL, PLANET_GLSL, RING_GLSL } from '../realism/
 // that dissolves into the campus behind the sign-in card. Loaded lazily by SignInScreen, so three.js
 // is only downloaded on the sign-in page. Skippable with the button or Esc.
 
-const DURATION = 7.5;
+const DURATION = 4.2;
 const PLANET = new THREE.Vector3(0, 0, -160);
 const PLANET_RADIUS = 8;
 const SUN_DIRECTION = new THREE.Vector3(-1, 0.28, 0.62).normalize();
@@ -275,8 +275,8 @@ function Director({ clock, onFinish, onLanding, hazeRef }) {
     camera.position.copy(position);
     camera.lookAt(look);
     // Entering the atmosphere: the view fills with haze, then the campus appears behind it.
-    if (hazeRef.current) hazeRef.current.style.opacity = String(smoother(clamp01((time - (DURATION - 1.1)) / 1.1)));
-    if (!landed.current && time >= DURATION - 1.6) { landed.current = true; onLanding?.(); }
+    if (hazeRef.current) hazeRef.current.style.opacity = String(smoother(clamp01((time - (DURATION - 0.8)) / 0.8)));
+    if (!landed.current && time >= DURATION - 1.1) { landed.current = true; onLanding?.(); }
     if (!finished.current && time >= DURATION) { finished.current = true; onFinish(); }
   });
   return null;
@@ -292,7 +292,7 @@ export default function NovaIntro({ onDone, onLanding }) {
     if (doneRef.current) return;
     doneRef.current = true;
     setPhase('leaving');
-    window.setTimeout(onDone, 900);
+    window.setTimeout(onDone, 600);
   }
 
   // Safety net: whatever happens (slow GPU, lost WebGL context), the intro ends on time.
