@@ -1,7 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import SkyPlanet from './realism/SkyPlanet.jsx';
 
-// The Nebula sky: a fixed layer behind the whole app. Stars are drawn on a canvas and twinkle;
-// the aurora ribbons and the planet rim are pure CSS (see nebula.css, .nebula-sky).
+// The Nebula sky: a fixed layer behind the whole app. Stars are drawn on a canvas and scintillate
+// gently like real stars; the aurora ribbons and nebula clouds are CSS/SVG; Nova Prime is rendered
+// (theme/realism/SkyPlanet.jsx).
 // It never captures clicks, pauses when the tab is hidden, and stays still for reduced motion.
 export default function NebulaSky() {
   const canvasRef = useRef(null);
@@ -23,11 +25,12 @@ export default function NebulaSky() {
       stars = Array.from({ length: count }, () => ({
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
-        size: Math.random() < 0.08 ? 1.6 + Math.random() : 0.4 + Math.random() * 0.9,
+        size: Math.random() < 0.04 ? 1.1 + Math.random() * 0.6 : 0.3 + Math.random() ** 2 * 0.7,
         depth: 0.2 + Math.random() * 0.8,
         phase: Math.random() * Math.PI * 2,
-        speed: 0.4 + Math.random() * 1.4,
-        tint: Math.random() < 0.18 ? '142,107,255' : Math.random() < 0.3 ? '69,200,245' : '234,242,255'
+        speed: 0.3 + Math.random() * 0.9,
+        // Star colours by temperature: mostly white, some blue, some warm.
+        tint: (() => { const t = Math.random(); return t < 0.62 ? '234,242,255' : t < 0.8 ? '190,215,255' : t < 0.94 ? '255,226,196' : '255,196,170'; })()
       }));
     }
 
@@ -36,17 +39,20 @@ export default function NebulaSky() {
       pointer.x += (pointer.tx - pointer.x) * 0.04;
       pointer.y += (pointer.ty - pointer.y) * 0.04;
       for (const star of stars) {
-        const twinkle = reduceMotion ? 0.8 : 0.55 + 0.45 * Math.sin(time / 1000 * star.speed + star.phase);
+        const twinkle = reduceMotion ? 0.85 : 0.82 + 0.18 * Math.sin(time / 1000 * star.speed + star.phase);
         const x = star.x + pointer.x * star.depth * 14;
         const y = star.y + pointer.y * star.depth * 10;
         context.beginPath();
         context.fillStyle = `rgba(${star.tint},${(twinkle * (0.35 + star.depth * 0.65)).toFixed(3)})`;
         context.arc(x, y, star.size, 0, Math.PI * 2);
         context.fill();
-        if (star.size > 1.5) {
-          context.fillStyle = `rgba(${star.tint},${(twinkle * 0.12).toFixed(3)})`;
+        if (star.size > 1.1) {
+          const halo = context.createRadialGradient(x, y, 0, x, y, star.size * 5);
+          halo.addColorStop(0, `rgba(${star.tint},${(twinkle * 0.16).toFixed(3)})`);
+          halo.addColorStop(1, `rgba(${star.tint},0)`);
+          context.fillStyle = halo;
           context.beginPath();
-          context.arc(x, y, star.size * 4, 0, Math.PI * 2);
+          context.arc(x, y, star.size * 5, 0, Math.PI * 2);
           context.fill();
         }
       }
@@ -96,24 +102,8 @@ export default function NebulaSky() {
         </defs>
         <rect width="1600" height="900" fill="url(#nebula-cloud-tint)" mask="url(#nebula-cloud-mask)" />
       </svg>
-      <div className="nebula-planet" />
-      {/* Light trails along the horizon, like reflections on a wet plaza. */}
-      <svg className="nebula-trails" viewBox="0 0 1600 300" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="nebula-trail" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#FF8AC6" stopOpacity="0" />
-            <stop offset=".35" stopColor="#FF9ACB" />
-            <stop offset=".7" stopColor="#FFC98F" />
-            <stop offset="1" stopColor="#FFC98F" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M-40 250 C 380 150, 900 120, 1640 210" />
-        <path d="M-40 290 C 420 190, 1000 170, 1640 260" />
-        <path d="M200 300 C 640 230, 1120 220, 1640 290" />
-      </svg>
+      <SkyPlanet />
       <canvas ref={canvasRef} className="nebula-stars" />
-      <span className="nebula-shooting-star" />
-      <span className="nebula-shooting-star is-late" />
     </div>
   );
 }

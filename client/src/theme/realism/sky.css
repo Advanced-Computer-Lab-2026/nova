@@ -1,0 +1,2 @@
+/* The rendered Nova Prime in the background sky: same centre and size as the old drawn planet. */
+.nebula-planet-real { position: absolute; right: -44vw; top: -66vw; width: 120vw; height: 120vw; opacity: .92; pointer-events: none; }
