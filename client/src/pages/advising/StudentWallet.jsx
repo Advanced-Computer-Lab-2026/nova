@@ -87,19 +87,19 @@ export default function StudentWallet({ token }) {
                 <tbody>
                   {wallet.transactions.map(transaction => (
                     <tr key={transaction.id}>
-                      <td>{new Date(transaction.date).toLocaleString()}</td>
-                      <td>{transaction.type === 'credit' ? 'Credit' : 'Debit'}</td>
-                      <td className={`is-number ${transaction.type === 'credit' ? 'is-credit' : 'is-debit'}`}>
+                      <td data-label="Date">{new Date(transaction.date).toLocaleString()}</td>
+                      <td data-label="Type">{transaction.type === 'credit' ? 'Credit' : 'Debit'}</td>
+                      <td data-label="Amount" className={`is-number ${transaction.type === 'credit' ? 'is-credit' : 'is-debit'}`}>
                         {transaction.type === 'credit' ? '+' : '−'}
                         {amountFormat.format(transaction.amount)}
                       </td>
-                      <td>{transaction.description}</td>
-                      <td>
+                      <td data-label="Description">{transaction.description}</td>
+                      <td data-label="Related request or payment">
                         {transaction.relatedEntity?.id
                           ? `${transaction.relatedEntity.model || 'Reference'}: ${transaction.relatedEntity.id}`
                           : 'No reference recorded'}
                       </td>
-                      <td className="is-number">{amountFormat.format(transaction.balanceAfter)}</td>
+                      <td data-label="Resulting balance" className="is-number">{amountFormat.format(transaction.balanceAfter)}</td>
                     </tr>
                   ))}
                 </tbody>

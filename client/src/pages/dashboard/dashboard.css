@@ -170,7 +170,7 @@
 .staff-tools { display: grid; gap: var(--nb-space-3); min-width: 0; }
 .nova-theme .staff-tools > h2 { font-size: var(--nb-text-lg); }
 .staff-tools .quick-action-list { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.nova-theme .pending-table .pending-nowrap { white-space: nowrap; }
+.nova-theme :is(.pending-table, .pending-work-table) .pending-nowrap { white-space: nowrap; }
 .pending-work-panel .sh-toolbar { margin-top: var(--nb-space-2); }
 
 /* ---------- Calendar sync (dashboard panel and the Calendar page) ---------- */
@@ -250,6 +250,20 @@
   .account-row .nb-pill, .account-row .account-switch { grid-column: 2; justify-self: start; }
   .wallet-card-amount { font-size: 32px; }
 }
+/* Phones: pending work and wallet tables become stacked cards with "label: value" lines. */
+@media (max-width: 600px) {
+  .nova-theme .pending-table-wrap, .nova-theme .pending-work-table-wrap, .nova-theme .wallet-table-wrap { overflow: visible; border: 0; border-radius: 0; }
+  .nova-theme .pending-table, .nova-theme .pending-work-table, .nova-theme .wallet-table { display: block; min-width: 0; }
+  .nova-theme :is(.pending-table, .pending-work-table, .wallet-table) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .nova-theme :is(.pending-table, .pending-work-table, .wallet-table) tbody { display: grid; gap: var(--nb-space-3); }
+  .nova-theme :is(.pending-table, .pending-work-table, .wallet-table) tr { display: block; padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-hover); }
+  .nova-theme :is(.pending-table, .pending-work-table, .wallet-table) td { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--nb-space-2); padding: 4px 0; border: 0; text-align: left; white-space: normal; }
+  .nova-theme :is(.pending-table, .pending-work-table, .wallet-table) td::before { content: attr(data-label); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+  .nova-theme :is(.pending-table, .pending-work-table) td.pending-student-cell { display: block; margin-bottom: var(--nb-space-1); padding-bottom: var(--nb-space-2); border-bottom: 1px solid var(--nb-line); }
+  .nova-theme :is(.pending-table, .pending-work-table) td.pending-student-cell::before { content: none; }
+  .nova-theme .pending-work-table td small { display: block; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
   .stat-tile { transform: none !important; }
