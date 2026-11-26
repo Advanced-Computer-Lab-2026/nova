@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { getStudent } from '../../api/students.js';
 import AcademicRecordPanel from '../academic/AcademicRecordPanel.jsx';
 import AdvisingOverview from '../advisingOverview/AdvisingOverview.jsx';
-import { EMPTY, formatDate, statusClass } from './studentFormat.js';
+import { EMPTY, formatDate, initials, standingTone, statusClass } from './studentFormat.js';
+import { Skeleton } from '../pageKit.jsx';
 
 function Detail({ label, children }) {
   return (
@@ -48,29 +49,53 @@ function StudentDetails({ token, studentId, onBack, canViewAcademicHistory = fal
 
   return (
     <div className="student-details">
-      <button type="button" className="details-back-button" onClick={onBack}>
+      <button type="button" className="secondary-button details-back-button" onClick={onBack}>
         ← Back to student list
       </button>
 
-      {!student && !error && <p className="empty-state">Loading student details…</p>}
+      {!student && !error && (
+        <div className="directory-loading">
+          <Skeleton lines={4} label="Loading student details…" />
+          <p className="empty-state">Loading student details…</p>
+        </div>
+      )}
       {error && <div className="notice error directory-notice" role="alert">{error}</div>}
 
       {student && (
         <>
-          <div className="details-heading">
-            <h3>{student.fullName}</h3>
-            <span className={student.isActive ? 'account-tag is-active' : 'account-tag is-inactive'}>
-              {student.isActive ? 'Active account' : 'Inactive account'}
+          {/* The "ID card": glass header with the animated aurora border (UI guide, Area F). */}
+          <header className="student-id-card nb-aurora-border">
+            <span className={`student-avatar is-large is-${standingTone(student.academicStanding)}`} aria-hidden="true">
+              {initials(student.fullName)}
             </span>
-          </div>
-          <p className="details-subtitle">{student.studentType} · {student.email}</p>
+            <div className="student-id-main">
+              <div className="details-heading">
+                <h3>{student.fullName}</h3>
+                <span className={student.isActive ? 'account-tag is-active' : 'account-tag is-inactive'}>
+                  {student.isActive ? 'Active account' : 'Inactive account'}
+                </span>
+              </div>
+              <p className="details-subtitle">{student.studentType} · {student.email}</p>
+              <ul className="student-id-facts">
+                <li><span>Student ID</span>{student.studentId ?? EMPTY}</li>
+                <li><span>Major</span>{student.major ?? EMPTY}</li>
+                <li><span>Semester</span>{student.currentSemester ?? EMPTY}</li>
+                <li>
+                  <span>Standing</span>
+                  <span className={`standing-pill is-${standingTone(student.academicStanding)}`}>
+                    {student.academicStanding ?? EMPTY}
+                  </span>
+                </li>
+              </ul>
+            </div>
 
-          {/* Actions for this student go here, e.g. req 10 (activate / deactivate account). */}
-          {canViewAcademicHistory && student.studentType === 'Advising Student' && (
-            <button type="button" className="academic-open-button" onClick={() => setShowAcademicHistory(true)}>
-              View academic history
-            </button>
-          )}
+            {/* Actions for this student go here, e.g. req 10 (activate / deactivate account). */}
+            {canViewAcademicHistory && student.studentType === 'Advising Student' && (
+              <button type="button" className="primary-button student-id-action" onClick={() => setShowAcademicHistory(true)}>
+                View academic history
+              </button>
+            )}
+          </header>
 
           <div className="details-sections">
             <section className="details-section">

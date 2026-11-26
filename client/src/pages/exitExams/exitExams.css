@@ -1,73 +1,121 @@
-/* Req 109: the Coordinator's "Exit Exams" page. NOVA tokens only, 8px rhythm, shared
-   .primary-button / .secondary-button / .notice / .text-button. The dialog and decision form
-   styles live in advisingOverview.css (shared with the student's Advising overview). */
+/* Req 109: the Coordinator's "Exit Exams" page, plus the shared status pill, progress line and
+   response quote (also used by the advising overview and the student's view).
+   Nebula tokens only: no hex colours. The dialog and decision form styles live in
+   advisingOverview.css (shared with the advising overview). */
 
-.ee-card h2 { margin: 0 0 4px; }
+.ee-card h2 { margin: 0 0 4px; color: var(--nb-starlight); font: 650 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
 .ee-card h2:focus { outline: none; }
-.ee-hint { margin: 0 0 16px; font-size: 14px; }
-/* The old global App.css gives .secondary-button block display, auto margins and "DM Sans". */
+.ee-hint { margin: 0 0 var(--nb-space-4); color: var(--nb-haze); font-size: var(--nb-text-sm); }
+/* The old global App.css gives .secondary-button block display and auto margins. */
 .ee-card .secondary-button { display: inline-flex; align-items: center; justify-content: center; margin: 0; font-family: inherit; }
 .ee-card .primary-button { margin: 0; font-family: inherit; }
 
-.ee-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ee-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nb-space-2); margin-bottom: var(--nb-space-4); }
 
-.ee-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 16px; }
-.ee-field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.ee-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--nb-space-4); margin-bottom: var(--nb-space-4); }
+.ee-field { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .ee-field-grow { flex: 1 1 220px; }
-.ee-field-label { color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.ee-field input { height: 40px; padding: 0 12px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; color: var(--nova-ink, #18212b); background: var(--nova-surface, #fffefa); font: inherit; font-size: 13px; }
-.ee-field input:focus-visible { border-color: var(--nova-cobalt, #3156d8); outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: 1px; }
-.ee-search-button { min-height: 40px; }
+.ee-field-label { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.ee-card .ee-field input[type="search"] { height: 44px; min-height: 44px; border-radius: var(--nb-radius-pill); padding-inline: 18px; font-size: var(--nb-text-sm); transition: border-color var(--nb-fast), box-shadow var(--nb-fast); }
+.ee-card .ee-field input[type="search"]:focus { border-color: var(--nb-aurora); outline: none; box-shadow: var(--nb-glow-aurora); }
+.ee-card .ee-search-button { min-height: 44px; border-radius: var(--nb-radius-pill); }
 
-/* Status filter: joined buttons, the chosen one cobalt and aria-pressed, with counts. */
-.ee-segmented { display: inline-flex; height: 40px; border: 1px solid var(--nova-border, #dedbd3); border-radius: 7px; overflow: hidden; background: var(--nova-surface, #fffefa); }
-.ee-segmented button { padding: 0 14px; border: 0; border-left: 1px solid var(--nova-border, #dedbd3); color: var(--nova-ink, #18212b); background: transparent; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.ee-segmented button:first-child { border-left: 0; }
-.ee-segmented button:hover { background: var(--nova-soft, #f1efe8); }
-.ee-segmented button.is-active { color: #fff; background: var(--nova-cobalt, #3156d8); }
-.ee-segmented button:focus-visible { outline: 3px solid color-mix(in srgb, var(--nova-cobalt, #3156d8) 32%, transparent); outline-offset: -3px; }
+/* Status filter: a segmented pill; the chosen one fills with aurora (animated), with counts. */
+.ee-segmented { display: inline-flex; gap: 4px; height: 44px; padding: 4px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); background: var(--nb-hover); }
+.ee-segmented button {
+  padding: 0 14px; border: 0; border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent;
+  font: inherit; font-size: var(--nb-text-sm); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: color var(--nb-fast), background var(--nb-base) var(--nb-ease), box-shadow var(--nb-base) var(--nb-ease);
+}
+.ee-segmented button:hover:not(.is-active) { color: var(--nb-starlight); background: var(--nb-hover); }
+.ee-segmented button.is-active { color: var(--nb-void); background: var(--nb-aurora-button); box-shadow: var(--nb-glow-aurora); }
 
-.ee-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--nova-muted, #65717d); font-size: 13px; }
+.ee-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nb-space-2); margin: 0 0 var(--nb-space-2); color: var(--nb-haze); font-size: var(--nb-text-sm); font-variant-numeric: tabular-nums; }
 .ee-clear { padding: 0; border: 0; background: transparent; font-weight: 650; cursor: pointer; }
 
-/* The table: rows are not clickable, the button in Actions is. */
-.ee-table-wrap { border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; overflow: hidden; background: var(--nova-surface, #fffefa); }
-.ee-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.ee-table th { padding: 10px 12px; color: #606d77; background: var(--nova-soft, #f1efe8); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
-.ee-table td { padding: 8px 12px; border-top: 1px solid #e7e4dc; color: #303b45; vertical-align: middle; }
-.ee-table td strong { color: var(--nova-ink, #18212b); }
-.ee-table td small { display: block; margin-top: 2px; color: var(--nova-muted, #65717d); font-size: 12px; }
+/* The table: rows are not clickable, the button in Actions is (always visible). */
+.ee-table-wrap { overflow-x: auto; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); }
+.ee-table { width: 100%; border-collapse: collapse; font-size: var(--nb-text-sm); }
+.ee-table th { padding: 12px; border-bottom: 1px solid var(--nb-line); color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 650; text-align: left; white-space: nowrap; }
+.ee-table td { padding: 10px 12px; border-top: 1px solid var(--nb-line); color: var(--nb-starlight); vertical-align: middle; }
+.ee-table tbody tr:first-child td { border-top: 0; }
+.ee-table tbody tr { transition: background var(--nb-fast); }
+.ee-table tbody tr:hover { background: var(--nb-hover); }
+.ee-table td strong { color: var(--nb-starlight); }
+.ee-table td small { display: block; margin-top: 2px; color: var(--nb-haze); font-size: var(--nb-text-xs); }
 .ee-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .ee-cell-action { width: 1%; text-align: right; white-space: nowrap; }
-.ee-row-button { min-width: 96px; min-height: 36px !important; }
+.ee-card .ee-row-button { min-width: 96px; min-height: 36px; }
 
-/* Status in words with an icon, never colour alone. */
-.ee-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
-.ee-status.is-pending { color: #8a4b1f; }
-.ee-status.is-approved { color: #405a39; }
-.ee-status.is-rejected { color: #7f302b; }
+.ee-empty { border: 1px dashed var(--nb-line-strong); border-radius: var(--nb-radius-md); }
 
-.ee-empty { padding: 24px 16px; border: 1px dashed var(--nova-border, #dedbd3); border-radius: 8px; color: var(--nova-muted, #65717d); text-align: center; font-size: 14px; }
-.ee-empty p { margin: 0 0 8px; }
-.ee-empty strong { color: var(--nova-ink, #18212b); }
+.ee-skeleton {
+  display: block; width: 70%; height: 12px; border-radius: var(--nb-radius-sm);
+  background: linear-gradient(90deg, var(--nb-hover) 0%, color-mix(in srgb, var(--nb-aurora) 16%, transparent) 50%, var(--nb-hover) 100%);
+  background-size: 200% 100%; animation: nb-shimmer 1.4s linear infinite;
+}
 
-.ee-skeleton { display: block; width: 70%; height: 12px; border-radius: 4px; background: #ebe8e0; animation: ee-pulse 1.2s ease-in-out infinite; }
-@keyframes ee-pulse { 50% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .ee-skeleton { animation: none; } }
+/* ---- Shared: status pill (words + icon, never colour alone) ---- */
+.ee-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill);
+  color: var(--nb-starlight); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 700; line-height: 1.4; white-space: nowrap;
+}
+.ee-pill svg { flex: none; }
+.ee-pill.is-large { gap: 8px; padding: 6px 16px 6px 12px; font-size: var(--nb-text-md); }
+.ee-pill.is-pending { border-color: color-mix(in srgb, var(--nb-warning) 45%, transparent); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.ee-pill.is-approved { border-color: color-mix(in srgb, var(--nb-success) 45%, transparent); color: var(--nb-success); background: var(--nb-success-bg); }
+.ee-pill.is-rejected { border-color: color-mix(in srgb, var(--nb-danger) 45%, transparent); color: var(--nb-danger); background: var(--nb-danger-bg); }
 
-/* Phones: filters stack, each request becomes a block with its labels, full-width action. */
+/* ---- Shared: 3-dot progress line (Sent → In review → Decided) ---- */
+.ee-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.ee-progress-step { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 2px; padding-right: var(--nb-space-2); }
+.ee-progress-step:not(:last-child)::after {
+  position: absolute; top: 6px; left: 18px; right: 4px; height: 2px; border-radius: 2px; content: ''; background: var(--nb-line);
+}
+.ee-progress-step.is-done:not(:last-child)::after { background: var(--nb-aurora); }
+.ee-progress-dot { width: 14px; height: 14px; margin-bottom: 6px; border: 2px solid var(--nb-line-strong); border-radius: 50%; background: var(--nb-deep); }
+.ee-progress-step.is-done .ee-progress-dot { border-color: var(--nb-aurora); background: var(--nb-aurora); }
+.ee-progress-step.is-done.is-approved .ee-progress-dot { border-color: var(--nb-success); background: var(--nb-success); }
+.ee-progress-step.is-done.is-rejected .ee-progress-dot { border-color: var(--nb-danger); background: var(--nb-danger); }
+/* Glow only on the step that is happening now. */
+.ee-progress-step.is-current .ee-progress-dot { border-color: var(--nb-aurora); box-shadow: var(--nb-glow-aurora); animation: ee-pulse 2s var(--nb-ease) infinite; }
+@keyframes ee-pulse { 50% { transform: scale(1.18); } }
+.ee-progress-label { color: var(--nb-starlight); font-size: var(--nb-text-sm); font-weight: 650; }
+.ee-progress-step.is-todo .ee-progress-label { color: var(--nb-haze); font-weight: 500; }
+.ee-progress-detail { color: var(--nb-haze); font-size: var(--nb-text-xs); line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ee-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---- Shared: the Coordinator's response as a quote-style glass block ---- */
+.ee-quote {
+  position: relative; margin: 0; padding: var(--nb-space-4) var(--nb-space-5) var(--nb-space-4) 52px;
+  border: 1px solid var(--nb-line); border-left: 3px solid var(--nb-violet); border-radius: var(--nb-radius-md); background: var(--nb-glass);
+}
+.ee-quote::before { position: absolute; top: 4px; left: 16px; content: '\201C'; color: var(--nb-violet); font: 700 44px/1 var(--nb-font-display); opacity: .8; }
+.ee-quote blockquote { margin: 0; color: var(--nb-starlight); font-size: var(--nb-text-md); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ee-quote figcaption { margin-top: var(--nb-space-2); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+
+/* Phones: filters stack, each request becomes a stacked card with labels, full-width action. */
 @media (max-width: 640px) {
   .ee-toolbar { flex-direction: column; align-items: stretch; }
   .ee-segmented { width: 100%; overflow-x: auto; }
   .ee-segmented button { flex: 1; padding: 0 8px; }
-  .ee-search-button { width: 100%; }
+  .ee-card .ee-search-button { width: 100%; }
+  .ee-table-wrap { overflow: visible; border: 0; }
   .ee-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ee-table, .ee-table tbody, .ee-table tr, .ee-table td { display: block; width: 100%; }
-  .ee-table tr { padding: 12px; border-top: 1px solid #e7e4dc; }
-  .ee-table tbody tr:first-child { border-top: 0; }
-  .ee-table td { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 2px 0; border: 0; }
-  .ee-table td::before { content: attr(data-label); color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; line-height: 1.9; text-transform: uppercase; }
-  .ee-table td.ee-cell-action { display: block; margin-top: 8px; }
+  .ee-table tbody { display: grid; gap: var(--nb-space-3); }
+  .ee-table tr { padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass); }
+  .ee-table td, .ee-table tbody tr:first-child td { display: grid; grid-template-columns: 96px 1fr; gap: var(--nb-space-2); padding: 3px 0; border: 0; }
+  .ee-table td::before { content: attr(data-label); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; line-height: 1.9; }
+  .ee-table td.ee-cell-action { display: block; margin-top: var(--nb-space-2); }
   .ee-table td.ee-cell-action::before, .ee-skeleton-row td::before { content: none; }
-  .ee-row-button { width: 100%; }
+  .ee-card .ee-row-button { width: 100%; }
+  .ee-progress-detail { font-size: 11px; }
+  .ee-quote { padding-left: 44px; }
+  .ee-quote::before { left: 12px; font-size: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ee-skeleton, .ee-progress-step.is-current .ee-progress-dot { animation: none; }
+  .ee-segmented button, .ee-table tbody tr, .ee-card .ee-field input[type="search"] { transition: none; }
 }

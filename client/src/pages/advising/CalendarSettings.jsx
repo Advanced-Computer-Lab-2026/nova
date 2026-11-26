@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { CalendarSync } from 'lucide-react';
 import { apiRequest } from '../../api/apiClient.js';
+import '../dashboard/dashboard.css';
 
 export default function CalendarSettings({ token }) {
   const [status, setStatus] = useState(null);
@@ -26,14 +28,16 @@ export default function CalendarSettings({ token }) {
     try { const result = await apiRequest('/calendar/google', { method: 'DELETE', token }); setMessage(result.message); setStatus(current => ({ ...current, connected: false, lastSyncedAt: null })); }
     catch (e) { setError(e.message); } finally { setLoading(false); }
   }
-  return <section className="advising-panel calendar-settings" aria-labelledby="calendar-title">
+  return <section className="advising-panel calendar-settings nb-glass" aria-labelledby="calendar-title"><div className="calendar-card">
+    <span className="calendar-card-icon" aria-hidden="true"><CalendarSync size={24} strokeWidth={1.6} /></span><div>
     <p className="requirement-label">Calendar sync</p><h2 id="calendar-title">Connect your calendar</h2>
     <p>Connect Google Calendar using OAuth. NOVA syncs recurring events for your processed schedule during the teaching period, using the university timezone.</p>
     {message && <div className="notice success" role="status">{message}</div>}
     {error && <div className="notice error" role="alert">{error}</div>}
-    {!status && !error && <p role="status">Checking calendar setup…</p>}
-    {status && !status.configured && <p className="empty-state">Google Calendar credentials are not configured for this NOVA server.</p>}
-    {status?.connected && <p className="calendar-connected">Connected to Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
-    <div className="button-row">{status?.configured && !status.connected && <button className="primary-button compact-button" onClick={connect} disabled={loading}>{loading ? 'Opening Google…' : 'Connect Google Calendar'}</button>}{status?.connected && <><button className="primary-button compact-button" onClick={sync} disabled={loading}>{loading ? 'Syncing…' : 'Sync processed schedule'}</button><button className="text-button" onClick={disconnect} disabled={loading}>Disconnect</button></>}</div>
-  </section>;
+    {!status && !error && <div className="profile-skeleton" role="status" aria-label="Checking calendar setup"><span /><span /></div>}
+    {status && !status.configured && <p className="calendar-card-status"><span className="nb-pill is-warning">Not configured</span>Google Calendar credentials are not configured for this NOVA server.</p>}
+    {status?.configured && status.connected && <p className="calendar-connected calendar-card-status"><span className="nb-pill is-success">Connected</span>Google Calendar{status.lastSyncedAt ? ` · Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : ''}</p>}
+    {status?.configured && !status.connected && <p className="calendar-card-status"><span className="nb-pill">Not connected</span></p>}
+    <div className="button-row">{status?.configured && !status.connected && <button className="primary-button compact-button" onClick={connect} disabled={loading}>{loading && <span className="orbit-spinner" aria-hidden="true" />}{loading ? 'Opening Google…' : 'Connect Google Calendar'}</button>}{status?.connected && <><button className="primary-button compact-button" onClick={sync} disabled={loading}>{loading && <span className="orbit-spinner" aria-hidden="true" />}{loading ? 'Syncing…' : 'Sync processed schedule'}</button><button className="text-button" onClick={disconnect} disabled={loading}>Disconnect</button></>}</div>
+  </div></div></section>;
 }

@@ -1,33 +1,44 @@
-/* The Coordinator's compact plan view (option C): facts on one line, then one table. NOVA tokens,
-   8px rhythm, same table look as the other NOVA tables. */
+/* The Coordinator's compact plan view (option C): facts on one line, then one table. While the
+   plan is submitted, the summary sits on the left and the decision panel on the right.
+   Nebula tokens only: no hex colours. Same table look as the other NOVA tables. */
 
-.cpv-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 16px 0 8px; }
+.cpv-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: var(--nb-space-4) 0 var(--nb-space-3); }
 .cpv-heading .eyebrow { margin: 0 0 4px; }
-.cpv-heading h2 { margin: 0; font-size: 21px; }
-.cpv-id { color: var(--nova-muted, #65717d); font-weight: 600; }
-.cpv-muted { color: var(--nova-muted, #65717d); font-weight: 450; }
+.cpv-heading h2 { margin: 0; color: var(--nb-starlight); font: 650 var(--nb-text-xl)/1.25 var(--nb-font-display); }
+.cpv-id { color: var(--nb-haze); font-weight: 600; }
+.cpv-muted { color: var(--nb-haze); font-weight: 450; }
+
+/* Summary left, decision right (stacked below 960px). */
+.cpv-body { display: grid; gap: var(--nb-space-5); }
+.cpv-body.has-decision { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); align-items: start; }
+.cpv-summary { min-width: 0; }
+.cpv-decision { position: sticky; top: var(--nb-space-5); min-width: 0; }
+@media (max-width: 960px) {
+  .cpv-body.has-decision { grid-template-columns: 1fr; }
+  .cpv-decision { position: static; }
+}
 
 /* Facts: label + value pairs on one line, separated by a thin bar; they wrap when needed. */
-.cpv-facts { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; }
-.cpv-facts > div { display: flex; align-items: baseline; gap: 6px; padding: 0 12px; border-left: 1px solid var(--nova-border, #dedbd3); }
+.cpv-facts { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 0 0 var(--nb-space-4); }
+.cpv-facts > div { display: flex; align-items: baseline; gap: 6px; padding: 0 12px; border-left: 1px solid var(--nb-line-strong); }
 .cpv-facts > div:first-child { padding-left: 0; border-left: 0; }
-.cpv-facts dt { color: #606d77; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.cpv-facts dd { margin: 0; color: var(--nova-ink, #18212b); font-size: 14px; font-weight: 600; }
-.cpv-notice { margin: 0 0 16px; }
+.cpv-facts dt { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+.cpv-facts dd { margin: 0; color: var(--nb-starlight); font-size: var(--nb-text-sm); font-weight: 600; }
+.cpv-notice { margin: 0 0 var(--nb-space-4); }
 
 /* The plan table. */
-.cpv-table-wrap { border: 1px solid var(--nova-border, #dedbd3); border-radius: 8px; overflow: hidden; background: var(--nova-surface, #fffefa); }
-.cpv-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.cpv-table thead th { padding: 8px 12px; color: #606d77; background: var(--nova-soft, #f1efe8); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
-.cpv-table td, .cpv-table tbody th { padding: 8px 12px; color: var(--nova-ink, #18212b); text-align: left; vertical-align: top; }
-.cpv-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--nova-border, #dedbd3); }
-.cpv-table tbody tr + tr td { border-top: 1px solid #ece9e2; }
+.cpv-table-wrap { border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); overflow: hidden; }
+.cpv-table { width: 100%; border-collapse: collapse; font-size: var(--nb-text-sm); }
+.cpv-table thead th { padding: 10px 12px; color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 650; text-align: left; }
+.cpv-table td, .cpv-table tbody th { padding: 10px 12px; color: var(--nb-starlight); text-align: left; vertical-align: top; }
+.cpv-table tbody + tbody tr:first-child > * { border-top: 1px solid var(--nb-line-strong); }
+.cpv-table tbody tr + tr td { border-top: 1px solid var(--nb-line); }
 .cpv-term { width: 180px; font-weight: 700; }
-.cpv-term-hours { display: block; color: var(--nova-muted, #65717d); font-size: 12px; font-weight: 500; }
+.cpv-term-hours { display: block; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 500; }
 .cpv-code { width: 120px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; font-weight: 650; white-space: nowrap; }
-.cpv-num { width: 80px; text-align: right !important; white-space: nowrap; }
-.cpv-exit td, .cpv-exit th { background: #f8f7f3; }
-.cpv-table tfoot th, .cpv-table tfoot td { padding: 8px 12px; border-top: 1px solid var(--nova-border, #dedbd3); color: var(--nova-ink, #18212b); background: var(--nova-soft, #f1efe8); font-weight: 700; text-align: left; }
+.cpv-num { width: 80px; text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cpv-exit td, .cpv-exit th { background: color-mix(in srgb, var(--nb-aurora) 7%, transparent); }
+.cpv-table tfoot th, .cpv-table tfoot td { padding: 10px 12px; border-top: 1px solid var(--nb-line-strong); color: var(--nb-starlight); background: var(--nb-hover); font-weight: 700; text-align: left; }
 .cpv-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Phones: each term becomes a block (term heading, then its courses), no sideways scrolling. */
@@ -40,7 +51,7 @@
   .cpv-table tbody tr { display: grid; grid-template-columns: auto 1fr auto; gap: 0 8px; padding: 4px 12px; }
   .cpv-table tbody tr > .cpv-term { grid-column: 1 / -1; padding: 8px 0 4px; }
   .cpv-table tbody tr > td { padding: 2px 0; }
-  .cpv-table tbody + tbody tr:first-child { border-top: 1px solid var(--nova-border, #dedbd3); }
+  .cpv-table tbody + tbody tr:first-child { border-top: 1px solid var(--nb-line-strong); }
   .cpv-code, .cpv-term, .cpv-num { width: auto; }
   .cpv-table tfoot tr { display: flex; justify-content: space-between; }
 }

@@ -46,7 +46,7 @@ export default function TermForm({ initial, submitLabel, busyLabel, onSubmit, on
     <form onSubmit={submit} noValidate>
       {serverError && (
         <div className="notice error" role="alert">
-          <strong>Not saved.</strong> {serverError} Your entries are kept — correct them and try again.
+          <strong>Not saved.</strong> {serverError} Your entries are kept. Correct them and try again.
         </div>
       )}
       <fieldset className="kit-fieldset">

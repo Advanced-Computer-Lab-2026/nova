@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { apiRequest } from '../../api/apiClient.js';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
+import { EmptyState, Pill, Skeleton } from '../pageKit.jsx';
+import { CountUp, MagneticButton, StaggerList, staggerItem } from '../../theme/nebulaMotion.jsx';
+import '../pageKit.css';
+import '../schedule/draftWorkflow.css';
 
 const EMPTY_FILTERS = { search: '', action: '', from: '', to: '' };
 
@@ -96,27 +102,88 @@ export default function ScheduleActivityHistory({ token }) {
 
   function updateFilter(name, value) { setFilters(current => ({ ...current, [name]: value })); }
   // Search runs by itself as you type; the filters keep whatever search is in the box.
-  function applyFilters(event) { event.preventDefault(); load({ ...filters }); }
+  function applyFilters(event) { event?.preventDefault(); load({ ...filters }); }
+  // Removing one chip keeps the other applied filters and the search in the box.
+  function removeFilter(name) {
+    setFilters(current => ({ ...current, [name]: '' }));
+    load({ ...appliedRef.current, search: filters.search, [name]: '' });
+  }
   function clearFilters() { setFilters(current => ({ ...EMPTY_FILTERS, search: current.search })); load({ ...EMPTY_FILTERS, search: filters.search }); }
 
   const isFiltered = Object.values(appliedFilters).some(Boolean);
+  const actionLabels = { processed: 'Schedule processed', reopened: 'Schedule reopened' };
+  const chips = [
+    appliedFilters.action && { name: 'action', text: `Action: ${actionLabels[appliedFilters.action]}` },
+    appliedFilters.from && { name: 'from', text: `From: ${appliedFilters.from}` },
+    appliedFilters.to && { name: 'to', text: `To: ${appliedFilters.to}` }
+  ].filter(Boolean);
+  const dateError = filters.from && filters.to && filters.from > filters.to;
 
-  return <section className="advising-panel schedule-activity-history" aria-labelledby="schedule-activity-title">
-    <p className="requirement-label">Audit history</p><h2 id="schedule-activity-title">Schedule activity history</h2>
-    <p>Review processing and reopening history across advising schedules.</p>
-    <form className="activity-search-form" role="search" onSubmit={event => event.preventDefault()}>
-      <div className="field"><label htmlFor="history-search">Search</label><p className="field-hint" id="history-search-hint">Student ID (e.g. 61-27272), staff name or staff email (e.g. name@guc.edu.eg)</p>
-        <div className="activity-search-row"><input id="history-search" aria-describedby="history-search-hint" type="search" maxLength={100} value={filters.search} onChange={e => updateFilter('search', e.target.value)} placeholder="Student ID, staff name or GUC email"/></div>
+  return <div className="kit-page schedule-activity-history">
+    <header className="kit-header">
+      <div>
+        <p className="eyebrow">Audit history</p>
+        <h1 id="schedule-activity-title">Schedule activity history</h1>
+        <p className="kit-hint">Review processing and reopening history across advising schedules.</p>
       </div>
-    </form>
-    <form className="activity-filters" onSubmit={applyFilters}>
-      <div className="field"><label htmlFor="history-action">Action type</label><select id="history-action" value={filters.action} onChange={e => updateFilter('action', e.target.value)}><option value="">All actions</option><option value="processed">Schedule processed</option><option value="reopened">Schedule reopened</option></select></div>
-      <div className="field"><label htmlFor="history-from">From</label><input id="history-from" type="date" value={filters.from} max={filters.to || undefined} onChange={e => updateFilter('from', e.target.value)}/></div>
-      <div className="field"><label htmlFor="history-to">To</label><input id="history-to" type="date" value={filters.to} min={filters.from || undefined} onChange={e => updateFilter('to', e.target.value)}/></div>
-      <div className="activity-filter-actions"><button className="primary-button" disabled={loading}>Apply filters</button><button className="secondary-button" type="button" disabled={loading} onClick={clearFilters}>Clear filters</button><button className="secondary-button activity-export" type="button" disabled={loading || exporting || !activities.length} title={activities.length ? 'Download the displayed history as a CSV file' : 'There is no history to export'} onClick={exportHistory}>{exporting ? 'Exporting…' : 'Export CSV'}</button></div>
-    </form>
-    {error && <div className="notice error activity-error" role="alert"><span>{error}</span>{retry && <button className="secondary-button" type="button" disabled={loading || exporting} onClick={retry}>Try again</button>}</div>}
-    {loading && <p className="activity-count" role="status">{filters.search.trim() ? 'Searching…' : 'Loading…'}</p>}
-    {activities.length ? <>{!loading && <p className="activity-count" aria-live="polite">Showing <strong>{activities.length}</strong> of <strong>{counts.overall}</strong> entries</p>}<div className={`schedule-activity-list${loading ? ' is-loading' : ''}`} aria-busy={loading}>{activities.map(item => <article key={item._id}><div><strong>{item.action === 'processed' ? 'Schedule processed' : 'Schedule reopened'}</strong><span>Student {item.studentId} · Version {item.scheduleVersion}</span></div><p>{item.staffFullName} · {item.staffEmail} · {item.staffRole.replaceAll('_', ' ')}</p><time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>{item.reopeningReason && <p>Reason: {item.reopeningReason}</p>}</article>)}</div>{hasMore && <button className="secondary-button" type="button" disabled={loading} onClick={() => load(appliedFilters, page + 1, true)}>{loading ? 'Loading…' : 'Load more history'}</button>}</> : !loading && !error && <p className="empty-state">{isFiltered ? 'No schedule activity matches your search or filters.' : 'No schedule activity has been recorded yet.'}</p>}
-  </section>;
+      <div className="kit-header-actions">
+        <MagneticButton type="button" disabled={loading || exporting || !activities.length} title={activities.length ? 'Download the displayed history as a CSV file' : 'There is no history to export'} onClick={exportHistory}>{exporting ? 'Exporting…' : 'Export CSV'}</MagneticButton>
+      </div>
+    </header>
+
+    <section className="kit-card" aria-labelledby="schedule-activity-list-title">
+      <div className="kit-card-heading">
+        <div className="sh-heading"><h2 id="schedule-activity-list-title">Activity</h2><span className="sh-count" aria-label={`${counts.overall} entries`}><CountUp value={counts.overall} /></span></div>
+      </div>
+
+      <FilterBar
+        id="history" label="Search and filter schedule activity" searchLabel="Search schedule activity"
+        searchValue={filters.search} onSearchChange={value => updateFilter('search', value)}
+        searchPlaceholder="Student ID, staff name or GUC email"
+        searchHint="Student ID (e.g. 61-27272), staff name or staff email (e.g. name@guc.edu.eg)"
+        activeCount={chips.length} chips={chips} onRemoveChip={removeFilter} onClearAll={clearFilters}
+        canClear={Boolean(filters.action || filters.from || filters.to || chips.length)} panelTitle="Filter schedule activity"
+        panelActions={closePanel => <button type="button" className="primary-button" disabled={loading || dateError} onClick={() => { applyFilters(); closePanel(); }}>Apply filters</button>}
+      >
+        <FilterField id="history-action" label="Action type" active={Boolean(filters.action)}>
+          <select id="history-action" value={filters.action} onChange={e => updateFilter('action', e.target.value)}><option value="">All actions</option><option value="processed">Schedule processed</option><option value="reopened">Schedule reopened</option></select>
+        </FilterField>
+        <FilterField id="history-from" label="From" active={Boolean(filters.from)}>
+          <input id="history-from" type="date" value={filters.from} max={filters.to || undefined} onChange={e => updateFilter('from', e.target.value)}/>
+        </FilterField>
+        <FilterField id="history-to" label="To" active={Boolean(filters.to)}>
+          <input id="history-to" type="date" value={filters.to} min={filters.from || undefined} onChange={e => updateFilter('to', e.target.value)}/>
+        </FilterField>
+        {dateError && <p className="kit-field-error sh-filter-error" role="alert">The start date must be on or before the end date.</p>}
+      </FilterBar>
+
+      {error && <div className="notice error ah-error" role="alert"><span>{error}</span>{retry && <button className="secondary-button" type="button" disabled={loading || exporting} onClick={retry}>Try again</button>}</div>}
+      {loading && <p className="visually-hidden" role="status">{filters.search.trim() ? 'Searching…' : 'Loading…'}</p>}
+      {loading && !activities.length && !error && <Skeleton lines={4} label="Loading schedule activity" />}
+      {activities.length ? <>
+        {!loading && <p className="ah-search-hint" aria-live="polite">Showing <strong>{activities.length}</strong> of <strong>{counts.overall}</strong> entries</p>}
+        <div className={`ah-list${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+          <StaggerList as="ol" className="ah-timeline">
+            {activities.map((item, index) => <motion.li key={item._id} variants={index < 12 ? staggerItem : undefined} className={item.action === 'reopened' ? 'ah-entry is-reopened' : 'ah-entry'}>
+              <div className="ah-entry-head">
+                <div className="ah-entry-title">
+                  <strong>{item.action === 'processed' ? 'Schedule processed' : 'Schedule reopened'}</strong>
+                  <Pill tone={item.action === 'processed' ? 'success' : 'warning'}>{item.action === 'processed' ? 'Processed' : 'Reopened'}</Pill>
+                </div>
+                <time dateTime={item.occurredAt}>{formatDateTime(item.occurredAt)}</time>
+              </div>
+              <p className="ah-meta"><span>Student <b>{item.studentId}</b></span><span>Version <b>{item.scheduleVersion}</b></span></p>
+              <p className="ah-meta"><span><b>{item.staffFullName}</b></span><span>{item.staffEmail}</span><span>{item.staffRole.replaceAll('_', ' ')}</span></p>
+              {item.reopeningReason && <p className="ah-reason">Reason: {item.reopeningReason}</p>}
+            </motion.li>)}
+          </StaggerList>
+        </div>
+        {hasMore && <div className="ah-more"><button className="secondary-button" type="button" disabled={loading} onClick={() => load(appliedFilters, page + 1, true)}>{loading ? 'Loading…' : 'Load more history'}</button></div>}
+      </> : !loading && !error && <EmptyState
+        title={isFiltered ? 'No schedule activity matches your search or filters' : 'No schedule activity has been recorded yet'}
+        action={isFiltered ? <button type="button" className="secondary-button" onClick={() => { setFilters(EMPTY_FILTERS); load(EMPTY_FILTERS); }}>Clear search and filters</button> : null}>
+        {isFiltered ? 'Check the student ID or staff email, or remove a filter.' : 'Entries appear here when an advisor or coordinator processes or reopens a schedule.'}
+      </EmptyState>}
+    </section>
+  </div>;
 }

@@ -1,0 +1,163 @@
+/* Schedule page container and the staff tools (Mohamed Khaled's part, UI guide Areas C and D):
+   page header, glowing student lookup, glass sections, slot assignment and slot change with seat
+   bars and a live mini-week. Farah's schedule.css styles the calendar and the course pieces.
+   Nebula tokens only: no hex colours. Selectors are a little stronger than the shared ones in
+   schedule.css / design-system.css on purpose, so those files do not need to change. */
+
+/* ---- Page header + glowing student lookup ---- */
+.nova-theme .schedule-card .sp-header { margin: 0 0 var(--nb-space-5); padding-bottom: var(--nb-space-5); border-bottom: 1px solid var(--nb-line); }
+.nova-theme .schedule-card .sp-header h2 { margin: 0 0 var(--nb-space-1); font: 650 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
+.nova-theme .schedule-card .sp-header .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+.nova-theme .schedule-card .sp-lookup { grid-template-columns: minmax(200px, 460px) auto; margin: var(--nb-space-4) 0 0; }
+.nova-theme .schedule-card .sp-lookup label { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.sp-lookup-field { position: relative; min-width: 0; }
+.sp-lookup-icon { position: absolute; top: 50%; left: 16px; z-index: 1; transform: translateY(-50%); fill: none; stroke: var(--nb-haze); stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke var(--nb-fast); }
+.sp-lookup-field:focus-within .sp-lookup-icon { stroke: var(--nb-aurora); }
+.nova-theme .schedule-card .sp-lookup .sp-lookup-field input {
+  width: 100%; height: 46px; min-height: 46px; padding: 0 18px 0 46px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill);
+  color: var(--nb-starlight); background: var(--nb-glass); font-size: var(--nb-text-md);
+  transition: border-color var(--nb-fast), box-shadow var(--nb-fast);
+}
+.nova-theme .schedule-card .sp-lookup .sp-lookup-field input::placeholder { color: var(--nb-dim); }
+.nova-theme .schedule-card .sp-lookup .sp-lookup-field input:focus { border-color: var(--nb-aurora); outline: none; box-shadow: var(--nb-glow-aurora); }
+.nova-theme .schedule-card .sp-lookup .primary-button { min-height: 46px; margin: 0; border-radius: var(--nb-radius-pill); }
+
+/* ---- Sections as glass cards with the shared spacing ---- */
+.nova-theme .schedule-advising-workspace.sp-section {
+  margin: var(--nb-space-5) 0; padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
+  background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+}
+.nova-theme .schedule-advising-workspace.sp-section header { margin-bottom: var(--nb-space-4); }
+.nova-theme .schedule-advising-workspace.sp-section h2 { margin: 0 0 var(--nb-space-1); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.nova-theme .schedule-advising-workspace.sp-section summary { padding: var(--nb-space-3) 0; color: var(--nb-starlight); font-weight: 650; }
+.nova-theme .schedule-advising-workspace.sp-section summary:hover { color: var(--nb-aurora); }
+
+.nova-theme .schedule-slot-assignment.sp-tool {
+  margin-top: var(--nb-space-5); padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
+  background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+}
+.nova-theme .schedule-slot-assignment.sp-tool > h3 { margin: 0 0 var(--nb-space-1); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.nova-theme .schedule-slot-assignment.sp-tool > .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+/* ---- Course rows (one radio row per course in the draft) ---- */
+.nova-theme .schedule-slot-assignment .sp-course-rows { display: grid; gap: var(--nb-space-2); min-width: 0; margin: var(--nb-space-4) 0; padding: 0; border: 0; }
+.nova-theme .sp-course-rows legend { margin-bottom: var(--nb-space-2); padding: 0; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.sp-course-row {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--nb-space-3);
+  padding: 10px 14px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); color: var(--nb-starlight); background: var(--nb-hover);
+  cursor: pointer; transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-fast);
+}
+.sp-course-row:hover { border-color: var(--nb-line-strong); }
+.sp-course-row input { margin: 0; accent-color: var(--nb-aurora); }
+.sp-course-row.is-selected { border-color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 10%, transparent); box-shadow: inset 3px 0 0 var(--nb-aurora); }
+.sp-course-code { font: 650 var(--nb-text-sm) var(--nb-font-display); white-space: nowrap; }
+.sp-course-name { overflow: hidden; color: var(--nb-haze); font-size: var(--nb-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.sp-course-count { padding: 2px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-course-count.is-some { border-color: color-mix(in srgb, var(--nb-success) 45%, transparent); color: var(--nb-success); background: var(--nb-success-bg); }
+
+/* ---- Slots (left) + live mini-week (right) ---- */
+.sp-assign-form { display: grid; gap: var(--nb-space-4); }
+.sp-assign-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); align-items: start; gap: var(--nb-space-5); }
+.nova-theme .schedule-slot-assignment .sp-slot-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--nb-space-4); margin: 0; }
+.nova-theme .schedule-slot-assignment .sp-slot-type h4 { display: flex; align-items: center; gap: var(--nb-space-2); margin: 0 0 var(--nb-space-2); color: var(--nb-starlight); font: 650 var(--nb-text-sm) var(--nb-font-display); }
+.sp-slot-type h4::before { width: 8px; height: 8px; border-radius: 50%; content: ''; background: var(--sp-type, var(--nb-lecture)); box-shadow: 0 0 8px var(--sp-type, var(--nb-lecture)); }
+.sp-slot-type.is-lecture { --sp-type: var(--nb-lecture); }
+.sp-slot-type.is-tutorial { --sp-type: var(--nb-tutorial); }
+.sp-slot-type.is-lab { --sp-type: var(--nb-lab); }
+/* Reset the old light column / list-item boxes from eligibleCourses.css inside this tool:
+   the slot cards themselves are the boxes here. */
+.nova-theme .schedule-slot-assignment .sp-slot-type { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.nova-theme .sp-slot-type .eligible-slot-list { display: grid; gap: var(--nb-space-2); margin: 0; padding: 0; list-style: none; }
+.nova-theme .sp-slot-type .eligible-slot-list li { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.nova-theme .schedule-slot-assignment .sp-course-rows { max-width: none; color: var(--nb-starlight); }
+.nova-theme .sp-slot-type .eligible-slot-empty { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+
+/* A slot as a selectable card (assignment checkboxes and change radios). */
+.nova-theme .sp-slot-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 10px; padding: 12px; border: 1px solid var(--nb-line);
+  border-radius: var(--nb-radius-md); color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-sm); cursor: pointer;
+  transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-fast);
+}
+.nova-theme .sp-slot-card:hover { border-color: var(--nb-line-strong); }
+.nova-theme .sp-slot-card input { margin: 3px 0 0; accent-color: var(--nb-aurora); }
+.nova-theme .sp-slot-card strong { color: var(--nb-starlight); }
+.nova-theme .sp-slot-card .schedule-slot-option-details { display: grid; gap: 6px; min-width: 0; }
+.nova-theme .sp-slot-card.is-picked { border-color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 10%, transparent); box-shadow: var(--nb-glow-aurora); }
+.nova-theme .sp-slot-card.is-assigned { border-color: color-mix(in srgb, var(--nb-success) 40%, transparent); }
+.nova-theme .sp-slot-card.is-full { cursor: not-allowed; opacity: .62; }
+/* In the change dialog the radio sits next to 4 lines (group, time, seat bar, seats text). */
+.nova-theme .schedule-slot-change-option.sp-slot-card { border-bottom: 1px solid var(--nb-line); }
+.nova-theme .schedule-slot-change-option.sp-slot-card.is-picked { border-color: var(--nb-aurora); }
+.nova-theme .schedule-slot-change-option.sp-slot-card input { grid-row: span 4; }
+.nova-theme .schedule-slot-change-option.sp-slot-card > span { grid-column: 2; }
+
+/* Seat bar: the fill shows the seats taken; amber under 10% left, rose when full. */
+.sp-seats { display: block; width: 100%; height: 4px; overflow: hidden; border-radius: var(--nb-radius-pill); background: var(--nb-line); }
+.sp-seats-fill { display: block; height: 100%; border-radius: inherit; background: var(--nb-aurora-edge); transition: width var(--nb-slow) var(--nb-ease); }
+.sp-seats.is-low .sp-seats-fill { background: linear-gradient(90deg, var(--nb-gold), var(--nb-warning)); }
+.sp-seats.is-full .sp-seats-fill { background: linear-gradient(90deg, var(--nb-pink), var(--nb-danger)); }
+.sp-slot-card .eligible-slot-capacity { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-variant-numeric: tabular-nums; }
+.sp-full-tag { padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--nb-danger) 45%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-danger); background: var(--nb-danger-bg); font-weight: 700; }
+
+/* ---- Live mini-week preview ---- */
+.sp-week { min-width: 0; margin: 0; padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: color-mix(in srgb, var(--nb-void) 35%, transparent); }
+.sp-week-title { margin-bottom: var(--nb-space-3); color: var(--nb-starlight); font: 650 var(--nb-text-sm) var(--nb-font-display); }
+.sp-week-grid { display: grid; grid-template-columns: repeat(var(--sp-days, 6), minmax(0, 1fr)); gap: 4px; }
+.sp-week-day { min-width: 0; }
+.sp-week-day-name { display: block; margin-bottom: 4px; color: var(--nb-haze); font: 600 11px var(--nb-font-display); text-align: center; }
+.sp-week-day-body {
+  position: relative; height: 220px; overflow: hidden; border-radius: var(--nb-radius-sm);
+  background: repeating-linear-gradient(180deg, transparent 0 21px, color-mix(in srgb, var(--nb-starlight) 6%, transparent) 21px 22px), var(--nb-hover);
+}
+.sp-week-chip {
+  --sp-chip: var(--nb-lecture);
+  position: absolute; display: flex; min-height: 18px; flex-direction: column; overflow: hidden; padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, var(--sp-chip) 55%, transparent); border-left: 3px solid var(--sp-chip); border-radius: 6px;
+  color: var(--nb-starlight); background: color-mix(in srgb, var(--sp-chip) 24%, var(--nb-deep)); font-size: 10px; line-height: 1.2;
+}
+.sp-week-chip strong { overflow: hidden; font: 650 10px/1.2 var(--nb-font-display); text-overflow: ellipsis; white-space: nowrap; }
+.sp-week-chip span { overflow: hidden; color: var(--nb-haze); text-overflow: ellipsis; white-space: nowrap; }
+.sp-week-chip.is-tutorial { --sp-chip: var(--nb-tutorial); }
+.sp-week-chip.is-lab { --sp-chip: var(--nb-lab); }
+/* A picked slot springs in and glows; it is not saved yet. */
+.sp-week-chip.is-pending { z-index: 2; border-style: dashed; border-left-style: solid; box-shadow: 0 0 14px -2px var(--sp-chip); animation: sp-spring-in var(--nb-base) var(--nb-ease-spring); }
+.sp-week-chip.is-pending span { color: var(--nb-starlight); font-weight: 700; }
+/* The slot being replaced: dimmed and dashed. */
+.sp-week-chip.is-current { border-style: dashed; opacity: .45; }
+/* Two chips at the same time on the same day. */
+.sp-week-chip.is-clash { outline: 1px solid var(--nb-danger); outline-offset: -1px; }
+@keyframes sp-spring-in { from { opacity: 0; transform: scale(.6); } }
+
+.sp-week-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: var(--nb-space-3) 0 0; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.sp-key { display: inline-flex; align-items: center; gap: 6px; }
+.sp-key::before { width: 12px; height: 8px; border: 1px solid var(--nb-lecture); border-radius: 3px; content: ''; background: color-mix(in srgb, var(--nb-lecture) 30%, transparent); }
+.sp-key.is-pending::before { border-style: dashed; border-color: var(--nb-aurora); box-shadow: 0 0 8px var(--nb-aurora); }
+.sp-key.is-current::before { border-style: dashed; opacity: .5; }
+
+/* ---- Slot change dialog ---- */
+.nova-theme .slot-confirm-dialog.sp-change-dialog { width: min(100%, 720px); }
+.nova-theme .sp-change-dialog .schedule-slot-change-options { gap: var(--nb-space-2); max-height: 300px; }
+.nova-theme .sp-change-dialog .sp-week { margin-bottom: var(--nb-space-5); }
+.nova-theme .sp-change-dialog .schedule-actions .primary-button { margin: 0; }
+
+/* ---- Phones and narrow panels ---- */
+@media (max-width: 900px) {
+  .sp-assign-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .nova-theme .schedule-card .sp-lookup { grid-template-columns: 1fr; }
+  .nova-theme .schedule-card .sp-lookup .primary-button { width: 100%; }
+  .nova-theme .schedule-advising-workspace.sp-section, .nova-theme .schedule-slot-assignment.sp-tool { padding: var(--nb-space-4); }
+  .sp-course-row { grid-template-columns: auto auto minmax(0, 1fr); }
+  .sp-course-count { grid-column: 2 / -1; justify-self: start; }
+  .sp-week-day-body { height: 180px; }
+  .sp-week-chip strong { font-size: 9px; }
+  .sp-week-chip span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-week-chip.is-pending { animation: none; }
+  .sp-seats-fill, .sp-course-row, .nova-theme .sp-slot-card, .sp-lookup-icon { transition: none; }
+  .nova-theme .schedule-card .sp-lookup .sp-lookup-field input { transition: none; }
+}

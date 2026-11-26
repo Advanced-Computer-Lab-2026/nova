@@ -1,15 +1,46 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getSlotChangeRequest } from '../../api/slotChangeRequests.js';
 import SlotChangeDecision from './SlotChangeDecision.jsx';
-import { capitalize, EMPTY, formatDate, slotLabel, statusPillClass } from './slotChangeFormat.js';
+import { capitalize, EMPTY, formatDate, slotLabel, statusTone } from './slotChangeFormat.js';
+import { RequestProgress } from './MySlotChangeRequests.jsx';
+import { Pill, Skeleton } from '../pageKit.jsx';
+import '../pageKit.css';
+import './slotChange.css';
 
 function DetailsSkeleton() {
+  return <Skeleton lines={6} label="Loading the request" />;
+}
+
+// What happened to the request, newest first: decided / withdrawn, then submitted.
+function DecisionTimeline({ request }) {
+  const events = [];
+  if (request.response) {
+    events.push({
+      key: 'decided',
+      tone: request.status === 'rejected' ? 'is-bad' : '',
+      title: request.statusLabel,
+      who: request.response.respondedBy?.fullName ?? EMPTY,
+      at: request.response.respondedAt,
+      body: <>
+        {request.response.replacementSlot && <p><strong>New slot:</strong> {slotLabel(request.response.replacementSlot)}</p>}
+        <p>{request.response.note ? `“${request.response.note}”` : <span className="sc-muted">No note</span>}</p>
+      </>
+    });
+  }
+  if (request.withdrawnAt) {
+    events.push({ key: 'withdrawn', tone: 'is-off', title: 'Withdrawn', who: request.student?.fullName ?? EMPTY, at: request.withdrawnAt });
+  }
+  events.push({ key: 'submitted', tone: '', title: 'Submitted', who: request.student?.fullName ?? EMPTY, at: request.submittedAt });
   return (
-    <div className="slot-change-skeleton" aria-hidden="true">
-      <span style={{ height: 32, width: '45%' }} />
-      <span style={{ height: 120 }} />
-      <span style={{ height: 120 }} />
-    </div>
+    <ol className="sc-timeline" aria-label="Decision timeline, newest first">
+      {events.map((event) => (
+        <li key={event.key} className={event.tone}>
+          <strong>{event.title}</strong>
+          <small>{event.who} · <time dateTime={event.at}>{formatDate(event.at)}</time></small>
+          {event.body}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -39,16 +70,16 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
   }
 
   return (
-    <div>
-      <button type="button" className="secondary-button slot-change-back" onClick={onBack}>
+    <div className="sc-details">
+      <button type="button" className="kit-back" onClick={onBack}>
         <span aria-hidden="true">←</span> Back to results
       </button>
 
       {!request && !error && <DetailsSkeleton />}
       {error && (
-        <div className="notice error slot-change-error" role="alert">
+        <div className="notice error sc-error" role="alert">
           <span>This request could not be loaded. {error}</span>
-          <button type="button" className="text-button" onClick={load}>Retry</button>
+          <button type="button" className="secondary-button" onClick={load}>Try again</button>
         </div>
       )}
 
@@ -56,31 +87,32 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
 
       {request && (
         <>
-          <div className="slot-change-details-heading">
-            <h3>{request.student?.fullName ?? EMPTY} · {request.course?.code ?? EMPTY} {capitalize(request.componentType)}</h3>
-            <span className={statusPillClass(request.status)}>{request.statusLabel}</span>
+          <div className="sc-details-head">
+            <h2>{request.student?.fullName ?? EMPTY} · {request.course?.code ?? EMPTY} {capitalize(request.componentType)}</h2>
+            <Pill tone={statusTone(request.status)}>{request.statusLabel}</Pill>
           </div>
-          <p className="slot-change-subtitle">
+          <p className="sc-subtitle">
             Submitted {formatDate(request.submittedAt)}
             {request.term && <> · {capitalize(request.term.season)} {request.term.academicYear}</>}
           </p>
+          <RequestProgress status={request.status} />
 
-          <div className="slot-change-panels">
-            <section className="slot-change-panel" aria-labelledby="slot-change-request-heading">
-              <h4 id="slot-change-request-heading">Request</h4>
-              <dl className="slot-change-dl">
+          <div className="sc-panels">
+            <section className="sc-panel" aria-labelledby="slot-change-request-heading">
+              <h3 id="slot-change-request-heading">Request</h3>
+              <dl className="sc-dl">
                 <dt>Course</dt><dd>{request.course ? `${request.course.code} — ${request.course.name}` : EMPTY}</dd>
                 <dt>Component</dt><dd>{capitalize(request.componentType)}</dd>
                 <dt>Current slot</dt><dd>{slotLabel(request.currentSlot)}</dd>
                 <dt>Preference note</dt>
-                <dd>{request.preferenceNote ? <blockquote className="slot-change-quote">{request.preferenceNote}</blockquote> : <span className="slot-change-muted">No note</span>}</dd>
+                <dd>{request.preferenceNote ? <blockquote className="sc-quote">{request.preferenceNote}</blockquote> : <span className="sc-muted">No note</span>}</dd>
                 {request.withdrawnAt && <><dt>Withdrawn</dt><dd>{formatDate(request.withdrawnAt)}</dd></>}
               </dl>
             </section>
 
-            <section className="slot-change-panel" aria-labelledby="slot-change-student-heading">
-              <h4 id="slot-change-student-heading">Student</h4>
-              <dl className="slot-change-dl">
+            <section className="sc-panel" aria-labelledby="slot-change-student-heading">
+              <h3 id="slot-change-student-heading">Student</h3>
+              <dl className="sc-dl">
                 <dt>Student ID</dt><dd>{request.student?.studentId ?? EMPTY}</dd>
                 <dt>Full name</dt><dd>{request.student?.fullName ?? EMPTY}</dd>
                 <dt>GUC email</dt><dd>{request.student?.email ?? EMPTY}</dd>
@@ -89,18 +121,10 @@ function SlotChangeRequestDetails({ token, requestId, onBack }) {
               </dl>
             </section>
 
-            {request.response && (
-              <section className="slot-change-panel" aria-labelledby="slot-change-response-heading">
-                <h4 id="slot-change-response-heading">Response</h4>
-                <dl className="slot-change-dl">
-                  <dt>Decision</dt><dd>{request.statusLabel}</dd>
-                  {request.response.replacementSlot && <><dt>New slot</dt><dd>{slotLabel(request.response.replacementSlot)}</dd></>}
-                  <dt>Note</dt><dd>{request.response.note || <span className="slot-change-muted">No note</span>}</dd>
-                  <dt>By</dt><dd>{request.response.respondedBy?.fullName ?? EMPTY}</dd>
-                  <dt>On</dt><dd>{formatDate(request.response.respondedAt)}</dd>
-                </dl>
-              </section>
-            )}
+            <section className="sc-panel" aria-labelledby="slot-change-response-heading">
+              <h3 id="slot-change-response-heading">{request.response ? 'Response' : 'Timeline'}</h3>
+              <DecisionTimeline request={request} />
+            </section>
           </div>
 
           {request.status === 'pending' && (

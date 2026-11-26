@@ -1,11 +1,94 @@
-.removal-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.removal-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0 8px; }
-.removal-review label { display: grid; gap: 8px; font-size: 13px; font-weight: 650; }
-.removal-review input, .removal-review select, .removal-review textarea { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; color: var(--nova-ink); background: var(--nova-surface, #fff); border: 1px solid var(--nova-border); border-radius: 7px; font: inherit; }
-.removal-search { grid-column: span 2; }
-.removal-details { margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--nova-cobalt); scroll-margin-top: 96px; }
-.removal-details form label { max-width: 720px; margin: 16px 0; }
+/* Mandatory-course removal requests (Reqs 66–69): request cards, filters, decision.
+   Tokens only (var(--nb-*)). Filter bar copies the student-directory pattern. */
+
+.rr-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nb-space-3); }
+.rr-heading h2 { margin: 0; }
+.rr-count { padding: 2px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* Search always visible + Filters button. */
+.rr-toolbar { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-bottom: var(--nb-space-3); }
+.rr-search { position: relative; flex: 1 1 280px; min-width: 0; }
+.rr-search svg { position: absolute; top: 50%; left: 16px; z-index: 1; transform: translateY(-50%); fill: none; stroke: var(--nb-haze); stroke-width: 2; stroke-linecap: round; pointer-events: none; transition: stroke var(--nb-fast); }
+.rr-search:focus-within svg { stroke: var(--nb-aurora); }
+.nova-theme .rr-toolbar .rr-search input[type="search"] { width: 100%; height: 46px; padding: 0 16px 0 46px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); background: var(--nb-glass); font-size: var(--nb-text-md); }
+.nova-theme .rr-toolbar .rr-search input[type="search"]:focus { border-color: var(--nb-aurora); box-shadow: var(--nb-glow-aurora); outline: 0; }
+.rr-filter-anchor { position: relative; }
+.nova-theme .rr-filter-button { display: inline-flex; align-items: center; gap: var(--nb-space-2); height: 46px; margin: 0; }
+.rr-filter-button svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.nova-theme .rr-filter-button.is-active { border-color: var(--nb-aurora); color: var(--nb-starlight); }
+.rr-filter-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: min(92vw, 420px); padding: var(--nb-space-4); border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: blur(var(--nb-glass-blur)); box-shadow: var(--nb-shadow); animation: rr-pop var(--nb-base) var(--nb-ease) both; }
+.rr-filter-panel h3 { margin: 0 0 var(--nb-space-3); font-family: var(--nb-font-display); font-size: var(--nb-text-md); }
+.rr-filter-panel.is-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 81; display: flex; flex-direction: column; width: min(86vw, 360px); border-radius: var(--nb-radius-lg) 0 0 var(--nb-radius-lg); animation-name: rr-slide; }
+.rr-filter-panel.is-drawer .rr-filter-grid { flex: 1; align-content: start; overflow-y: auto; }
+.rr-filter-backdrop { position: fixed; inset: 0; z-index: 80; background: color-mix(in srgb, var(--nb-void) 70%, transparent); }
+.rr-filter-grid { display: grid; gap: var(--nb-space-3); }
+.rr-filter-field { display: grid; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.rr-filter-field.is-active { color: var(--nb-aurora); }
+.rr-filter-field select, .rr-filter-field input { width: 100%; }
+.rr-filter-actions { display: flex; justify-content: flex-end; gap: var(--nb-space-2); margin-top: var(--nb-space-4); }
+.rr-filter-actions button { margin: 0; }
+
+.rr-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nb-space-2); margin-bottom: var(--nb-space-3); }
+.rr-chips ul { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin: 0; padding: 0; list-style: none; }
+.rr-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border: 1px solid color-mix(in srgb, var(--nb-aurora) 50%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); font-size: var(--nb-text-xs); font-weight: 650; text-transform: none; }
+.nova-theme .rr-chip button { display: grid; width: 22px; min-width: 22px; height: 22px; min-height: 22px; margin: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; color: var(--nb-starlight); background: var(--nb-hover); font-size: 15px; line-height: 1; }
+.nova-theme .rr-chip button:hover { background: var(--nb-danger-bg); color: var(--nb-danger); }
+
+/* Request cards. */
+.rr-cards { display: grid; gap: var(--nb-space-3); margin: 0; padding: 0; list-style: none; }
+.rr-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--nb-space-3) var(--nb-space-5); padding: var(--nb-space-4); border: 1px solid var(--nb-line); border-left: 3px solid var(--nb-warning); border-radius: var(--nb-radius-md); background: var(--nb-glass-strong); transition: border-color var(--nb-fast), background var(--nb-fast); }
+.rr-card:hover { background: var(--nb-hover); }
+.rr-card.is-decided { border-left-color: var(--nb-line-strong); }
+.rr-card.is-selected { border-color: var(--nb-aurora); box-shadow: var(--nb-glow-aurora); }
+.rr-card-main { display: flex; align-items: center; gap: var(--nb-space-3); min-width: 0; }
+.rr-card-main strong { display: block; color: var(--nb-starlight); }
+.rr-card-main small { display: block; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.rr-course { flex: 0 0 auto; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--nb-glacier) 50%, transparent); border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: var(--nb-info-bg); font: 700 var(--nb-text-sm)/1 var(--nb-font-display); letter-spacing: .02em; }
+.rr-card-meta { display: flex; flex-wrap: wrap; gap: var(--nb-space-2) var(--nb-space-5); margin: 0; }
+.rr-card-meta dt { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.rr-card-meta dd { margin: 2px 0 0; color: var(--nb-starlight); font-size: var(--nb-text-sm); }
+.rr-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--nb-space-3); }
+.rr-card-actions button { margin: 0; }
+.rr-none { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.rr-decided { margin-top: var(--nb-space-4); }
+.nova-theme .rr-decided-toggle { display: inline-flex; align-items: center; gap: var(--nb-space-2); min-height: 36px; margin: 0 0 var(--nb-space-3); padding: 0 var(--nb-space-3); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: transparent; font-weight: 650; }
+.nova-theme .rr-decided-toggle:hover { background: var(--nb-hover); }
+.rr-pager { justify-content: space-between; align-items: center; margin-top: var(--nb-space-4); color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.rr-pager button { margin: 0; }
+
+/* Details + decision. */
+.removal-details { display: grid; gap: var(--nb-space-4); margin-top: var(--nb-space-5); scroll-margin-top: 96px; outline: none; }
+.removal-details .kit-back { justify-self: start; margin: 0; }
+.rr-detail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nb-space-3); }
+.rr-detail-head h2 { margin: 0; font-family: var(--nb-font-display); }
+.rr-quote { margin: 0; padding: var(--nb-space-3) var(--nb-space-4); border-left: 3px solid var(--nb-violet); border-radius: 0 var(--nb-radius-md) var(--nb-radius-md) 0; background: color-mix(in srgb, var(--nb-violet) 12%, transparent); }
+.rr-quote span { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.rr-quote p { margin: 4px 0 0; color: var(--nb-starlight); }
 .removal-note { white-space: pre-wrap; overflow-wrap: anywhere; }
-.removal-review .kit-actions { align-items: center; margin-top: 16px; }
-@media (max-width: 900px) { .removal-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .removal-filters { grid-template-columns: 1fr; } .removal-search { grid-column: auto; } .removal-heading { align-items: flex-start; flex-direction: column; } }
+.rr-decision { display: grid; gap: var(--nb-space-4); max-width: 760px; }
+.nova-theme .removal-details .notice.rr-impact { margin: 0; border-left-color: var(--nb-warning); color: var(--nb-starlight); background: var(--nb-warning-bg); }
+.rr-choice { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin: 0; padding: 0; border: 0; }
+.rr-choice legend { margin-bottom: var(--nb-space-2); color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.nova-theme .rr-choice button { min-height: 44px; margin: 0; padding: 0 var(--nb-space-4); border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent; font-weight: 650; }
+.nova-theme .rr-choice button:hover:not(:disabled) { color: var(--nb-starlight); background: var(--nb-hover); }
+.nova-theme .rr-choice button.is-approve { border-color: var(--nb-aurora); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-aurora) 18%, transparent); }
+.nova-theme .rr-choice button.is-reject { border-color: var(--nb-danger); color: var(--nb-starlight); background: var(--nb-danger-bg); }
+.rr-decision textarea { width: 100%; }
+.rr-decision .kit-actions { margin: 0; justify-content: flex-start; }
+
+@keyframes rr-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes rr-slide { from { transform: translateX(100%); } to { transform: none; } }
+
+@media (max-width: 900px) {
+  .rr-card { grid-template-columns: 1fr; }
+  .rr-card-actions { justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .rr-filter-button, .rr-filter-anchor { flex: 1 1 auto; }
+  .nova-theme .rr-filter-button { width: 100%; justify-content: center; }
+  .rr-choice button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-filter-panel, .rr-filter-panel.is-drawer { animation: none; }
+  .rr-card, .rr-search svg { transition: none; }
+}

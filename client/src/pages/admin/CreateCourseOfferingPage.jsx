@@ -4,10 +4,14 @@ import {
   getCourseOfferingFormOptions
 } from '../../api/courseOfferings.js';
 import {
+  AnimatedItem,
+  AnimatedList,
   emptyGroup,
   emptyInstructor,
   emptySlot,
   ErrorAlert,
+  fieldErrorsFrom,
+  slotErrorsFrom,
   newKey,
   RemoveButton,
   SLOT_TYPES,
@@ -16,6 +20,8 @@ import {
   slotToPayload,
   termLabel
 } from './courseOfferingShared.jsx';
+import { BusyButton, FieldError, Skeleton } from '../pageKit.jsx';
+import '../pageKit.css';
 import './CourseOffering.css';
 
 const initialForm = () => ({
@@ -126,7 +132,7 @@ export default function CreateCourseOfferingPage({ session }) {
   };
 
   if (isLoading) {
-    return <p className="offering-page__status">Loading courses and terms…</p>;
+    return <div className="offering-page"><Skeleton lines={5} label="Loading courses and terms…" /></div>;
   }
 
   if (loadError) {
@@ -144,12 +150,17 @@ export default function CreateCourseOfferingPage({ session }) {
     return (
       <div className="offering-page">
         <OfferingSummary offering={createdOffering} />
-        <button type="button" className="offering-button" onClick={startAnother}>
-          Create another offering
-        </button>
+        <div className="offering-actions">
+          <button type="button" className="primary-button" onClick={startAnother}>
+            Create another offering
+          </button>
+        </div>
       </div>
     );
   }
+
+  // The server's validation messages, shown under their fields (display only).
+  const fieldErrors = fieldErrorsFrom(submitError);
 
   return (
     <div className="offering-page">
@@ -158,11 +169,11 @@ export default function CreateCourseOfferingPage({ session }) {
         <p>Schedule a catalogue course for one academic term, with its lecture, tutorial and lab groups.</p>
       </header>
 
-      <ErrorAlert error={submitError} />
+      <ErrorAlert error={submitError} placeFields />
 
       <form onSubmit={handleSubmit} className="offering-form">
         <section className="offering-section">
-          <h2>Course and term</h2>
+          <h2><span className="offering-step" aria-hidden="true">1</span>Course and term</h2>
           {options.terms.length === 0 && (
             <p className="offering-hint">No academic terms exist yet. Create a term first.</p>
           )}
@@ -208,15 +219,18 @@ export default function CreateCourseOfferingPage({ session }) {
         </section>
 
         <section className="offering-section">
-          <h2>Instructors</h2>
+          <h2><span className="offering-step" aria-hidden="true">2</span>Instructors</h2>
+          <AnimatedList className="offering-rows">
           {form.instructors.map((instructor, index) => (
-            <div className="offering-row" key={instructor.key}>
+            <AnimatedItem className="offering-row" key={instructor.key}>
               <label className="offering-field offering-field--grow">
                 <span className="visually-hidden">Instructor {index + 1}</span>
                 <input
                   required
                   type="text"
                   placeholder="Instructor name"
+                  aria-invalid={fieldErrors.instructors ? true : undefined}
+                  aria-describedby={fieldErrors.instructors ? 'create-instructors-error' : undefined}
                   value={instructor.name}
                   onChange={(e) => updateListItem('instructors', instructor.key, 'name', e.target.value)}
                 />
@@ -226,31 +240,39 @@ export default function CreateCourseOfferingPage({ session }) {
                 disabled={form.instructors.length === 1}
                 onClick={() => removeListItem('instructors', instructor.key)}
               />
-            </div>
+            </AnimatedItem>
           ))}
-          <button
-            type="button"
-            className="offering-link-button"
-            onClick={() => addListItem('instructors', emptyInstructor())}
-          >
-            Add instructor
-          </button>
+          </AnimatedList>
+          <FieldError id="create-instructors-error" message={fieldErrors.instructors} />
+          <div className="offering-add-slot">
+            <button
+              type="button"
+              className="offering-add"
+              onClick={() => addListItem('instructors', emptyInstructor())}
+            >
+              Add instructor
+            </button>
+          </div>
         </section>
 
         <section className="offering-section">
-          <h2>Eligible groups</h2>
+          <h2><span className="offering-step" aria-hidden="true">3</span>Eligible groups</h2>
           <p className="offering-hint">Which major and semester groups can take this offering.</p>
+          <AnimatedList className="offering-rows">
           {form.eligibleGroups.map((group, index) => (
-            <div className="offering-row" key={group.key}>
+            <AnimatedItem className="offering-row" key={group.key}>
               <label className="offering-field">
                 <span>Major</span>
                 <input
                   required
                   type="text"
                   placeholder="e.g. CS"
+                  aria-invalid={fieldErrors[`eligibleGroups.${index}.major`] ? true : undefined}
+                  aria-describedby={fieldErrors[`eligibleGroups.${index}.major`] ? `create-group-${index}-major-error` : undefined}
                   value={group.major}
                   onChange={(e) => updateListItem('eligibleGroups', group.key, 'major', e.target.value)}
                 />
+                <FieldError id={`create-group-${index}-major-error`} message={fieldErrors[`eligibleGroups.${index}.major`]} />
               </label>
               <label className="offering-field">
                 <span>Semester</span>
@@ -259,37 +281,45 @@ export default function CreateCourseOfferingPage({ session }) {
                   type="number"
                   min="1"
                   max="10"
+                  aria-invalid={fieldErrors[`eligibleGroups.${index}.semester`] ? true : undefined}
+                  aria-describedby={fieldErrors[`eligibleGroups.${index}.semester`] ? `create-group-${index}-semester-error` : undefined}
                   value={group.semester}
                   onChange={(e) => updateListItem('eligibleGroups', group.key, 'semester', e.target.value)}
                 />
+                <FieldError id={`create-group-${index}-semester-error`} message={fieldErrors[`eligibleGroups.${index}.semester`]} />
               </label>
               <RemoveButton
                 label={`Remove group ${index + 1}`}
                 disabled={form.eligibleGroups.length === 1}
                 onClick={() => removeListItem('eligibleGroups', group.key)}
               />
-            </div>
+            </AnimatedItem>
           ))}
-          <button
-            type="button"
-            className="offering-link-button"
-            onClick={() => addListItem('eligibleGroups', emptyGroup())}
-          >
-            Add group
-          </button>
+          </AnimatedList>
+          <div className="offering-add-slot">
+            <button
+              type="button"
+              className="offering-add"
+              onClick={() => addListItem('eligibleGroups', emptyGroup())}
+            >
+              Add group
+            </button>
+          </div>
         </section>
 
         <section className="offering-section">
-          <h2>Lecture, tutorial and lab groups</h2>
+          <h2><span className="offering-step" aria-hidden="true">4</span>Lecture, tutorial and lab groups</h2>
           <p className="offering-hint">
             Each group is one weekly slot. Two groups cannot use the same room at overlapping times.
           </p>
-          <div className="offering-slots">
+          <AnimatedList className="offering-slots">
             {form.slots.map((slot, index) => (
+              <AnimatedItem key={slot.key}>
               <SlotEditor
                 key={slot.key}
                 slot={slot}
                 title={`${SLOT_TYPES.find((t) => t.value === slot.type).label} ${slot.groupNumber || `#${index + 1}`}`}
+                errors={slotErrorsFrom(fieldErrors, `slots.${index}`)}
                 onChange={(field, value) => updateListItem('slots', slot.key, field, value)}
               >
                 <RemoveButton
@@ -298,14 +328,15 @@ export default function CreateCourseOfferingPage({ session }) {
                   onClick={() => removeListItem('slots', slot.key)}
                 />
               </SlotEditor>
+              </AnimatedItem>
             ))}
-          </div>
+          </AnimatedList>
           <div className="offering-add-slot">
             {SLOT_TYPES.map((type) => (
               <button
                 key={type.value}
                 type="button"
-                className="offering-link-button"
+                className="offering-add"
                 onClick={() => addListItem('slots', emptySlot(type.value))}
               >
                 Add {type.label.toLowerCase()}
@@ -329,9 +360,9 @@ export default function CreateCourseOfferingPage({ session }) {
         </section>
 
         <div className="offering-actions">
-          <button type="submit" className="offering-button" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating offering…' : 'Create offering'}
-          </button>
+          <BusyButton type="submit" busy={isSubmitting} busyLabel="Creating offering…">
+            Create offering
+          </BusyButton>
         </div>
       </form>
     </div>

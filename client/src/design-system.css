@@ -1,16 +1,16 @@
 :root {
-  --nova-ink: #18212b;
-  --nova-paper: #f7f5ef;
-  --nova-terracotta: #d65b36;
-  --nova-cobalt: #3156d8;
-  --nova-sage: #829779;
-  --nova-border: #dedbd3;
-  --nova-muted: #65717d;
-  --nova-surface: #fffefa;
-  --nova-soft: #f1efe8;
-  --nova-danger: #a83f36;
+  --nova-ink: var(--nb-starlight);
+  --nova-paper: var(--nb-void);
+  --nova-terracotta: var(--nb-aurora);
+  --nova-cobalt: var(--nb-glacier);
+  --nova-sage: var(--nb-success);
+  --nova-border: var(--nb-line);
+  --nova-muted: var(--nb-haze);
+  --nova-surface: rgba(16, 28, 62, .7);
+  --nova-soft: rgba(150, 182, 255, .06);
+  --nova-danger: var(--nb-danger);
   --nova-sidebar-width: 256px;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--nb-font-ui);
   color: var(--nova-ink);
   background: var(--nova-paper);
   font-synthesis: none;
@@ -26,80 +26,72 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-shell.nova-theme { min-height: 100vh; color: var(--nova-ink); background: var(--nova-paper); }
 .nova-theme .topbar { position: sticky; z-index: 25; top: 0; display: flex; flex-direction: row; flex-wrap: nowrap; min-height: 76px; align-items: center; justify-content: space-between; gap: 20px; margin-left: var(--nova-sidebar-width); padding: 12px 36px; border-bottom: 1px solid var(--nova-border); color: var(--nova-ink); background: var(--nova-paper); }
 .topbar-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.topbar-slashes { color: var(--nova-terracotta); font-size: 24px; font-weight: 800; letter-spacing: -5px; padding-right: 4px; }
 .topbar-brand strong { display: block; font-size: 14px; font-weight: 750; letter-spacing: .015em; }
 .topbar-brand small { display: block; color: var(--nova-muted); font-size: 12px; }
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
 .connection-status { display: inline-flex; align-items: center; gap: 8px; color: var(--nova-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.connection-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--nova-sage); }
-.connection-status.is-checking i { background: #b9a46f; }
-.connection-status.is-offline i, .connection-status.is-unavailable i { background: var(--nova-danger); }
-.connection-status.is-restored i { background: var(--nova-sage); }
-.header-logout { min-height: 40px; padding: 0 14px; border: 1px solid var(--nova-border); border-radius: 8px; color: var(--nova-ink); background: var(--nova-surface); font-size: 13px; font-weight: 650; }
-.header-logout:hover { border-color: var(--nova-ink); }
+/* The connection status is a small star (teal connected, amber checking, rose offline) - see "Nebula app shell" below. */
+.header-logout { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: var(--nova-soft); font-size: var(--nb-text-sm); font-weight: 650; transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-base); }
+.header-logout:hover { border-color: var(--nb-glacier); background: var(--nb-info-bg); box-shadow: 0 0 22px -8px var(--nb-glacier); }
 
 /* Persistent role-aware workspace navigation. */
-.nova-theme .app-navigation { position: fixed; z-index: 40; inset: 0 auto 0 0; display: flex; width: var(--nova-sidebar-width); flex-direction: column; gap: 0; margin: 0; padding: 24px 16px 16px; overflow-y: auto; border: 0; border-radius: 0; color: #f7f5ef; background: var(--nova-ink); }
-.sidebar-brand { display: flex; align-items: center; gap: 13px; padding: 0 10px 26px; border-bottom: 1px solid rgba(247,245,239,.16); }
-.sidebar-mark { display: flex; gap: 3px; align-items: center; height: 34px; }
-.sidebar-mark i { display: block; width: 4px; height: 25px; border-radius: 2px; background: var(--nova-terracotta); transform: skew(-22deg); }
-.sidebar-mark i + i { height: 19px; }
-.sidebar-brand strong { display: block; color: #fff; font-size: 14px; letter-spacing: .06em; }
-.sidebar-brand strong span { color: var(--nova-terracotta); }
-.sidebar-brand small { display: block; margin-top: 2px; color: rgba(247,245,239,.66); font-size: 11px; }
-.nav-section-label { margin: 23px 10px 9px; color: rgba(247,245,239,.5); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.nova-theme .app-navigation { position: fixed; z-index: 40; inset: 0 auto 0 0; display: flex; width: var(--nova-sidebar-width); flex-direction: column; gap: 0; margin: 0; padding: 24px 16px 16px; overflow-y: auto; border: 0; border-radius: 0; color: var(--nb-starlight); background: var(--nova-ink); }
+.sidebar-brand { display: flex; align-items: center; gap: 13px; padding: 0 10px 26px; border-bottom: 1px solid color-mix(in srgb, var(--nb-starlight) 16%, transparent); }
+.sidebar-brand strong { display: block; color: var(--nb-starlight); font-size: 14px; letter-spacing: .06em; }
+.sidebar-brand small { display: block; margin-top: 2px; color: color-mix(in srgb, var(--nb-starlight) 66%, transparent); font-size: 11px; }
+.nav-section-label { margin: 23px 10px 9px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; letter-spacing: .01em; text-transform: none; }
 .nav-items { display: grid; gap: 5px; }
-.nova-theme .nav-item { position: relative; display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 7px; color: rgba(247,245,239,.78); background: transparent; text-align: left; font-size: 13px; font-weight: 570; }
+.nova-theme .nav-item { position: relative; display: flex; width: 100%; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 7px; color: color-mix(in srgb, var(--nb-starlight) 78%, transparent); background: transparent; text-align: left; font-size: 13px; font-weight: 570; }
 .nav-icon { width: 19px; height: 19px; flex: 0 0 19px; }
-.nova-theme .nav-item:hover { color: #fff; background: rgba(255,255,255,.08); }
-.nova-theme .nav-item.is-active { color: #fff; background: var(--nova-terracotta); font-weight: 700; }
-.nova-theme .nav-item:focus-visible { outline-color: #fff; }
-.sidebar-account { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 18px 8px 4px; border-top: 1px solid rgba(247,245,239,.16); }
+.nova-theme .nav-item:hover { color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-starlight) 8%, transparent); }
+.nova-theme .nav-item.is-active { color: var(--nb-starlight); background: transparent; font-weight: 700; }
+.nova-theme .nav-item:focus-visible { outline-color: var(--nb-line); }
+.sidebar-account { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 18px 8px 4px; border-top: 1px solid color-mix(in srgb, var(--nb-starlight) 16%, transparent); }
 .sidebar-close { display: none; }
-.account-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid rgba(247,245,239,.25); border-radius: 50%; color: #fff; background: rgba(255,255,255,.08); font-size: 11px; font-weight: 750; }
+.account-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid color-mix(in srgb, var(--nb-starlight) 25%, transparent); border-radius: 50%; color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-starlight) 8%, transparent); font-size: 11px; font-weight: 750; }
 .account-copy { min-width: 0; }
 .account-copy strong, .account-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-copy strong { color: #fff; font-size: 12px; }
-.account-copy small { color: rgba(247,245,239,.62); font-size: 11px; text-transform: capitalize; }
+.account-copy strong { color: var(--nb-starlight); font-size: 12px; }
+.account-copy small { color: color-mix(in srgb, var(--nb-starlight) 62%, transparent); font-size: 11px; text-transform: capitalize; }
 .sidebar-toggle { display: none; }
 .sidebar-scrim { display: none; }
 .nova-theme.is-authenticated .sidebar-toggle { display: grid; width: 38px; height: 38px; flex: 0 0 38px; align-content: center; justify-items: center; gap: 4px; padding: 0; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
 .nova-theme.is-authenticated .sidebar-toggle span { width: 16px; height: 2px; border-radius: 2px; background: var(--nova-ink); }
 .nova-theme .container { width: auto; max-width: none; margin: 0 0 0 var(--nova-sidebar-width); padding: 34px clamp(24px, 4vw, 64px) 64px; }
 .nova-theme .container.has-session > :not(.connection-banner):not(.connection-restored) { max-width: 1440px; }
-.connection-banner, .connection-restored { display: flex; align-items: center; gap: 12px; max-width: none !important; margin: 0 0 22px; padding: 12px 16px; border: 1px solid #e4c9a9; border-radius: 8px; color: #70451c; background: #fff7e8; font-size: 13px; }
+.connection-banner, .connection-restored { display: flex; align-items: center; gap: 12px; max-width: none !important; margin: 0 0 22px; padding: 12px 16px; border: 1px solid var(--nb-line); border-radius: 8px; color: var(--nb-warning); background: var(--nb-warning-bg); font-size: 13px; }
 .connection-banner strong { color: inherit; }
-.connection-banner-icon { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 50%; color: #fff; background: #a86f29; font-weight: 800; }
-.connection-restored { color: #405a39; background: #eef3e9; border-color: #c8d2bd; }
+.connection-banner-icon { display: grid; width: 23px; height: 23px; flex: 0 0 23px; place-items: center; border-radius: 50%; color: var(--nb-void); background: var(--nb-warning); font-weight: 800; }
+.connection-restored { color: var(--nb-starlight); background: var(--nb-success-bg); border-color: var(--nb-line); }
 
 /* Public entry and password-reset screens. */
 .nova-theme.is-public { display: flex; min-height: 100vh; flex-direction: column; }
 .nova-theme.is-public .topbar { position: static; min-height: 72px; margin-left: 0; padding-inline: clamp(20px, 5vw, 72px); border-bottom: 0; background: transparent; }
 .nova-theme .container.public-content { display: grid; width: 100%; flex: 1; place-items: center; margin: 0; padding: 28px 20px 56px; }
-.nova-theme .container.public-content > .auth-card { width: min(100%, 470px); margin: 0 !important; padding: 38px; border: 1px solid var(--nova-border); border-radius: 12px; background: var(--nova-surface); box-shadow: 0 14px 36px rgba(24,33,43,.07); }
-.nova-theme .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 22px; border-radius: 8px; color: #fff; background: var(--nova-ink); font-size: 0; }
+.nova-theme .container.public-content > .auth-card { width: min(100%, 470px); margin: 0 !important; padding: 38px; border: 1px solid var(--nova-border); border-radius: 12px; background: var(--nova-surface); box-shadow: 0 14px 36px color-mix(in srgb, var(--nb-void) 7%, transparent); }
+.nova-theme .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 22px; border-radius: 8px; color: var(--nb-starlight); background: var(--nb-deep); font-size: 0; }
 .nova-theme .brand-mark::before { content: '//'; color: var(--nova-terracotta); font-size: 21px; font-weight: 850; letter-spacing: -2px; padding-right: 2px; }
 .nova-theme.is-public .primary-button { width: 100%; }
 
 /* Surfaces, hierarchy, forms, tables, and feedback shared by role pages. */
-.nova-theme .auth-card, .nova-theme .role-dashboard { width: 100%; max-width: none; margin: 0 0 24px; padding: 28px 30px; border: 1px solid var(--nova-border); border-radius: 10px; background: var(--nova-surface); box-shadow: 0 2px 8px rgba(24,33,43,.035); }
+.nova-theme .auth-card, .nova-theme .role-dashboard { width: 100%; max-width: none; margin: 0 0 24px; padding: 28px 30px; border: 1px solid var(--nova-border); border-radius: 10px; background: var(--nova-surface); box-shadow: 0 2px 8px color-mix(in srgb, var(--nb-void) 4%, transparent); }
 .nova-theme .auth-card.dashboard-card { margin: 0 auto 24px !important; }
 .nova-theme .role-dashboard { margin: 0 0 24px; }
-.nova-theme h1, .nova-theme h2, .nova-theme h3, .nova-theme h4 { color: var(--nova-ink); font-family: Inter, system-ui, sans-serif; letter-spacing: -.02em; }
+.nova-theme h1, .nova-theme h2, .nova-theme h3, .nova-theme h4 { color: var(--nova-ink); font-family: var(--nb-font-ui); letter-spacing: -.02em; }
 .nova-theme h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 760; line-height: 1.18; }
 .nova-theme h2 { font-size: 21px; font-weight: 740; line-height: 1.3; }
 .nova-theme h3 { font-size: 16px; font-weight: 700; }
 .nova-theme .eyebrow, .nova-theme .requirement-label { color: var(--nova-terracotta); font-size: 10px; font-weight: 760; letter-spacing: .13em; text-transform: uppercase; }
 .nova-theme .subheading, .nova-theme .section-hint, .nova-theme .note, .nova-theme .empty-state { color: var(--nova-muted); }
-.nova-theme .primary-button, .nova-theme .action-button.is-primary, .nova-theme .catalogue-button.is-primary { width: auto; min-height: 42px; margin-top: 0; padding: 0 17px; border: 1px solid var(--nova-cobalt); border-radius: 7px; color: #fff; background: var(--nova-cobalt); font-size: 13px; font-weight: 680; box-shadow: none; }
-.nova-theme .primary-button:hover, .nova-theme .action-button.is-primary:hover, .nova-theme .catalogue-button.is-primary:hover { border-color: #2445bd; background: #2445bd; }
+.nova-theme .primary-button, .nova-theme .action-button.is-primary, .nova-theme .catalogue-button.is-primary { width: auto; min-height: 42px; margin-top: 0; padding: 0 17px; border: 1px solid var(--nova-cobalt); border-radius: 7px; color: var(--nb-void); background: var(--nova-cobalt); font-size: 13px; font-weight: 680; box-shadow: none; }
+.nova-theme .primary-button:hover, .nova-theme .action-button.is-primary:hover, .nova-theme .catalogue-button.is-primary:hover { border-color: var(--nb-glacier); background: var(--nb-glacier); }
 .nova-theme .secondary-button, .nova-theme .action-button, .nova-theme .catalogue-button.is-secondary { min-height: 40px; padding: 0 15px; border: 1px solid var(--nova-border); border-radius: 7px; color: var(--nova-ink); background: var(--nova-surface); font-size: 13px; font-weight: 630; }
-.nova-theme .danger-button, .nova-theme .remove-slot-button { min-height: 40px; padding: 0 14px; border: 1px solid #e5b09d; border-radius: 7px; color: #a43e24; background: #fff8f4; font-size: 13px; font-weight: 680; }
-.nova-theme .danger-button:hover, .nova-theme .remove-slot-button:hover:not(:disabled) { color: #fff; border-color: var(--nova-terracotta); background: var(--nova-terracotta); }
+.nova-theme .danger-button, .nova-theme .remove-slot-button { min-height: 40px; padding: 0 14px; border: 1px solid var(--nb-line); border-radius: 7px; color: var(--nb-danger); background: var(--nb-danger-bg); font-size: 13px; font-weight: 680; }
+.nova-theme .danger-button:hover, .nova-theme .remove-slot-button:hover:not(:disabled) { color: var(--nb-void); border-color: var(--nb-danger); background: var(--nb-danger); }
 .nova-theme .text-button { color: var(--nova-cobalt); font-size: 13px; }
-.nova-theme .notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid var(--nova-border); border-left: 3px solid var(--nova-cobalt); border-radius: 6px; color: var(--nova-ink); background: #f4f6fc; font-size: 13px; }
-.nova-theme .notice.success { border-left-color: var(--nova-sage); color: #405a39; background: #f1f5ed; }
-.nova-theme .notice.error { border-left-color: var(--nova-danger); color: #7f302b; background: #fff2ee; }
+.nova-theme .notice { margin: 0 0 16px; padding: 12px 15px; border: 1px solid var(--nova-border); border-left: 3px solid var(--nova-cobalt); border-radius: 6px; color: var(--nova-ink); background: var(--nova-soft); font-size: 13px; }
+.nova-theme .notice.success { border-left-color: var(--nova-sage); color: var(--nb-starlight); background: var(--nova-soft); }
+.nova-theme .notice.error { border-left-color: var(--nova-danger); color: var(--nb-danger); background: var(--nb-danger-bg); }
 .draft-action { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--nova-border); }
 .draft-action h3 { margin: 0 0 8px; }
 .schedule-advising-workspace { margin: 32px 0; padding: 24px 0; border-top: 2px solid var(--nova-cobalt); border-bottom: 1px solid var(--nova-border); }
@@ -126,111 +118,31 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes draft-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .draft-action-spinner { animation: none; } }
 @media (max-width: 480px) { .nova-theme .draft-action-button { width: 100%; } }
-.nova-theme input:not([type="checkbox"]):not([type="radio"]), .nova-theme select, .nova-theme textarea { min-height: 42px; border: 1px solid #c9c7c0; border-radius: 6px; color: var(--nova-ink); background: #fff; }
-.nova-theme input::placeholder, .nova-theme textarea::placeholder { color: #7a8288; }
-.nova-theme .field { color: #39434d; font-size: 12px; font-weight: 650; }
+.nova-theme input:not([type="checkbox"]):not([type="radio"]), .nova-theme select, .nova-theme textarea { min-height: 42px; border: 1px solid var(--nb-line); border-radius: 6px; color: var(--nova-ink); background: var(--nova-surface); }
+.nova-theme input::placeholder, .nova-theme textarea::placeholder { color: var(--nb-haze); }
+.nova-theme .field { color: var(--nb-starlight); font-size: 12px; font-weight: 650; }
 .nova-theme .field input, .nova-theme .field select { padding-inline: 12px; }
-.nova-theme .field input:focus, .nova-theme .field select:focus, .nova-theme .lookup-form input:focus { border-color: var(--nova-cobalt); box-shadow: 0 0 0 3px rgba(49,86,216,.12); }
+.nova-theme .field input:focus, .nova-theme .field select:focus, .nova-theme .lookup-form input:focus { border-color: var(--nova-cobalt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--nb-glacier) 12%, transparent); }
 .nova-theme .dashboard-section { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--nova-border); }
 .nova-theme .dashboard-section h2 { color: var(--nova-ink); }
 .nova-theme .dashboard-intro { align-items: center; }
-.nova-theme .advising-panel, .nova-theme .group-card, .nova-theme .tpl-course, .nova-theme .course-header { border-color: var(--nova-border); border-radius: 8px; background: #fffefa; box-shadow: none; }
+.nova-theme .advising-panel, .nova-theme .group-card, .nova-theme .tpl-course, .nova-theme .course-header { border-color: var(--nova-border); border-radius: 8px; background: var(--nova-surface); box-shadow: none; }
 .nova-theme .table-wrap, .nova-theme .course-table-wrap { border-color: var(--nova-border); border-radius: 8px; }
 .nova-theme table { font-variant-numeric: tabular-nums; }
-.nova-theme .student-table th, .nova-theme .course-table thead th { color: #606d77; background: #f1efe8; font-size: 10px; letter-spacing: .08em; }
-.nova-theme .student-table td, .nova-theme .course-table td { border-color: #e7e4dc; color: #303b45; }
-.nova-theme .student-table tbody tr:hover, .nova-theme .student-table tbody tr:focus { background: #f4f6fc; }
+.nova-theme .student-table th, .nova-theme .course-table thead th { color: var(--nb-haze); background: var(--nova-soft); font-size: 10px; letter-spacing: .08em; }
+.nova-theme .student-table td, .nova-theme .course-table td { border-color: var(--nb-line); color: var(--nb-starlight); }
+.nova-theme .student-table tbody tr:hover, .nova-theme .student-table tbody tr:focus { background: var(--nova-soft); }
 .nova-theme .app-navigation button:focus-visible, .nova-theme .nav-item:focus-visible { outline-offset: 2px; }
 .nova-theme .status-pill, .nova-theme .role-badge, .nova-theme .section-badge, .nova-theme .count-pill { border: 1px solid var(--nova-border); color: var(--nova-ink); background: var(--nova-soft); }
-.nova-theme .status-pill.is-processed { border-color: #c9d4c1; color: #405a39; background: #eef3e9; }
-.nova-theme .status-pill.is-draft { color: #59636d; background: #f1efe8; }
-.nova-theme .status-pill.is-ready_for_student_review { border-color: #e5c88c; color: #755719; background: #fff7e5; }
-.nova-theme .mandatory-tag { color: #7b5613; background: #fff2d8; }
-.nova-theme .tab-list button, .nova-theme .academic-tabs button { border-color: var(--nova-border); border-radius: 6px; color: var(--nova-ink); background: #fffefa; }
-.nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: #fff; background: var(--nova-cobalt); }
+.nova-theme .status-pill.is-processed { border-color: var(--nb-line); color: var(--nb-starlight); background: var(--nb-success-bg); }
+.nova-theme .status-pill.is-draft { color: var(--nb-haze); background: var(--nova-soft); }
+.nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.nova-theme .mandatory-tag { color: var(--nb-warning); background: var(--nb-warning-bg); }
+.nova-theme .tab-list button, .nova-theme .academic-tabs button { border-color: var(--nova-border); border-radius: 6px; color: var(--nova-ink); background: var(--nova-surface); }
+.nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: var(--nb-void); background: var(--nova-cobalt); }
 .nova-theme .slot-confirm-dialog { border-color: var(--nova-border); border-radius: 10px; color: var(--nova-ink); background: var(--nova-paper); }
-.nova-theme .schedule-issues { border: 1px solid #e5c88c; color: #6b4c19; background: #fff7e5; }
+.nova-theme .schedule-issues { border: 1px solid var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
 
-/* GUC campus workspace: use the campus imagery as navigation context, not decoration. */
-.workspace-dashboard { --campus-rail-width: 190px; display: grid; grid-template-columns: var(--campus-rail-width) minmax(0, 1fr); gap: 26px; width: calc(100vw - var(--nova-sidebar-width) - 2 * clamp(24px, 4vw, 64px)); max-width: 1540px; margin: -34px 0 0 calc(-1 * clamp(24px, 4vw, 64px)); }
-.campus-photo-rail { position: sticky; top: 76px; align-self: start; height: calc(100vh - 76px); min-height: 420px; overflow: hidden; border-right: 1px solid rgba(24,33,43,.12); background: var(--nova-ink) url('/assets/guc-building.jpg') 52% 50% / auto 100% no-repeat; }
-.workspace-dashboard-content { min-width: 0; padding: 30px clamp(0px, 1vw, 14px) 45px 0; }
-.workspace-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(310px, 42%); gap: 32px; align-items: stretch; margin: 0 0 28px; padding: 4px 0 27px; border-bottom: 1px solid var(--nova-border); }
-.workspace-hero-copy { align-self: center; padding: 8px 0; }
-.workspace-hero-copy .eyebrow { margin: 0 0 14px; }
-.workspace-hero-copy .eyebrow span { padding: 0 5px; color: var(--nova-muted); }
-.workspace-hero h1 { margin: 0 0 12px; font-size: clamp(29px, 3.3vw, 43px); letter-spacing: -.045em; }
-.workspace-hero-copy > p:not(.eyebrow) { max-width: 510px; margin: 0; color: var(--nova-muted); font-size: 15px; }
-.hero-student-id { display: inline-block; margin-top: 20px; padding: 5px 10px; border-left: 2px solid var(--nova-terracotta); color: var(--nova-ink); font-size: 12px; font-weight: 650; }
-.campus-map-panel { position: relative; min-height: 180px; margin: 0; overflow: hidden; border: 1px solid var(--nova-border); border-radius: 9px; background: #e6e5dd; }
-.campus-map-panel::after { position: absolute; inset: 60% 0 0; content: ''; background: rgba(24,33,43,.72); pointer-events: none; }
-.campus-map-panel img { display: block; width: 100%; height: 100%; min-height: 180px; object-fit: cover; }
-.campus-map-panel figcaption { position: absolute; z-index: 1; inset: auto 16px 13px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; color: #fff; }
-.campus-map-panel figcaption > span { grid-row: span 2; display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; font-size: 10px; font-weight: 800; }
-.campus-map-panel figcaption strong { font-size: 12px; }
-.campus-map-panel figcaption small { color: rgba(255,255,255,.78); font-size: 10px; }
-.workspace-columns { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(250px, .8fr); gap: 28px; align-items: start; }
-.week-overview { min-width: 0; padding: 23px 22px 18px; border: 1px solid var(--nova-border); border-radius: 9px; background: var(--nova-surface); }
-.dashboard-panel-heading, .dashboard-notifications header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dashboard-panel-heading .eyebrow, .quick-actions .eyebrow, .dashboard-notifications .eyebrow, .term-snapshot .eyebrow, .mandatory-candidates-panel .eyebrow { margin: 0 0 3px; }
-.dashboard-panel-heading h2, .quick-actions h2, .dashboard-notifications h2, .term-snapshot h2, .mandatory-candidates-panel h2 { margin: 0; font-size: 18px; }
-.dashboard-panel-heading .text-button { flex: 0 0 auto; font-size: 12px; }
-.dashboard-calendar { margin-top: 20px; overflow-x: auto; }
-.dashboard-calendar .week { min-width: 610px; }
-.dashboard-calendar .week-day-name { font-size: 11px; }
-.dashboard-calendar .week-session { padding: 6px; font-size: 10px; }
-.dashboard-calendar .week-session-name { display: none; }
-.dashboard-calendar .week-session-code { font-size: 10px; }
-.dashboard-calendar .week-session-room { font-size: 9px; }
-.dashboard-term-note { margin: 14px 0 0; color: var(--nova-muted); font-size: 11px; text-transform: capitalize; }
-.dashboard-empty { display: grid; min-height: 180px; align-content: center; justify-items: start; margin-top: 19px; padding: 24px; border: 1px dashed #c9c7c0; border-radius: 7px; background: #faf9f5; }
-.dashboard-empty strong { color: var(--nova-ink); font-size: 14px; }
-.dashboard-empty p { margin: 4px 0 0; color: var(--nova-muted); font-size: 12px; }
-.dashboard-empty .primary-button { margin-top: 17px; }
-.dashboard-rail { display: grid; gap: 19px; }
-.term-snapshot { padding: 20px; border-radius: 8px; color: white; background: var(--nova-ink); }
-.term-snapshot .eyebrow { color: #df957a; }
-.term-snapshot h2 { color: white; }
-.term-snapshot dl { display: grid; gap: 11px; margin: 18px 0 0; }
-.term-snapshot dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,.14); }
-.term-snapshot dt { color: rgba(255,255,255,.65); font-size: 11px; }
-.term-snapshot dd { margin: 0; color: white; font-size: 11px; font-weight: 650; text-align: right; text-transform: capitalize; }
-.snapshot-next-step { margin: 14px 0 0; color: #fff; font-size: 12px; }
-.snapshot-next-step span { display: block; margin-bottom: 4px; color: rgba(255,255,255,.62); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.quick-actions, .dashboard-notifications { padding: 19px 20px; border: 1px solid var(--nova-border); border-radius: 8px; background: var(--nova-surface); }
-.quick-action-list { margin-top: 13px; }
-.quick-action-list button { display: grid; width: 100%; grid-template-columns: 27px 1fr 16px; align-items: center; gap: 8px; padding: 11px 0; border: 0; border-top: 1px solid #ebe8e0; color: var(--nova-ink); background: transparent; text-align: left; }
-.quick-action-list button:hover strong { color: var(--nova-cobalt); }
-.quick-action-number { color: var(--nova-terracotta); font-size: 10px; font-weight: 750; }
-.quick-action-list strong { font-size: 12px; font-weight: 650; }
-.quick-action-list button > span:last-child { color: var(--nova-muted); font-size: 13px; }
-.dashboard-notifications header { align-items: flex-start; }
-.dashboard-notifications h2 span { display: inline-grid; min-width: 22px; height: 22px; place-items: center; margin-left: 5px; border-radius: 50%; color: white; background: var(--nova-terracotta); font-size: 10px; vertical-align: 2px; }
-.dashboard-notifications ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
-.dashboard-notifications li { padding: 11px 0; border-top: 1px solid #ebe8e0; }
-.dashboard-notifications li strong { font-size: 11px; }
-.dashboard-notifications li p { margin: 3px 0 0; color: var(--nova-muted); font-size: 11px; line-height: 1.45; }
-.dashboard-notifications li.is-read { opacity: .68; }
-.dashboard-notifications li button { margin-top: 6px; padding: 0; border: 0; color: var(--nova-cobalt); background: transparent; font-size: 10px; }
-.dashboard-notification-empty { margin: 12px 0 0; color: var(--nova-muted); font-size: 11px; }
-.dashboard-loading { display: flex; min-height: 180px; align-items: center; justify-content: center; gap: 10px; margin-top: 19px; color: var(--nova-muted); font-size: 12px; }
-.mandatory-candidates-panel { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.2fr); gap: 20px; align-items: start; margin-top: 22px; padding: 21px 22px; border-top: 2px solid var(--nova-sage); background: #eeefe8; }
-.mandatory-candidates-panel > div:first-child p:last-child { margin: 7px 0 0; color: var(--nova-muted); font-size: 12px; }
-.mandatory-candidates-panel .lookup-form { margin: 0; }
-.mandatory-candidates-panel .candidate-results { grid-column: 1 / -1; }
-.workspace-dashboard .notice.error { margin-top: 10px; }
-.account-details-disclosure { margin-top: 22px; border-top: 1px solid var(--nova-border); color: var(--nova-muted); font-size: 12px; }
-.account-details-disclosure summary { width: fit-content; padding: 12px 0; color: var(--nova-ink); cursor: pointer; font-weight: 650; }
-.account-details-disclosure dl { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 0 0 8px; }
-.account-details-disclosure dl div { display: flex; flex-wrap: wrap; gap: 6px; }
-.account-details-disclosure dt { font-weight: 650; }
-.account-details-disclosure dd { margin: 0; }
-.account-details-disclosure a { color: var(--nova-cobalt); }
-@media (max-width: 1300px) {
-  .workspace-dashboard { --campus-rail-width: 112px; grid-template-columns: var(--campus-rail-width) minmax(0, 1fr); gap: 20px; }
-  .workspace-columns { grid-template-columns: minmax(0, 1fr) 265px; gap: 18px; }
-  .workspace-hero { grid-template-columns: minmax(0, 1fr) minmax(260px, 40%); gap: 20px; }
-}
 @media (min-width: 921px) {
   .nova-theme.is-sidebar-collapsed { --nova-sidebar-width: 78px; }
   .nova-theme.is-sidebar-collapsed .app-navigation { padding-inline: 10px; }
@@ -242,41 +154,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme.is-sidebar-collapsed .nav-item { justify-content: center; padding-inline: 0; }
   .nova-theme.is-sidebar-collapsed .sidebar-account { justify-content: center; padding-inline: 0; }
 }
-@media (max-width: 1080px) {
-  .campus-photo-rail { display: none; }
-  .workspace-dashboard { display: block; width: 100%; margin: -26px 0 0; }
-  .workspace-dashboard-content { padding: 0 0 35px; }
-  .workspace-columns { grid-template-columns: minmax(0, 1fr) 255px; }
-}
-@media (max-width: 760px) {
-  .workspace-hero { grid-template-columns: 1fr; gap: 18px; }
-  .campus-map-panel { min-height: 150px; }
-  .campus-map-panel img { min-height: 150px; }
-  .workspace-columns { grid-template-columns: 1fr; }
-  .dashboard-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-notifications { grid-column: 1 / -1; }
-  .mandatory-candidates-panel { grid-template-columns: 1fr; }
-  .mandatory-candidates-panel .candidate-results { grid-column: auto; }
-}
-@media (max-width: 520px) {
-  .workspace-hero { margin-bottom: 19px; padding-bottom: 20px; }
-  .workspace-hero h1 { font-size: 29px; }
-  .dashboard-rail { grid-template-columns: 1fr; }
-  .dashboard-notifications { grid-column: auto; }
-  .week-overview { padding: 18px 14px 15px; }
-  .dashboard-panel-heading { align-items: flex-start; flex-direction: column; }
-  .mandatory-candidates-panel { padding: 18px 15px; }
-}
 
 @media (max-width: 920px) {
   :root { --nova-sidebar-width: 256px; }
-  .nova-theme .app-navigation { transform: translateX(-100%); transition: transform .2s ease; box-shadow: 14px 0 34px rgba(24,33,43,.18); }
+  /* Phone / tablet: the sidebar is a glass drawer that slides in with a spring. */
+  .nova-theme .app-navigation { transform: translateX(-100%); transition: transform var(--nb-base) var(--nb-ease-spring); box-shadow: var(--nb-shadow); }
   .nova-theme .app-navigation.is-open { transform: translateX(0); }
   .nova-theme .topbar { min-height: 68px; margin-left: 0; padding: 10px 20px; }
   .sidebar-toggle { display: grid; width: 42px; height: 42px; flex: 0 0 42px; align-content: center; justify-items: center; gap: 5px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
   .sidebar-toggle span { width: 17px; height: 2px; border-radius: 2px; background: var(--nova-ink); }
-  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: rgba(24,33,43,.42); }
-  .sidebar-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; margin-left: auto; border: 1px solid rgba(247,245,239,.28); border-radius: 7px; color: #fff; background: transparent; font-size: 23px; line-height: 1; }
+  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: color-mix(in srgb, var(--nb-void) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .sidebar-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--nb-starlight) 28%, transparent); border-radius: 7px; color: var(--nb-starlight); background: transparent; font-size: 23px; line-height: 1; }
   .nova-theme .container.has-session { margin-left: 0; padding: 26px 22px 48px; }
 }
 @media (max-width: 600px) {
@@ -284,8 +172,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar-brand { gap: 7px; }
   .topbar-brand small { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-actions { gap: 8px; }
-  .connection-status { width: 9px; overflow: hidden; font-size: 0; }
-  .connection-status i { flex: 0 0 8px; }
+  /* Phones: the star only; the word stays in the accessible label. */
+  .connection-status .status-text { display: none; }
   .header-logout { min-height: 38px; padding-inline: 10px; }
   .nova-theme .container.has-session { padding: 20px 14px 36px; }
   .nova-theme .auth-card, .nova-theme .role-dashboard { padding: 20px 17px; border-radius: 8px; }
@@ -298,6 +186,177 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme .advising-grid, .nova-theme .panel-grid, .nova-theme .identity-grid, .nova-theme .form-grid { grid-template-columns: 1fr; }
   .nova-theme .connection-banner, .nova-theme .connection-restored { align-items: flex-start; font-size: 12px; }
 }
+/* =====================================================================
+   Nebula app shell (Nebula guide, Section 7 and Area A). Tokens only.
+   Rules that must win over theme/nebula-theme.css (loaded later) use ".app-shell.nova-theme".
+   ===================================================================== */
+
+/* Brand: planet logo + wide-spaced "NOVA" wordmark. */
+.nova-wordmark { font-family: var(--nb-font-display); font-weight: 600; letter-spacing: .18em; }
+.planet-logo { flex: 0 0 auto; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--nb-aurora) 35%, transparent)); }
+.sidebar-brand { gap: var(--nb-space-3); border-bottom-color: var(--nb-line); }
+.sidebar-brand strong.nova-wordmark { color: var(--nb-starlight); font-size: 16px; }
+.sidebar-brand small { color: var(--nb-haze); }
+.nova-theme .sidebar-close { border-color: var(--nb-line-strong); color: var(--nb-starlight); }
+
+/* Navigation: the active light is a separate element that glides between items (layoutId). */
+.app-shell.nova-theme .nav-item { isolation: isolate; transition: color var(--nb-fast), background var(--nb-fast); }
+.app-shell.nova-theme .nav-item.is-active { color: var(--nb-starlight); background: transparent; box-shadow: none; font-weight: 650; }
+.nav-indicator {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nb-aurora) 18%, transparent), color-mix(in srgb, var(--nb-violet) 8%, transparent));
+  box-shadow: inset 3px 0 0 var(--nb-aurora), 0 0 24px -10px var(--nb-aurora);
+}
+.nova-theme .nav-icon { width: 18px; height: 18px; flex: 0 0 18px; }
+.nova-theme .account-avatar { border: 1px solid transparent; background: linear-gradient(var(--nb-deep), var(--nb-deep)) padding-box, var(--nb-aurora-edge) border-box; color: var(--nb-starlight); }
+.account-copy strong { color: var(--nb-starlight); }
+.account-copy small { color: var(--nb-haze); }
+
+/* Collapsed sidebar (desktop): labels become tooltips on hover and keyboard focus. */
+@media (min-width: 921px) {
+  .nova-theme.is-sidebar-collapsed .app-navigation { overflow: visible; }
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:hover::after,
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:focus-visible::after {
+    content: attr(data-tooltip); position: absolute; z-index: 50; top: 50%; left: calc(100% + 12px); transform: translateY(-50%);
+    padding: 6px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-sm); color: var(--nb-starlight);
+    background: var(--nb-glass-strong); box-shadow: var(--nb-shadow); font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap; pointer-events: none;
+  }
+}
+
+/* Topbar: page title on the left; clock, term pill, status star, Ctrl K and Log out on the right. */
+/* The page title takes the free space, so it sits on the left next to the sidebar toggle. */
+.topbar-brand.topbar-page { flex: 1 1 auto; min-width: 0; }
+.topbar-title { display: block; overflow: hidden; color: var(--nb-starlight); font-family: var(--nb-font-display); font-size: var(--nb-text-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-brand strong.nova-wordmark { color: var(--nb-starlight); font-size: 15px; }
+.topbar-clock { color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
+.topbar-term { white-space: nowrap; }
+.connection-status { gap: 6px; color: var(--nb-haze); }
+.status-star { width: 14px; height: 14px; flex: 0 0 14px; fill: currentColor; }
+.connection-status.is-connected, .connection-status.is-restored { color: var(--nb-aurora); }
+.connection-status.is-checking { color: var(--nb-warning); }
+.connection-status.is-offline, .connection-status.is-unavailable { color: var(--nb-danger); }
+/* Connected: the star alone (the words stay for screen readers); otherwise the words show too, so
+   the state is never told by colour alone. */
+/* The word next to the star, in readable text (the star carries the colour). */
+.connection-status .status-text { color: var(--nb-starlight); font-size: var(--nb-text-xs); font-weight: 650; }
+/* A short pulse when the state changes (3 times; it keeps pulsing only while checking). */
+.connection-status .status-star { animation: nb-star-pulse 1.6s var(--nb-ease) 3; }
+.connection-status.is-checking .status-star { animation-iteration-count: infinite; }
+@keyframes nb-star-pulse { 50% { opacity: .55; transform: scale(.78); } }
+.command-hint-label { margin-right: 4px; font-size: var(--nb-text-xs); font-weight: 650; }
+.command-hint { display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-sm); color: var(--nb-haze); background: transparent; }
+.command-hint:hover { border-color: var(--nb-glacier); color: var(--nb-starlight); }
+.command-hint kbd { min-width: 18px; padding: 1px 5px; border: 1px solid var(--nb-line-strong); border-radius: 5px; color: inherit; background: var(--nova-soft); font: 650 var(--nb-text-xs) var(--nb-font-ui); }
+.nova-theme.is-authenticated .sidebar-toggle { border-color: var(--nb-line-strong); background: var(--nova-soft); }
+.nova-theme.is-authenticated .sidebar-toggle span, .sidebar-toggle span { background: var(--nb-starlight); }
+
+/* Page content sits on the sky (no solid background); the stage holds the page-warp transition. */
+.page-stage { min-width: 0; }
+
+/* Toasts (sonner): glass with token colours; the words carry the meaning. */
+.app-shell [data-sonner-toaster][data-sonner-theme='dark'] {
+  --normal-bg: var(--nova-surface); --normal-border: var(--nb-line-strong); --normal-text: var(--nb-starlight);
+  --success-bg: color-mix(in srgb, var(--nb-success) 14%, var(--nb-deep)); --success-border: color-mix(in srgb, var(--nb-success) 45%, transparent); --success-text: var(--nb-success);
+  --error-bg: color-mix(in srgb, var(--nb-danger) 14%, var(--nb-deep)); --error-border: color-mix(in srgb, var(--nb-danger) 45%, transparent); --error-text: var(--nb-danger);
+  --info-bg: color-mix(in srgb, var(--nb-glacier) 14%, var(--nb-deep)); --info-border: color-mix(in srgb, var(--nb-glacier) 45%, transparent); --info-text: var(--nb-glacier);
+  --warning-bg: color-mix(in srgb, var(--nb-warning) 14%, var(--nb-deep)); --warning-border: color-mix(in srgb, var(--nb-warning) 45%, transparent); --warning-text: var(--nb-warning);
+  --border-radius: var(--nb-radius-md);
+  font-family: var(--nb-font-ui);
+}
+.app-shell [data-sonner-toast] { backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
+
+/* Ctrl+K "Jump to..." palette (cmdk). It is portalled to <body>, outside .nova-theme. */
+.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: color-mix(in srgb, var(--nb-void) 60%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+[cmdk-dialog] { position: fixed; z-index: 81; top: 14vh; left: 50%; width: min(100% - 32px, 560px); transform: translateX(-50%); }
+.nb-command { overflow: hidden; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease); }
+.nb-command [cmdk-input] { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); background: transparent; font: 500 var(--nb-text-md) var(--nb-font-ui); outline: none; }
+.nb-command [cmdk-input]::placeholder { color: var(--nb-dim); }
+.nb-command [cmdk-list] { max-height: min(60vh, 420px); padding: 8px; overflow: auto; overscroll-behavior: contain; }
+.nb-command [cmdk-group-heading] { padding: 8px 10px 4px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
+.nb-command [cmdk-item] { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--nb-radius-md); color: var(--nb-starlight); font-size: 14px; cursor: pointer; transition: background var(--nb-fast); }
+.nb-command [cmdk-item][data-selected='true'] { background: color-mix(in srgb, var(--nb-aurora) 14%, transparent); box-shadow: inset 3px 0 0 var(--nb-aurora); }
+.nb-command [cmdk-item] .nav-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--nb-haze); }
+.nb-command [cmdk-empty] { padding: 16px 12px; color: var(--nb-haze); font-size: 14px; }
+.nb-command-current { margin-left: auto; padding: 2px 8px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); font-size: var(--nb-text-xs); }
+
+@media (max-width: 600px) {
+  .command-hint, .topbar-clock { display: none; }
+  .topbar-title { font-size: 16px; }
+}
+
+/* Account menu: the sidebar user block is a button that opens a small glass menu above it. */
+.sidebar-account { position: relative; }
+.account-trigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: var(--nb-space-2); border: 1px solid transparent;
+  border-radius: var(--nb-radius-md); color: inherit; background: transparent; font: inherit; text-align: left;
+  transition: background var(--nb-fast), border-color var(--nb-fast);
+}
+.account-trigger:hover, .account-trigger[aria-expanded='true'] { border-color: var(--nb-line); background: var(--nb-hover); }
+.account-chevron { flex: 0 0 16px; margin-left: auto; color: var(--nb-haze); }
+.nova-theme .account-avatar.is-large { width: 40px; height: 40px; flex: 0 0 40px; font-size: var(--nb-text-sm); }
+.account-menu {
+  position: absolute; z-index: 45; right: 0; bottom: calc(100% + var(--nb-space-2)); left: 0; padding: var(--nb-space-2);
+  border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-md); color: var(--nb-starlight);
+  background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+  box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease);
+}
+.account-menu-head { display: flex; align-items: center; gap: var(--nb-space-3); padding: var(--nb-space-2); }
+.account-menu-who { display: grid; gap: 2px; min-width: 0; }
+.account-menu-who strong { overflow: hidden; color: var(--nb-starlight); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-who small { color: var(--nb-haze); font-size: var(--nb-text-xs); overflow-wrap: anywhere; }
+.account-menu-role { justify-self: start; margin-top: var(--nb-space-1); }
+.account-menu-divider { height: 1px; margin: 6px 0; background: var(--nb-line); }
+.account-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0;
+  border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: transparent; font: 600 14px var(--nb-font-ui); text-align: left;
+  transition: background var(--nb-fast);
+}
+.account-menu-item:hover, .account-menu-item:focus-visible { background: var(--nb-hover); }
+.account-menu-item svg { flex: 0 0 18px; color: var(--nb-haze); }
+@media (min-width: 921px) {
+  .nova-theme.is-sidebar-collapsed .account-trigger { justify-content: center; padding: var(--nb-space-1); }
+  .nova-theme.is-sidebar-collapsed .account-chevron { display: none; }
+  .nova-theme.is-sidebar-collapsed .account-menu { right: auto; width: 260px; }
+}
+
+/* "My profile" dialog (Req 4): label / value rows, not a card per field. */
+.kit-dialog.profile-dialog { width: min(100%, 520px); max-height: calc(100vh - 32px); overflow: auto; }
+.profile-dialog-header { display: flex; align-items: center; gap: var(--nb-space-3); margin-bottom: var(--nb-space-4); }
+.profile-dialog-header h2 { margin: 0; }
+.profile-dialog-header p { margin: 2px 0 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.profile-rows { margin: 0; border-top: 1px solid var(--nb-line); }
+.profile-rows > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--nb-space-3); padding: 10px 0; border-bottom: 1px solid var(--nb-line); }
+.profile-rows dt { color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; }
+.profile-rows dd { margin: 0; color: var(--nb-starlight); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .profile-rows > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Readability (WCAG AA) of shared elements on the dark glass. */
+/* Links: Glacier instead of the browser's default blue / purple. */
+.nova-theme a, .nova-theme a:visited { color: var(--nb-glacier); }
+/* Placeholders: Haze (the theme's Dim is too faint to read on the input background). */
+.app-shell.nova-theme input::placeholder, .app-shell.nova-theme textarea::placeholder { color: var(--nb-haze); }
+
+/* Printing: white paper and black text. The schedule's own print view (schedule.css) prints
+   outside the app shell with its own light colours; the sky, sidebar and topbar never print. */
+@media print {
+  html body { color: black; background: white; }
+  .nebula-sky, .nova-theme .app-navigation, .nova-theme .topbar, .sidebar-scrim { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Readability over the sky ----------
+   The bright planet is fixed in the top-right of the screen, behind page headers and hints that
+   sit directly on the background. This scrim darkens only that area, on signed-in pages. It is an
+   ::after of the app shell with z-index -1: painted just above the sky (rendered before the app)
+   and below every page, without creating a new stacking context for the pages. It keeps starlight
+   and haze text at WCAG AA contrast (4.5:1) there. */
+.app-shell.nova-theme:has(main.has-session)::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(70vw 48vw at 88vw 0, color-mix(in srgb, var(--nb-void) 94%, transparent) 0%, color-mix(in srgb, var(--nb-void) 94%, transparent) 52%, color-mix(in srgb, var(--nb-void) 70%, transparent) 72%, transparent 100%);
+}
+@media print { .app-shell.nova-theme::after { content: none; } }

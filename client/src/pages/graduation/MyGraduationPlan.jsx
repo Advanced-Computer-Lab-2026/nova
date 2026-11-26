@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { getMyGraduationPlan } from '../../api/graduationPlanDecisions.js';
+import { ResponseQuote, StatusPill } from '../exitExams/ExitExamDecision.jsx';
 import './myGraduationPlan.css';
 
 // Req 114: the advising student's ACCEPTED graduation plan, in "My academic history" next to the
@@ -54,25 +55,29 @@ export default function MyGraduationPlan({ token }) {
 
       {plan && (
         <>
-          <p className="gp-my-value"><span aria-hidden="true">✓</span> Accepted</p>
-          <p className="gp-my-line">
-            Accepted on {formatDate(plan.acceptedAt)}{plan.advisor ? ` · planned by ${plan.advisor.fullName}` : ''}
-          </p>
+          <div className="gp-my-head">
+            <p className="gp-my-value"><StatusPill status="approved" label="Accepted" large /></p>
+            <p className="gp-my-line">
+              Accepted on {formatDate(plan.acceptedAt)}{plan.advisor ? ` · planned by ${plan.advisor.fullName}` : ''}
+            </p>
+          </div>
 
-          <ol className="gp-my-terms">
+          {/* Read-only roadmap: every term a waypoint, joined by a thin aurora line. */}
+          <ol className="gp-roadmap" aria-label="Terms of your graduation plan">
             {plan.terms.map((term) => (
-              <li className="gp-my-term" key={`${term.academicYear}-${term.season}`}>
-                <p className="gp-my-term-title">
-                  {term.label} <span className="gp-my-hours">· {term.creditHours} h</span>
-                </p>
-                <ul className="gp-my-courses">
-                  {term.courses.map((course) => (
-                    <li key={course.courseId}>
-                      <strong className="gp-my-code">{course.code}</strong> {course.name}
-                      <span className="gp-my-hours"> · {course.creditHours} h</span>
-                    </li>
-                  ))}
-                </ul>
+              <li className="gp-waypoint" key={`${term.academicYear}-${term.season}`}>
+                <span className="gp-waypoint-dot" aria-hidden="true" />
+                <article className="gp-waypoint-card">
+                  <header><h4>{term.label}</h4><span className="gp-waypoint-hours">{term.creditHours} h</span></header>
+                  <ul>
+                    {term.courses.map((course) => (
+                      <li key={course.courseId}>
+                        <span><strong>{course.code}</strong><small>{course.name}</small></span>
+                        <span className="gp-waypoint-hours">{course.creditHours} h</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
               </li>
             ))}
           </ol>
@@ -86,8 +91,10 @@ export default function MyGraduationPlan({ token }) {
 
           {plan.note && (
             <div className="gp-my-note">
-              <p className="gp-my-note-label">Coordinator&apos;s note</p>
-              <p className="gp-my-note-text">{plan.note}</p>
+              <ResponseQuote
+                note={<span className="gp-my-note-text">{plan.note}</span>}
+                label={<span className="gp-my-note-label">Coordinator&apos;s note</span>}
+              />
             </div>
           )}
         </>

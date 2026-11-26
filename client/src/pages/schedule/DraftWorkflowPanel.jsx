@@ -1,8 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getScheduleValidation, markScheduleReady, processSchedule, saveDraft } from '../../api/advisingDrafts.js';
 import { BusyButton, ConfirmDialog, formatDateTime, Pill, Skeleton } from '../pageKit.jsx';
+import { celebrate, CountUp } from '../../theme/nebulaMotion.jsx';
 import '../pageKit.css';
 import './draftWorkflow.css';
+
+const STAGES = [
+  { status: 'draft', label: 'Draft' },
+  { status: 'ready_for_student_review', label: 'Ready for student review' },
+  { status: 'processed', label: 'Processed' }
+];
+
+// The 3 stops of an advising schedule; the aurora line fills up to the current one.
+export function WorkflowStepper({ status }) {
+  const current = Math.max(0, STAGES.findIndex((stage) => stage.status === status));
+  return (
+    <ol className="draft-stepper" aria-label="Schedule progress">
+      {STAGES.map((stage, index) => (
+        <li key={stage.status} className={`draft-step${index <= current ? ' is-reached' : ''}${index === current ? ' is-current' : ''}`}
+          aria-current={index === current ? 'step' : undefined}>
+          <span className="draft-step-dot" aria-hidden="true">{index < current ? '✓' : index + 1}</span>
+          <span>{stage.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 // Shown to Advisors and Coordinators under an advising student's draft or review-ready schedule:
 // the validation issues, saving an unfinished draft, and marking a valid schedule Ready for Student Review.
@@ -67,6 +90,7 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
     try {
       const response = await processSchedule(token, schedule.id);
       setConfirmingProcess(false);
+      celebrate();
       onReady(response.message);
     } catch (error) {
       setConfirmingProcess(false);
@@ -96,6 +120,8 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
         {data && <Pill tone={data.isValid ? 'success' : 'warning'}>{data.isValid ? 'No issues' : `${data.issueCount} issue${data.issueCount === 1 ? '' : 's'}`}</Pill>}
       </header>
 
+      <WorkflowStepper status={schedule.status} />
+
       {result.message && <div className="notice success" role="status">{result.message}</div>}
       {result.error && <div className="notice error" role="alert">{result.error}</div>}
 
@@ -110,25 +136,26 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
       {state.loading && !data && <Skeleton lines={3} label="Checking the schedule" />}
       {state.error && (
         <div className="notice error" role="alert">
-          {state.error} <button type="button" className="text-button" onClick={check}>Retry</button>
+          {state.error} <button type="button" className="text-button" onClick={check}>Try again</button>
         </div>
       )}
 
       {data && (
         <>
           {hours && <dl className="draft-hours" aria-label="Credit hour summary">
-            <div><dt>Selected hours</dt><dd>{hours.selected}</dd></div>
+            <div><dt>Selected hours</dt><dd><CountUp value={hours.selected} /></dd></div>
             <div><dt>Allowed hours</dt><dd>{hours.allowed ?? '—'}</dd></div>
-            <div><dt>Extra hours</dt><dd>{hours.approvedExtra ?? 0}</dd></div>
-            <div><dt>Remaining hours</dt><dd>{hours.remaining ?? '—'}</dd></div>
+            <div><dt>Extra hours</dt><dd><CountUp value={hours.approvedExtra ?? 0} /></dd></div>
+            <div><dt>Remaining hours</dt><dd className={hours.remaining < 0 ? 'is-over' : undefined}>{hours.remaining ?? '—'}</dd></div>
           </dl>}
           {data.isValid ? (
-            <p className="draft-muted">Every course, lecture, tutorial and lab slot is assigned and nothing blocks this schedule.</p>
+            <p className="draft-ok" role="status">✓ Every course, lecture, tutorial and lab slot is assigned and nothing blocks this schedule.</p>
           ) : (
-            <div className="draft-groups">
+            // Re-keyed on the issue count so a new issue shakes the list once.
+            <div className="draft-groups is-new" key={data.issueCount}>
               {byCategory.map((group) => (
                 <section className="draft-group" key={group.category}>
-                  <h4><span>{group.label}</span><span>{group.count}</span></h4>
+                  <h4><span>{group.label}</span><span className="draft-count">{group.count}</span></h4>
                   <ul>{group.items.map((item) => <li key={item.message}>{item.message}</li>)}</ul>
                 </section>
               ))}
@@ -161,7 +188,7 @@ export default function DraftWorkflowPanel({ token, schedule, onReady, onSaved }
 
       {!isDraft && blockers.length > 0 && (
         <section className="draft-group process-blockers" aria-label="What stops processing">
-          <h4><span>Before you can process this schedule</span><span>{blockers.length}</span></h4>
+          <h4><span>Before you can process this schedule</span><span className="draft-count">{blockers.length}</span></h4>
           <ul>{blockers.map((blocker) => <li key={blocker.code}>{blocker.message}</li>)}</ul>
         </section>
       )}

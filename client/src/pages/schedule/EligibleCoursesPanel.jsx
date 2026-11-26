@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { getEligibleCourses, getEligibleOfferingSlots, getEligibilityTerms } from '../../api/eligibleCourses.js';
+import { SeatBar } from './ScheduleSlotAssignment.jsx';
 import './eligibleCourses.css';
+
+const TYPE_LABELS = { core: 'Core', elective: 'Elective', huma: 'HUMA' };
 
 const termName = (term) => `${term.season.charAt(0).toUpperCase()}${term.season.slice(1)} ${term.academicYear}`;
 const slotTypes = ['lecture', 'tutorial', 'lab'];
@@ -66,7 +69,7 @@ export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
 
  const selectedCourse = result?.courses.find((course) => course.offeringId === selectedOfferingId);
 
- return <section className="eligible-courses-panel" aria-labelledby="eligible-courses-title">
+ return <section className="eligible-courses-panel ec-panel" aria-labelledby="eligible-courses-title">
   <h2 id="eligible-courses-title">Other eligible courses</h2>
   <p className="section-hint">View an advising student’s eligible courses and the lecture, tutorial and lab groups available in the selected term. This is read-only.</p>
   <form className="eligible-courses-form" onSubmit={submit}>
@@ -81,25 +84,36 @@ export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
   {result && <div className="eligible-courses-results" aria-live="polite">
    <p className="eligible-courses-summary">{result.student.fullName} · {result.student.studentId} · {termName(result.term)}</p>
    {!result.courses.length ? <p className="empty-state">No other eligible courses were found for this student and term.</p> : <>
-    <label className="eligible-course-select">Choose a course
-     <select value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)}>
-      <option value="">Select an eligible course</option>
-      {result.courses.map((course) => <option key={course.offeringId} value={course.offeringId}>{course.code} — {course.name}</option>)}
-     </select>
-    </label>
+    {/* Course cards with credit pills; picking one does what the old dropdown did. */}
+    <fieldset className="eligible-course-select ec-cards">
+     <legend>Choose a course</legend>
+     {result.courses.map((course) => {
+      const checked = selectedOfferingId === course.offeringId;
+      return <label key={course.offeringId} className={checked ? 'ec-card is-selected' : 'ec-card'}>
+       <input type="radio" name="eligible-course" value={course.offeringId} checked={checked} onChange={(e) => setSelectedOfferingId(e.target.value)} />
+       <span className="ec-card-code">{course.code}</span>
+       <span className="ec-card-name">{course.name}</span>
+       <span className="ec-card-pills">
+        <span className="ec-pill is-credit">{course.creditHours} credit hours</span>
+        {course.courseType && <span className="ec-pill">{TYPE_LABELS[course.courseType] ?? course.courseType}</span>}
+       </span>
+      </label>;
+     })}
+    </fieldset>
     {selectedCourse && <p className="eligible-courses-summary">{selectedCourse.code} · {selectedCourse.name}</p>}
     {loadingSlots && <p className="empty-state" role="status"><span className="inline-spinner" aria-hidden="true" /> Loading lecture, tutorial and lab slots…</p>}
     {slotError && <div className="notice error schedule-notice" role="alert">{slotError}</div>}
     {slotResult && <div className="eligible-slot-results" aria-live="polite">
      {slotTypes.map((type) => {
       const slots = slotResult.offering.slots.filter((slot) => slot.type === type);
-      return <section className="eligible-slot-type" key={type} aria-labelledby={`eligible-slots-${type}`}>
+      return <section className={`eligible-slot-type is-${type}`} key={type} aria-labelledby={`eligible-slots-${type}`}>
        <h3 id={`eligible-slots-${type}`}>{type.charAt(0).toUpperCase()}{type.slice(1)}</h3>
        {slots.length ? <ul className="eligible-slot-list">{slots.map((slot) => <li key={slot.slotId}>
         <strong>Group {slot.groupNumber}</strong>
         <span>{slot.day} · {slot.startTime}–{slot.endTime}</span>
         <span>Room {slot.room}</span>
-        <span className={slot.remainingCapacity === 0 ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>{slot.remainingCapacity} seats remaining</span>
+        <SeatBar remaining={slot.remainingCapacity} maximum={slot.maximumCapacity} />
+        <span className={slot.remainingCapacity === 0 ? 'eligible-slot-capacity is-full' : 'eligible-slot-capacity'}>{slot.remainingCapacity} seats remaining{slot.remainingCapacity <= 0 && <span className="sp-full-tag">Full</span>}</span>
        </li>)}</ul> : <p className="eligible-slot-empty">No {type} groups are listed for this offering.</p>}
       </section>;
      })}

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { WalletCards } from 'lucide-react';
+import { CountUp } from '../../theme/nebulaMotion.jsx';
+import '../dashboard/dashboard.css';
 
 const API_URL =
   import.meta.env.VITE_API_URL || '/api';
@@ -40,8 +43,9 @@ export default function StudentWallet({ token }) {
   }, [token, refreshVersion]);
 
   return (
-    <section className="role-dashboard" aria-label="My wallet">
-      <div className="dashboard-intro">
+    <section className="role-dashboard wallet-page" aria-label="My wallet">
+      {/* Heading row: "Refresh wallet" on the right (same button and handler as before). */}
+      <div className="dashboard-intro wallet-heading">
         <h2>My wallet</h2>
         <button
           className="secondary-button compact-button"
@@ -53,49 +57,58 @@ export default function StudentWallet({ token }) {
         </button>
       </div>
 
-      {loading && <p role="status">Loading your wallet…</p>}
+      {loading && <div className="profile-skeleton" role="status" aria-label="Loading your wallet"><span /><span /></div>}
       {error && <p className="notice error" role="alert">{error}</p>}
 
       {!loading && !error && wallet && (
         <>
-          <article className="advising-panel">
-            <h3>Current balance</h3>
-            <p>{amountFormat.format(wallet.balance)}</p>
+          {/* Balance card beside a short summary of the transactions already loaded (no empty half). */}
+          <div className="wallet-overview">
+          <article className="wallet-card nb-aurora-border" aria-label="Current balance">
+            <span className="wallet-card-chip" aria-hidden="true" />
+            <h3 className="wallet-card-label"><WalletCards size={16} strokeWidth={1.75} aria-hidden="true" />Current balance</h3>
+            <p className="wallet-card-amount"><CountUp value={wallet.balance} decimals={2} /></p>
           </article>
+          <dl className="wallet-summary">
+            <div><dt>Transactions</dt><dd>{wallet.transactions.length}</dd></div>
+            <div><dt>Money in</dt><dd className="is-credit">+{amountFormat.format(wallet.transactions.filter(item => item.type === 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
+            <div><dt>Money out</dt><dd className="is-debit">−{amountFormat.format(wallet.transactions.filter(item => item.type !== 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
+          </dl>
+          </div>
 
           <h3>Transaction history</h3>
 
           {wallet.transactions.length === 0 ? (
             <p className="empty-state">No wallet transactions yet.</p>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', textAlign: 'left' }}>
+            <div className="wallet-table-wrap">
+              <table className="wallet-table">
                 <thead>
                   <tr>
                     <th scope="col">Date</th>
                     <th scope="col">Type</th>
-                    <th scope="col">Amount</th>
+                    <th scope="col" className="is-number">Amount</th>
                     <th scope="col">Description</th>
                     <th scope="col">Related request or payment</th>
-                    <th scope="col">Resulting balance</th>
+                    <th scope="col" className="is-number">Resulting balance</th>
                   </tr>
                 </thead>
                 <tbody>
                   {wallet.transactions.map(transaction => (
                     <tr key={transaction.id}>
-                      <td>{new Date(transaction.date).toLocaleString()}</td>
-                      <td>{transaction.type === 'credit' ? 'Credit' : 'Debit'}</td>
-                      <td>
+                      <td data-label="Date">{new Date(transaction.date).toLocaleString()}</td>
+                      <td data-label="Type">{transaction.type === 'credit' ? 'Credit' : 'Debit'}</td>
+                      <td data-label="Amount" className={`is-number ${transaction.type === 'credit' ? 'is-credit' : 'is-debit'}`}>
                         {transaction.type === 'credit' ? '+' : '−'}
                         {amountFormat.format(transaction.amount)}
                       </td>
-                      <td>{transaction.description}</td>
-                      <td>
+                      <td data-label="Description">{transaction.description}</td>
+                      <td data-label="Related request or payment">
                         {transaction.relatedEntity?.id
                           ? `${transaction.relatedEntity.model || 'Reference'}: ${transaction.relatedEntity.id}`
                           : 'No reference recorded'}
                       </td>
-                      <td>{amountFormat.format(transaction.balanceAfter)}</td>
+                      <td data-label="Resulting balance" className="is-number">{amountFormat.format(transaction.balanceAfter)}</td>
                     </tr>
                   ))}
                 </tbody>

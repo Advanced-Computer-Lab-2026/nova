@@ -14,7 +14,20 @@ import DraftWorkflowPanel from './DraftWorkflowPanel.jsx';
 import ReopenSchedulePanel from './ReopenSchedulePanel.jsx';
 import AddEligibleCoursePanel from './AddEligibleCoursePanel.jsx';
 import SavedDrafts from './SavedDrafts.jsx';
+import { ConfirmDialog } from '../pageKit.jsx';
+import { MagneticButton } from '../../theme/nebulaMotion.jsx';
 import './schedule.css';
+// The page container and the staff tools (Farah's schedule.css styles the calendar and courses).
+import './schedulePanel.css';
+
+function SearchIcon() {
+  return (
+    <svg className="sp-lookup-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.6-3.6" />
+    </svg>
+  );
+}
 
 const STUDENT_ROLES = ['normal_student', 'advising_student'];
 
@@ -109,9 +122,10 @@ function MySchedule({ token }) {
         <h2>My weekly schedule</h2>
         {isProcessed && (
           <div className="schedule-actions">
-            <button type="button" className="action-button is-primary" onClick={handleDownload} disabled={downloading}>
+            {/* The one main action of the page (magnetic); Print stays a ghost button. */}
+            <MagneticButton type="button" className="action-button is-primary" onClick={handleDownload} disabled={downloading}>
               {downloading ? 'Preparing PDF…' : 'Download PDF'}
-            </button>
+            </MagneticButton>
             <button type="button" className="action-button" onClick={() => printSchedule(printableRef.current)}>Print</button>
           </div>
         )}
@@ -251,29 +265,35 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
         refreshKey={draftsRevision}
         onContinue={(id) => { setStudentId(id); lookUp(id); }}
       />}
-      <h2>Student weekly schedule</h2>
-      <p className="section-hint">
-        {role === 'advisor'
-          ? 'Enter an advising student’s ID to view their draft, review-ready or processed schedule.'
-          : 'Enter a student’s ID to view their current schedule.'}
-        {role === 'administrator' && ' Administrators have read-only access.'}
-      </p>
-      <form className="lookup-form schedule-student-lookup" onSubmit={handleSubmit}>
-        <label htmlFor="schedule-student-id">Student ID</label>
-        <input
-          id="schedule-student-id"
-          aria-label="Student ID"
-          value={studentId}
-          onChange={(event) => setStudentId(event.target.value)}
-          placeholder="Student ID, e.g. 52-1234"
-          required
-        />
-        <button className="primary-button" type="submit" disabled={busy}>
-          {busy ? 'Loading…' : 'View schedule'}
-        </button>
-      </form>
+      {/* Page header with the staff student lookup as a glowing search (the area's main action). */}
+      <header className="sp-header">
+        <h2>Student weekly schedule</h2>
+        <p className="section-hint">
+          {role === 'advisor'
+            ? 'Enter an advising student’s ID to view their draft, review-ready or processed schedule.'
+            : 'Enter a student’s ID to view their current schedule.'}
+          {role === 'administrator' && ' Administrators have read-only access.'}
+        </p>
+        <form className="lookup-form schedule-student-lookup sp-lookup" onSubmit={handleSubmit}>
+          <label htmlFor="schedule-student-id">Student ID</label>
+          <div className="sp-lookup-field">
+            <SearchIcon />
+            <input
+              id="schedule-student-id"
+              aria-label="Student ID"
+              value={studentId}
+              onChange={(event) => setStudentId(event.target.value)}
+              placeholder="Student ID, e.g. 52-1234"
+              required
+            />
+          </div>
+          <button className="primary-button" type="submit" disabled={busy}>
+            {busy ? 'Loading…' : 'View schedule'}
+          </button>
+        </form>
+      </header>
       <div ref={resultRef} tabIndex={-1} className="schedule-result-target" />
-      {advisingStudent && !schedule && <section className="schedule-advising-workspace">
+      {advisingStudent && !schedule && <section className="schedule-advising-workspace sp-section">
         <h2>{advisingStudent.fullName}</h2>
         <p className="section-hint">No schedule yet. Review this student’s preferences and create a draft to begin.</p>
         <StudentPreferencesView studentId={advisingStudent.studentId} token={token} request={advisingRequest} />
@@ -312,7 +332,7 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
           onAdded={(updatedSchedule) => { setSchedule(updatedSchedule); onScheduleMutation(); }}
         />}
       {schedule?.student.role === 'advising_student' && ['advisor', 'coordinator'].includes(role) && (
-        <section className="schedule-advising-workspace">
+        <section className="schedule-advising-workspace sp-section">
           <header><h2>Plan this student’s draft</h2><p className="section-hint">Review preferences, select mandatory courses and request exceptions here. Use the schedule controls below to save, validate and assign slots.</p></header>
           <details open><summary>Scheduling preferences</summary><StudentPreferencesView key={schedule.student.studentId} studentId={schedule.student.studentId} token={token} request={advisingRequest} /></details>
           <CreateAdvisingDraft key={schedule.student.studentId} studentId={schedule.student.studentId} token={token} request={advisingRequest} existingDraft={schedule.status === 'draft'} onChanged={async () => {
@@ -347,23 +367,19 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
             onScheduleMutation();
           }}
         />}
+      {/* Removal confirmations use the shared confirm dialog (same texts and handlers). */}
       {removal && (
-        <div className="slot-confirm-backdrop" role="presentation">
-          <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-slot-title" aria-describedby="remove-slot-description">
-            <h3 id="remove-slot-title">Remove assigned slot?</h3>
-            <p id="remove-slot-description">
-              Remove the {removal.slot.type} slot for {removal.course.code}, group {removal.slot.groupNumber}?
-              The course and its other assigned slots will stay in the schedule.
-            </p>
-            <div className="schedule-actions">
-              <button type="button" className="action-button" disabled={removing} onClick={() => setRemoval(null)}>Cancel</button>
-              <button type="button" className="remove-slot-button" disabled={removing} onClick={confirmRemoval}>
-                {removing && <span className="inline-spinner" aria-hidden="true" />}
-                {removing ? 'Removing…' : 'Remove slot'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          title="Remove assigned slot?"
+          confirmLabel="Remove slot"
+          busyLabel="Removing…"
+          busy={removing}
+          onConfirm={confirmRemoval}
+          onCancel={() => setRemoval(null)}
+        >
+          Remove the {removal.slot.type} slot for {removal.course.code}, group {removal.slot.groupNumber}?
+          The course and its other assigned slots will stay in the schedule.
+        </ConfirmDialog>
       )}
       {slotChange && <ScheduleSlotChange
         token={token}
@@ -380,22 +396,17 @@ function StudentScheduleLookup({ token, role, onScheduleMutation }) {
         }}
       />}
       {courseRemoval && (
-        <div className="slot-confirm-backdrop" role="presentation">
-          <section className="slot-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="remove-course-title" aria-describedby="remove-course-description">
-            <h3 id="remove-course-title">Remove course from draft?</h3>
-            <p id="remove-course-description">
-              Remove {courseRemoval.code} — {courseRemoval.name} from {schedule.student.fullName}&apos;s draft schedule?
-              Its assigned slots will be removed with it. Other courses will stay in the schedule.
-            </p>
-            <div className="schedule-actions">
-              <button type="button" className="action-button" disabled={removingCourse} onClick={() => setCourseRemoval(null)}>Cancel</button>
-              <button type="button" className="remove-course-button" disabled={removingCourse} onClick={confirmCourseRemoval}>
-                {removingCourse && <span className="inline-spinner" aria-hidden="true" />}
-                {removingCourse ? 'Removing…' : 'Remove course'}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmDialog
+          title="Remove course from draft?"
+          confirmLabel="Remove course"
+          busyLabel="Removing…"
+          busy={removingCourse}
+          onConfirm={confirmCourseRemoval}
+          onCancel={() => setCourseRemoval(null)}
+        >
+          Remove {courseRemoval.code} — {courseRemoval.name} from {schedule.student.fullName}&apos;s draft schedule?
+          Its assigned slots will be removed with it. Other courses will stay in the schedule.
+        </ConfirmDialog>
       )}
     </>
   );

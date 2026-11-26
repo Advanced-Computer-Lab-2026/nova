@@ -1,0 +1,77 @@
+/* Sign-in screen and the space intro (Farah's part, Nova guide Section 6). Tokens only. */
+
+/* ---------- Stage ---------- */
+.nova-theme.is-public .topbar { position: relative; z-index: 2; border-bottom: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.nova-theme .container.public-content { padding: 12px clamp(20px, 5vw, 72px) 48px; }
+.signin-stage { position: relative; width: 100%; max-width: 1240px; }
+.signin-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.signin-backdrop .campus-illustration { position: absolute; right: -4vw; bottom: 0; width: 78vw; height: 52vh; min-height: 320px; animation: signin-zoom 30s var(--nb-ease) infinite alternate; transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 40%), linear-gradient(to right, transparent 0%, #000 30%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent 0%, #000 40%), linear-gradient(to right, transparent 0%, #000 30%); mask-composite: intersect; }
+.signin-backdrop .campus-scene { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+.signin-shade { position: absolute; inset: 0; background:
+  linear-gradient(90deg, color-mix(in srgb, var(--nb-void) 78%, transparent) 0%, color-mix(in srgb, var(--nb-void) 35%, transparent) 45%, color-mix(in srgb, var(--nb-void) 10%, transparent) 70%),
+  linear-gradient(0deg, color-mix(in srgb, var(--nb-void) 45%, transparent), transparent 40%); }
+@keyframes signin-zoom { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+.signin-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, 460px); gap: clamp(32px, 6vw, 96px); align-items: center; min-height: calc(100vh - 150px); }
+
+/* ---------- Wordmark ---------- */
+.signin-hero { color: var(--nb-starlight); }
+.signin-kicker { margin: 0 0 18px; color: var(--nb-aurora); font-size: var(--nb-text-sm); font-weight: 700; letter-spacing: .04em; }
+.signin-wordmark { margin: 0; font-family: var(--nb-font-display); font-size: var(--nb-text-hero); font-weight: 300; line-height: .95; letter-spacing: .2em; color: var(--nb-starlight); text-shadow: 0 0 40px color-mix(in srgb, var(--nb-glacier) 45%, transparent); }
+.signin-university { margin: 6px 0 0; font-family: var(--nb-font-display); font-size: clamp(22px, 2.4vw, 32px); font-weight: 400; letter-spacing: .32em; color: var(--nb-haze); }
+.signin-tagline { margin: 34px 0 6px; max-width: 16ch; font-family: var(--nb-font-display); font-size: clamp(30px, 3.6vw, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; background: var(--nb-text-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.signin-sub { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-md); }
+
+/* ---------- Card ---------- */
+.nova-theme .signin-card { width: 100%; margin: 0; padding: 36px 34px 28px; border-radius: var(--nb-radius-lg); background: var(--nb-glass-strong); }
+.signin-card-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: var(--nb-starlight); font-family: var(--nb-font-display); font-size: var(--nb-text-sm); font-weight: 600; letter-spacing: .08em; }
+.signin-planet-mark { width: 34px; height: 34px; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--nb-aurora) 60%, transparent)); }
+.nova-theme .signin-card .eyebrow { margin: 0 0 8px; }
+.nova-theme .signin-card h1 { margin: 0 0 6px; font-size: var(--nb-text-2xl); font-weight: 600; }
+.nova-theme .signin-card .subheading { margin: 0 0 22px; color: var(--nb-haze); }
+.signin-card form { display: grid; gap: 16px; }
+.nova-theme .signin-field { display: grid; gap: 7px; color: var(--nb-haze); font-size: var(--nb-text-sm); font-weight: 650; }
+.nova-theme .signin-field small { color: var(--nb-haze); font-weight: 500; }
+.signin-input { position: relative; display: block; }
+.signin-input > svg { position: absolute; top: 50%; left: 14px; color: var(--nb-haze); transform: translateY(-50%); pointer-events: none; transition: color var(--nb-fast); }
+.app-shell.nova-theme .signin-input input:not([type='checkbox']) { width: 100%; padding-left: 42px; }
+.signin-input:focus-within > svg { color: var(--nb-glacier); }
+.nova-theme .signin-submit { width: 100%; min-height: 48px; margin-top: 4px; font-size: var(--nb-text-md); }
+.signin-spinner { width: 15px; height: 15px; border: 2px solid color-mix(in srgb, var(--nb-void) 35%, transparent); border-top-color: var(--nb-void); border-radius: 50%; animation: signin-spin .8s linear infinite; }
+@keyframes signin-spin { to { transform: rotate(360deg); } }
+.signin-card .secondary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 16px; }
+.nova-theme .signin-card .text-button { border: 0; background: none; color: var(--nb-glacier); font-weight: 650; }
+.nova-theme .signin-card .text-button:hover { color: var(--nb-starlight); }
+.signin-card .no-signup { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--nb-line); color: var(--nb-haze); font-size: var(--nb-text-xs); text-align: center; }
+.signin-card footer { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.signin-card footer svg { color: var(--nb-aurora); }
+
+/* ---------- Intro overlay ---------- */
+.nova-intro { position: fixed; inset: 0; z-index: 200; background: var(--nb-void); transition: opacity .6s var(--nb-ease); }
+.nova-intro canvas { display: block; }
+.nova-intro.is-leaving { opacity: 0; pointer-events: none; }
+/* A film title card: the word fades in slowly while its tracking widens a little, then fades out. */
+.nova-intro-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; pointer-events: none; color: var(--nb-starlight); }
+.nova-intro-word { padding-left: .5em; font-family: var(--nb-font-display); font-size: clamp(44px, 7vw, 96px); font-weight: 200; letter-spacing: .5em; opacity: 0; animation: intro-title 2.3s cubic-bezier(.45, 0, .2, 1) 1.2s forwards; }
+.nova-intro-caption { padding-left: .4em; color: var(--nb-haze); font: 500 var(--nb-text-sm) var(--nb-font-ui); letter-spacing: .4em; text-transform: uppercase; opacity: 0; animation: intro-caption 2s cubic-bezier(.45, 0, .2, 1) 1.45s forwards; }
+@keyframes intro-title { 0% { opacity: 0; letter-spacing: .42em; } 30% { opacity: .95; } 75% { opacity: .95; } 100% { opacity: 0; letter-spacing: .56em; } }
+@keyframes intro-caption { 0% { opacity: 0; } 35% { opacity: .8; } 75% { opacity: .8; } 100% { opacity: 0; } }
+/* Entering Nova Prime's atmosphere: the view fills with scattered light (opacity driven by the camera). */
+.nova-intro-haze { position: absolute; inset: 0; pointer-events: none; opacity: 0; background:
+  radial-gradient(ellipse 120% 80% at 30% 70%, color-mix(in srgb, var(--nb-peach) 55%, transparent), transparent 70%),
+  linear-gradient(180deg, color-mix(in srgb, var(--nb-glacier) 55%, var(--nb-deep)) 0%, color-mix(in srgb, var(--nb-violet) 35%, var(--nb-deep)) 55%, color-mix(in srgb, var(--nb-pink) 30%, var(--nb-deep)) 100%); }
+.nova-theme .nova-intro-skip, .nova-intro-skip { position: absolute; right: 28px; bottom: 28px; min-height: 40px; padding: 0 18px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-void) 50%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font: 650 var(--nb-text-sm) var(--nb-font-ui); cursor: pointer; transition: border-color var(--nb-fast), background var(--nb-fast); }
+.nova-intro-skip:hover { border-color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 15%, transparent); }
+
+/* ---------- Logout lift-off veil ---------- */
+.liftoff-veil { position: fixed; inset: 0; z-index: 300; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--nb-starlight) 30%, transparent), color-mix(in srgb, var(--nb-deep) 92%, transparent) 30%, var(--nb-void) 75%); }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 900px) {
+  .signin-layout { grid-template-columns: 1fr; gap: 28px; min-height: 0; padding-top: 12px; }
+  .signin-tagline { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-backdrop .campus-illustration, .signin-photo { animation: none; }
+}

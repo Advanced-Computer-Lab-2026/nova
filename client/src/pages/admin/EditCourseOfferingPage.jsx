@@ -10,10 +10,14 @@ import {
   updateCourseOfferingSlot
 } from '../../api/courseOfferings.js';
 import {
+  AnimatedItem,
+  AnimatedList,
   emptyGroup,
   emptyInstructor,
   emptySlot,
   ErrorAlert,
+  fieldErrorsFrom,
+  slotErrorsFrom,
   newKey,
   RemoveButton,
   SlotEditor,
@@ -22,6 +26,8 @@ import {
   SuccessAlert,
   termLabel
 } from './courseOfferingShared.jsx';
+import { BusyButton, FieldError } from '../pageKit.jsx';
+import '../pageKit.css';
 import './CourseOffering.css';
 
 // Copies an offering's instructors and groups into editable form state.
@@ -204,6 +210,9 @@ export default function EditCourseOfferingPage({ session }) {
     }
   };
 
+  // The server's validation messages, shown under their fields (display only).
+  const fieldErrors = fieldErrorsFrom(error);
+
   return (
     <div className="offering-page">
       <header className="offering-page__header">
@@ -211,11 +220,11 @@ export default function EditCourseOfferingPage({ session }) {
         <p>Edit or delete an offering, its instructors, eligible groups, and lecture, tutorial and lab groups.</p>
       </header>
 
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} placeFields />
       <SuccessAlert message={success} />
 
       <section className="offering-section">
-        <h2>Find the offering</h2>
+        <h2><span className="offering-step" aria-hidden="true">1</span>Find the offering</h2>
         <div className="offering-grid offering-grid--two">
           <label className="offering-field">
             <span>Academic term</span>
@@ -253,6 +262,7 @@ export default function EditCourseOfferingPage({ session }) {
         <>
           <form className="offering-section" onSubmit={saveDetails}>
             <h2>
+              <span className="offering-step" aria-hidden="true">2</span>
               {offering.course.code} – {offering.course.name}, {termLabel(offering.term)}
             </h2>
             <p className="offering-hint">
@@ -261,14 +271,17 @@ export default function EditCourseOfferingPage({ session }) {
             </p>
 
             <h3 className="offering-subheading">Instructors</h3>
+            <AnimatedList className="offering-rows">
             {details.instructors.map((instructor, index) => (
-              <div className="offering-row" key={instructor.key}>
+              <AnimatedItem className="offering-row" key={instructor.key}>
                 <label className="offering-field offering-field--grow">
                   <span className="visually-hidden">Instructor {index + 1}</span>
                   <input
                     required
                     type="text"
                     placeholder="Instructor name"
+                    aria-invalid={fieldErrors.instructors ? true : undefined}
+                    aria-describedby={fieldErrors.instructors ? 'edit-instructors-error' : undefined}
                     value={instructor.name}
                     onChange={(e) =>
                       updateDetailItem('instructors', instructor.key, 'name', e.target.value)
@@ -280,29 +293,37 @@ export default function EditCourseOfferingPage({ session }) {
                   disabled={details.instructors.length === 1}
                   onClick={() => removeDetailItem('instructors', instructor.key)}
                 />
-              </div>
+              </AnimatedItem>
             ))}
-            <button
-              type="button"
-              className="offering-link-button"
-              onClick={() => addDetailItem('instructors', emptyInstructor())}
-            >
-              Add instructor
-            </button>
+            </AnimatedList>
+            <FieldError id="edit-instructors-error" message={fieldErrors.instructors} />
+            <div className="offering-add-slot">
+              <button
+                type="button"
+                className="offering-add"
+                onClick={() => addDetailItem('instructors', emptyInstructor())}
+              >
+                Add instructor
+              </button>
+            </div>
 
             <h3 className="offering-subheading">Eligible groups</h3>
+            <AnimatedList className="offering-rows">
             {details.eligibleGroups.map((group, index) => (
-              <div className="offering-row" key={group.key}>
+              <AnimatedItem className="offering-row" key={group.key}>
                 <label className="offering-field">
                   <span>Major</span>
                   <input
                     required
                     type="text"
+                    aria-invalid={fieldErrors[`eligibleGroups.${index}.major`] ? true : undefined}
+                    aria-describedby={fieldErrors[`eligibleGroups.${index}.major`] ? `edit-group-${index}-major-error` : undefined}
                     value={group.major}
                     onChange={(e) =>
                       updateDetailItem('eligibleGroups', group.key, 'major', e.target.value)
                     }
                   />
+                  <FieldError id={`edit-group-${index}-major-error`} message={fieldErrors[`eligibleGroups.${index}.major`]} />
                 </label>
                 <label className="offering-field">
                   <span>Semester</span>
@@ -311,43 +332,49 @@ export default function EditCourseOfferingPage({ session }) {
                     type="number"
                     min="1"
                     max="10"
+                    aria-invalid={fieldErrors[`eligibleGroups.${index}.semester`] ? true : undefined}
+                    aria-describedby={fieldErrors[`eligibleGroups.${index}.semester`] ? `edit-group-${index}-semester-error` : undefined}
                     value={group.semester}
                     onChange={(e) =>
                       updateDetailItem('eligibleGroups', group.key, 'semester', e.target.value)
                     }
                   />
+                  <FieldError id={`edit-group-${index}-semester-error`} message={fieldErrors[`eligibleGroups.${index}.semester`]} />
                 </label>
                 <RemoveButton
                   label={`Remove group ${index + 1}`}
                   disabled={details.eligibleGroups.length === 1}
                   onClick={() => removeDetailItem('eligibleGroups', group.key)}
                 />
-              </div>
+              </AnimatedItem>
             ))}
-            <button
-              type="button"
-              className="offering-link-button"
-              onClick={() => addDetailItem('eligibleGroups', emptyGroup())}
-            >
-              Add group
-            </button>
+            </AnimatedList>
+            <div className="offering-add-slot">
+              <button
+                type="button"
+                className="offering-add"
+                onClick={() => addDetailItem('eligibleGroups', emptyGroup())}
+              >
+                Add group
+              </button>
+            </div>
 
             <div className="offering-actions">
               <button
                 type="button"
-                className="offering-secondary-button"
+                className="secondary-button"
                 onClick={() => setDetails(detailsFromOffering(offering))}
               >
                 Discard changes
               </button>
-              <button type="submit" className="offering-button" disabled={isSaving}>
-                {isSaving ? 'Saving…' : 'Save details'}
-              </button>
+              <BusyButton type="submit" busy={isSaving} busyLabel="Saving…">
+                Save details
+              </BusyButton>
             </div>
           </form>
 
           <section className="offering-section">
-            <h2>Lecture, tutorial and lab groups</h2>
+            <h2><span className="offering-step" aria-hidden="true">3</span>Lecture, tutorial and lab groups</h2>
             <p className="offering-hint">
               Groups with assigned students cannot be deleted until those students are moved.
             </p>
@@ -357,7 +384,7 @@ export default function EditCourseOfferingPage({ session }) {
                 <span className="offering-row-actions">
                   <button
                     type="button"
-                    className="offering-link-button"
+                    className="secondary-button"
                     onClick={() => startEditingSlot(slot)}
                     aria-label={`Edit ${slot.type} ${slot.groupNumber}`}
                   >
@@ -365,7 +392,7 @@ export default function EditCourseOfferingPage({ session }) {
                   </button>
                   <button
                     type="button"
-                    className="offering-link-button offering-link-button--danger"
+                    className="offering-remove"
                     disabled={slot.assignedStudentCount > 0}
                     title={
                       slot.assignedStudentCount > 0
@@ -402,25 +429,26 @@ export default function EditCourseOfferingPage({ session }) {
                   slot={slotDraft}
                   title={slotDraft.slotId ? 'Edit group' : 'New group'}
                   assignedCount={slotDraft.assignedCount}
+                  errors={slotErrorsFrom(fieldErrors, 'slot')}
                   onChange={(field, value) =>
                     setSlotDraft((current) => ({ ...current, [field]: value }))
                   }
                 >
                   <button
                     type="button"
-                    className="offering-secondary-button"
+                    className="secondary-button"
                     onClick={() => setSlotDraft(null)}
                   >
                     Cancel
                   </button>
-                  <button type="submit" className="offering-button" disabled={isSaving}>
-                    {isSaving ? 'Saving…' : slotDraft.slotId ? 'Save group' : 'Add group'}
-                  </button>
+                  <BusyButton type="submit" busy={isSaving} busyLabel="Saving…">
+                    {slotDraft.slotId ? 'Save group' : 'Add group'}
+                  </BusyButton>
                 </SlotEditor>
               </form>
             ) : (
               <div className="offering-add-slot">
-                <button type="button" className="offering-link-button" onClick={startAddingSlot}>
+                <button type="button" className="offering-add" onClick={startAddingSlot}>
                   Add a lecture, tutorial or lab group
                 </button>
               </div>
@@ -444,7 +472,7 @@ export default function EditCourseOfferingPage({ session }) {
             ) : (
               <button
                 type="button"
-                className="offering-danger-button"
+                className="danger-button"
                 onClick={() => {
                   clearMessages();
                   setSlotDraft(null);
@@ -466,17 +494,12 @@ function DeleteConfirmation({ message, confirmLabel, isWorking, onCancel, onConf
     <div className="offering-confirm" role="alertdialog" aria-label="Confirm deletion">
       <p>{message}</p>
       <div className="offering-confirm__actions">
-        <button type="button" className="offering-secondary-button" onClick={onCancel}>
+        <button type="button" className="secondary-button" onClick={onCancel}>
           Cancel
         </button>
-        <button
-          type="button"
-          className="offering-danger-button"
-          disabled={isWorking}
-          onClick={onConfirm}
-        >
-          {isWorking ? 'Deleting…' : confirmLabel}
-        </button>
+        <BusyButton type="button" className="danger-button" busy={isWorking} busyLabel="Deleting…" onClick={onConfirm}>
+          {confirmLabel}
+        </BusyButton>
       </div>
     </div>
   );

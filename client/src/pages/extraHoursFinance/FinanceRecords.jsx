@@ -1,13 +1,18 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { exportFinancialRecords, listFinancialRecords } from '../../api/extraHoursFinance.js';
 import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
 import RecordDetails from './RecordDetails.jsx';
 import SettlementDocument from './SettlementDocument.jsx';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
+import { EmptyState, Skeleton } from '../pageKit.jsx';
+import { CountUp, MagneticButton } from '../../theme/nebulaMotion.jsx';
 import { dateOnly, documentLabel, money, optionLabels, RecordStatus, recordStatusLabels, timeOnly } from './financeFormat.jsx';
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import '../extraHours/extraHours.css';
 import './extraHoursFinance.css';
+import './financeRecords.css';
 
 // Reqs 98, 99 and 100: Coordinators and Administrators list extra-hours financial records, search
 // them by student ID, request ID, transaction reference or deferred-charge reference, and filter
@@ -25,6 +30,34 @@ function CopyValue({ value, shown = value, label }) {
     <span className="ehf-mono">{shown}</span><span className="ehf-chip-state" aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
   </button>;
 }
+
+// A record's details slide in from the right. Escape, the close button and a click on the dimmed
+// page close it, and focus goes back to the button that opened it.
+function DetailsDrawer({ open, title, onClose, returnFocusTo, children }) {
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const opener = returnFocusTo?.current;
+    panelRef.current?.focus();
+    const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); opener?.focus?.(); };
+  }, [open]);
+  if (!open) return null;
+  const host = document.querySelector('.app-shell') || document.body;
+  return createPortal(<>
+    <div className="fr-drawer-backdrop" aria-hidden="true" onClick={onClose} />
+    <aside ref={panelRef} className="fr-drawer" role="dialog" aria-modal="true" aria-labelledby="fr-drawer-title" tabIndex={-1}>
+      <header className="fr-drawer-head">
+        <h2 id="fr-drawer-title">{title}</h2>
+        <button type="button" className="secondary-button" onClick={onClose}>← Back to records</button>
+      </header>
+      <div className="fr-drawer-body">{children}</div>
+    </aside>
+  </>, host);
+}
+
+const filterChipLabels = { from: 'From', to: 'To', settlementOption: 'Settlement', status: 'Status' };
 
 export default function FinanceRecords({ session }) {
   const { token, user } = session;
@@ -75,66 +108,72 @@ export default function FinanceRecords({ session }) {
 
   function clearAll() { setSearchText(''); setFilters(EMPTY); }
 
+  const chips = Object.keys(filterChipLabels).filter(key => filters[key]).map(key => ({
+    name: key,
+    text: `${filterChipLabels[key]}: ${key === 'settlementOption' ? optionLabels[filters[key]] ?? filters[key] : key === 'status' ? recordStatusLabels[filters[key]] ?? filters[key] : filters[key]}`
+  }));
+  if (filters.search) chips.unshift({ name: 'search', text: `Search: ${filters.search}` });
+  function removeChip(key) { if (key === 'search') setSearchText(''); set(key, ''); }
+
   return <div className="kit-page ehf-page">
     <header className="kit-header">
       <div>
         <h1>Extra-hours financial records</h1>
         <p className="kit-hint">Every payment, failed or cancelled attempt and deferred charge for approved extra-hours requests. Open a record to see its details or to refund or cancel its charge.</p>
       </div>
-      <div className="kit-header-actions"><button type="button" onClick={() => setRevision(value => value + 1)} disabled={loading}>Refresh</button></div>
+      <div className="kit-header-actions">
+        <button type="button" className="secondary-button" onClick={() => setRevision(value => value + 1)} disabled={loading}>Refresh</button>
+        <MagneticButton type="button" onClick={exportRecords} disabled={exporting || loading || !data?.total || dateError}
+          title={data?.total ? `Download ${isFiltered ? 'the filtered' : 'all'} records as a CSV file` : 'There are no records to export'}>
+          {exporting ? 'Exporting…' : 'Export CSV'}
+        </MagneticButton>
+      </div>
     </header>
+    {exportError && <p className="notice error" role="alert">{exportError}</p>}
 
-    <section className="kit-card" aria-label="Search and filters">
-      <form role="search" onSubmit={event => { event.preventDefault(); set('search', searchText.trim()); }}>
-        <label className="ehf-label" htmlFor={`${id}-search`}>Search records</label>
-        <div className="ehf-search">
-          <input id={`${id}-search`} type="search" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="61-1003, a request ID, TXN-… or DEF-…" maxLength="60" aria-describedby={`${id}-search-hint`} />
-          <button type="submit" className="ehf-primary">Search</button>
-        </div>
-        <p className="ehf-hint" id={`${id}-search-hint`}>Enter a student ID, a request ID, a transaction reference or a deferred-charge reference. References work with or without the date part.</p>
-      </form>
-      <div className="ehf-filters">
-        <label className="kit-field" htmlFor={`${id}-from`}>From date
+    <section className="kit-card" aria-labelledby={`${id}-results`} aria-busy={loading}>
+      <div className="kit-card-heading">
+        <div className="sh-heading"><h2 id={`${id}-results`}>Records</h2>{data && <span className="sh-count" aria-hidden="true"><CountUp value={data.total} /></span>}</div>
+        {data && <p className="ehf-count" role="status">{data.total} record{data.total === 1 ? '' : 's'}{filters.search ? ` matching "${filters.search}"` : ''}{isFiltered && !filters.search ? ' match these filters' : ''}</p>}
+      </div>
+
+      <FilterBar
+        id={`${id}-filters`} label="Search and filters" searchLabel="Search records"
+        searchValue={searchText} onSearchChange={setSearchText} onSearchSubmit={() => set('search', searchText.trim())}
+        searchPlaceholder="61-1003, a request ID, TXN-… or DEF-…"
+        searchHint="Enter a student ID, a request ID, a transaction reference or a deferred-charge reference. References work with or without the date part."
+        activeCount={chips.filter(chip => chip.name !== 'search').length} chips={chips} onRemoveChip={removeChip}
+        onClearAll={clearAll} canClear={Boolean(isFiltered || searchText)} panelTitle="Filter financial records"
+      >
+        <FilterField id={`${id}-from`} label="From date" active={Boolean(filters.from)}>
           <input id={`${id}-from`} type="date" value={filters.from} max={filters.to || undefined} onChange={event => set('from', event.target.value)} />
-        </label>
-        <label className="kit-field" htmlFor={`${id}-to`}>To date
+        </FilterField>
+        <FilterField id={`${id}-to`} label="To date" active={Boolean(filters.to)}>
           <input id={`${id}-to`} type="date" value={filters.to} min={filters.from || undefined} onChange={event => set('to', event.target.value)} />
-        </label>
-        <label className="kit-field" htmlFor={`${id}-option`}>Settlement option
+        </FilterField>
+        <FilterField id={`${id}-option`} label="Settlement option" active={Boolean(filters.settlementOption)}>
           <select id={`${id}-option`} value={filters.settlementOption} onChange={event => set('settlementOption', event.target.value)}>
             <option value="">All options</option>
             {Object.entries(optionLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-        </label>
-        <label className="kit-field" htmlFor={`${id}-status`}>Status
+        </FilterField>
+        <FilterField id={`${id}-status`} label="Status" active={Boolean(filters.status)}>
           <select id={`${id}-status`} value={filters.status} onChange={event => set('status', event.target.value)}>
             <option value="">All statuses</option>
             {Object.entries(recordStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-        </label>
-      </div>
-      {dateError && <p className="eh-error" role="alert" style={{ marginTop: 12 }}>The from date must be on or before the to date.</p>}
-    </section>
+        </FilterField>
+      </FilterBar>
+      {dateError && <p className="kit-field-error" role="alert">The from date must be on or before the to date.</p>}
 
-    <section className="kit-card" aria-labelledby={`${id}-results`} aria-busy={loading}>
-      <div className="kit-card-heading">
-        <h2 id={`${id}-results`}>Records</h2>
-        {(isFiltered || searchText) && <button type="button" onClick={clearAll}>Clear search and filters</button>}
-        {data && <p className="ehf-count" role="status">{data.total} record{data.total === 1 ? '' : 's'}{filters.search ? ` matching "${filters.search}"` : ''}{isFiltered && !filters.search ? ' match these filters' : ''}</p>}
-        <button type="button" className="ehf-export" onClick={exportRecords} disabled={exporting || loading || !data?.total || dateError}
-          title={data?.total ? `Download ${isFiltered ? 'the filtered' : 'all'} records as a CSV file` : 'There are no records to export'}>
-          {exporting ? 'Exporting…' : 'Export CSV'}
-        </button>
-      </div>
-      {exportError && <p className="eh-error" role="alert">{exportError}</p>}
-      {error && <p className="eh-error" role="alert">{error}</p>}
-      {loading && !data && <p role="status">Loading records…</p>}
-      {data && (data.records.length === 0 ? <div className="ehf-empty">
-        <strong>{isFiltered ? 'No records match' : 'No financial records yet'}</strong>
+      {error && <div className="notice error ah-error" role="alert"><span>{error}</span><button type="button" className="secondary-button" onClick={() => setRevision(value => value + 1)} disabled={loading}>Try again</button></div>}
+      {loading && !data && !error && <Skeleton lines={6} rows label="Loading records" />}
+      {data && (data.records.length === 0 ? <EmptyState
+        title={isFiltered ? 'No records match' : 'No financial records yet'}
+        action={isFiltered ? <button type="button" className="secondary-button" onClick={clearAll}>Clear search and filters</button> : null}>
         {isFiltered ? 'Check the reference or student ID, or widen the date range.' : 'Records appear when students pay for or defer approved extra-hours requests.'}
-        {isFiltered && <div className="kit-actions" style={{ justifyContent: 'center' }}><button type="button" onClick={clearAll}>Clear search and filters</button></div>}
-      </div> : <>
-        <div className="kit-table-wrap" style={{ opacity: loading ? 0.6 : 1 }}><table className="kit-table ehf-cards-on-phone">
+      </EmptyState> : <>
+        <div className="kit-table-wrap" style={{ opacity: loading ? 0.6 : 1 }}><table className="kit-table ehf-cards-on-phone fr-table">
           <thead><tr><th>Student</th><th>Request</th><th className="is-num">Amount</th><th>Settlement</th><th>Reference</th><th>Date</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>{data.records.map(record => <tr key={record.id}>
             <td data-label="Student">{record.student?.fullName}<small>{record.studentNumber}</small></td>
@@ -144,16 +183,17 @@ export default function FinanceRecords({ session }) {
             <td data-label="Reference">{record.reference ? <CopyValue value={record.reference} label={record.transactionReference ? 'transaction reference' : 'deferred-charge reference'} /> : <small className="ehf-wrap">{record.message ?? 'Not completed'}</small>}{record.reference && <small>{record.transactionReference ? 'Transaction' : 'Deferred charge'}</small>}</td>
             <td data-label="Date" className="is-nowrap">{dateOnly(record.date)}<small>{timeOnly(record.date)}</small></td>
             <td data-label="Status"><div className="ehf-status-cell"><RecordStatus status={record.status} />{record.hasDocument && <button type="button" className="kit-link-button" aria-haspopup="dialog" aria-label={`View ${documentLabel(record)} ${record.reference}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDocumentRecord(record); }}>View {record.status === 'paid' ? 'receipt' : 'confirmation'}</button>}</div></td>
-            <td data-label="Details"><button type="button" className="ehf-details-button" aria-haspopup="dialog" aria-label={`View details of ${record.student?.fullName ?? record.studentNumber}'s record ${record.reference ?? ''}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDetailsRecord(record); }}>View details</button></td>
+            <td data-label="Actions"><div className="kit-row-actions"><button type="button" className="secondary-button ehf-details-button" aria-haspopup="dialog" aria-label={`View details of ${record.student?.fullName ?? record.studentNumber}'s record ${record.reference ?? ''}`} onClick={event => { returnFocusTo.current = event.currentTarget; setDetailsRecord(record); }}>View details</button></div></td>
           </tr>)}</tbody>
         </table></div>
-        <div className="ehf-pager">
+        {/* Pager only when there is more than one page (or when on a later page). */}
+        {(data.pages > 1 || data.page > 1) && <div className="ehf-pager">
           <span>Page {data.page} of {data.pages}</span>
           <div>
-            <button type="button" disabled={data.page <= 1 || loading} onClick={() => set('page', data.page - 1)}>Previous</button>
-            <button type="button" disabled={data.page >= data.pages || loading} onClick={() => set('page', data.page + 1)}>Next</button>
+            <button type="button" className="secondary-button" disabled={data.page <= 1 || loading} onClick={() => set('page', data.page - 1)}>Previous</button>
+            <button type="button" className="secondary-button" disabled={data.page >= data.pages || loading} onClick={() => set('page', data.page + 1)}>Next</button>
           </div>
-        </div>
+        </div>}
       </>)}
     </section>
 
@@ -161,8 +201,8 @@ export default function FinanceRecords({ session }) {
       <div className="ehf-dialog">{documentRecord && <SettlementDocument token={token} recordId={documentRecord.id} />}</div>
     </OverviewDialog>
 
-    <OverviewDialog open={Boolean(detailsRecord)} title={detailsRecord ? `Financial record · ${detailsRecord.student?.fullName ?? detailsRecord.studentNumber}` : 'Financial record'} onClose={() => setDetailsRecord(null)} returnFocusTo={returnFocusTo}>
-      <div className="ehf-dialog">{detailsRecord && <RecordDetails token={token} recordId={detailsRecord.id} onChanged={() => setRevision(value => value + 1)} />}</div>
-    </OverviewDialog>
+    <DetailsDrawer open={Boolean(detailsRecord)} title={detailsRecord ? `Financial record · ${detailsRecord.student?.fullName ?? detailsRecord.studentNumber}` : 'Financial record'} onClose={() => setDetailsRecord(null)} returnFocusTo={returnFocusTo}>
+      {detailsRecord && <RecordDetails token={token} recordId={detailsRecord.id} onChanged={() => setRevision(value => value + 1)} />}
+    </DetailsDrawer>
   </div>;
 }

@@ -1,65 +1,111 @@
-/* Academic history (req 54). Uses the same colours and fonts as App.css. */
-.auth-card.academic-card { width: min(100%, 1040px); margin: 22px auto 0; }
-.academic-panel { margin-top: 8px; }
-.academic-title { margin: 0 0 16px; color: #244640; font: 700 20px/1.3 'Manrope', sans-serif; letter-spacing: -.02em; }
-.academic-notice { margin: 0 0 14px; }
-.academic-back-button { display: inline-flex; align-items: center; height: 38px; margin: 0 0 18px; padding: 0 14px; border: 1px solid #147968; border-radius: 8px; color: #147968; background: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
-.academic-back-button:hover { background: #eaf6ef; }
+/* Academic history (req 54) and transcript (req 55, 56). Nebula tokens only: no hex colours.
+   The print block at the end keeps paper light using the plain colour names white and black. */
+.auth-card.academic-card { width: min(100%, 1040px); margin: var(--nb-space-5) auto 0; }
+.academic-panel { margin-top: var(--nb-space-2); }
+.academic-title { margin: 0 0 var(--nb-space-4); color: var(--nb-starlight); font: 650 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
+.academic-notice { margin: 0 0 var(--nb-space-4); }
+.academic-panel .academic-back-button,
+.academic-card .academic-back-button { display: inline-flex; align-items: center; margin: 0 0 var(--nb-space-5); }
+.academic-loading { display: grid; gap: var(--nb-space-2); }
+.academic-loading .empty-state { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
 
-/* Header: advisor, major, GPA, completed hours, current semester */
-.academic-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 20px; }
-.academic-summary > div { padding: 12px 14px; border-radius: 10px; background: #f4f8f6; }
-.academic-summary dt { margin-bottom: 4px; color: #7a8c86; font-size: 12px; }
-.academic-summary dd { margin: 0; color: #173532; font: 700 15px 'Manrope', sans-serif; overflow-wrap: anywhere; }
-.academic-summary dd small { display: block; margin-top: 2px; color: #82928c; font: 400 11.5px 'DM Sans', sans-serif; }
+/* Header: student, advisor, major, GPA, completed hours, current semester */
+.academic-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--nb-space-3); margin: 0 0 var(--nb-space-2); }
+.academic-summary > div { min-width: 0; padding: var(--nb-space-3) var(--nb-space-4); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-hover); }
+.academic-summary dt { margin-bottom: 4px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+.academic-summary dd { margin: 0; color: var(--nb-starlight); font: 650 var(--nb-text-md)/1.35 var(--nb-font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.academic-summary dd small { display: block; margin-top: 2px; color: var(--nb-haze); font: 400 var(--nb-text-xs) var(--nb-font-ui); }
 
-/* One section per list */
-.academic-section { margin-top: 18px; }
-.academic-section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
-.academic-section-heading h4 { margin: 0; color: #244640; font: 700 16px 'Manrope', sans-serif; }
+/* ---- Vertical timeline: one glass block per section / season, a dot on a thin aurora line ---- */
+.academic-timeline { position: relative; display: grid; gap: var(--nb-space-4); margin-top: var(--nb-space-5); padding-left: 28px; }
+.academic-timeline::before {
+  position: absolute; top: 14px; bottom: 14px; left: 9px; width: 2px; border-radius: 2px; content: '';
+  background: linear-gradient(180deg, var(--nb-aurora), var(--nb-glacier) 50%, var(--nb-violet)); opacity: .55;
+}
+.academic-section { position: relative; min-width: 0; margin: 0; padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass); }
+.academic-section::before {
+  position: absolute; top: 26px; left: -25px; width: 14px; height: 14px; border-radius: 50%; content: '';
+  border: 2px solid var(--nb-line-strong); background: var(--nb-deep);
+}
+.academic-section.is-done::before { border-color: var(--nb-aurora); background: var(--nb-aurora); }
+/* Glow only on the current section. */
+.academic-section.is-current::before { border-color: var(--nb-aurora); background: var(--nb-deep); box-shadow: var(--nb-glow-aurora); }
+.academic-section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: var(--nb-space-3); }
+.academic-section-heading h4 { margin: 0; color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.academic-section > .empty-state { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
 
-.academic-table-wrap { overflow-x: auto; border: 1px solid #e6eeea; border-radius: 10px; }
-.academic-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.academic-table th { padding: 10px 12px; border-bottom: 1px solid #dfe8e3; color: #6a7d77; background: #f7faf8; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-align: left; text-transform: uppercase; white-space: nowrap; }
-.academic-table td { padding: 10px 12px; border-bottom: 1px solid #edf1ef; color: #29443e; vertical-align: top; }
+/* Shared table look: 14px wrapper that scrolls on phones, sentence-case Haze headers. */
+.academic-table-wrap { overflow-x: auto; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); }
+.academic-table { width: 100%; border-collapse: collapse; font-size: var(--nb-text-sm); }
+.academic-table th { padding: 10px 12px; border-bottom: 1px solid var(--nb-line); color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 650; text-align: left; white-space: nowrap; }
+.academic-table td { padding: 10px 12px; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); vertical-align: top; }
+.academic-table tbody tr { transition: background var(--nb-fast); }
+.academic-table tbody tr:hover { background: var(--nb-hover); }
 .academic-table tbody tr:last-child td { border-bottom: 0; }
-.academic-table td small { display: block; margin-top: 2px; color: #82928c; font-size: 11.5px; }
-.academic-code { font-weight: 700; white-space: nowrap; }
-.academic-grade { display: inline-block; min-width: 30px; padding: 2px 7px; border-radius: 6px; color: #176448; background: #eaf6ef; font-weight: 700; text-align: center; }
-.academic-prerequisite { display: inline-block; margin: 0 4px 4px 0; padding: 2px 7px; border-radius: 6px; color: #4864b8; background: #e7ecfa; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.academic-table td small { display: block; margin-top: 2px; color: var(--nb-haze); font-size: var(--nb-text-xs); }
+.academic-table .academic-number { text-align: right; font-variant-numeric: tabular-nums; }
+.academic-code { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.academic-grade { display: inline-block; min-width: 32px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-aurora) 40%, transparent); border-radius: var(--nb-radius-sm); color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); font-weight: 700; text-align: center; }
+.academic-prerequisite { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-glacier) 40%, transparent); border-radius: var(--nb-radius-sm); color: var(--nb-glacier); background: var(--nb-info-bg); font-size: var(--nb-text-xs); font-weight: 600; white-space: nowrap; }
 
-.academic-tag { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
-.academic-tag.is-failed { color: #9d3838; background: #fff0ef; }
-.academic-tag.is-unattended { color: #8b5c12; background: #fff3d9; }
-.academic-tag.is-not-taken { color: #55686a; background: #eef1f1; }
+/* Status tags: text + tone, never colour alone. */
+.academic-tag { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: var(--nb-hover); font-size: var(--nb-text-xs); font-weight: 650; white-space: nowrap; }
+.academic-tag.is-passed { border-color: color-mix(in srgb, var(--nb-success) 40%, transparent); color: var(--nb-success); background: var(--nb-success-bg); }
+.academic-tag.is-failed { border-color: color-mix(in srgb, var(--nb-danger) 40%, transparent); color: var(--nb-danger); background: var(--nb-danger-bg); }
+.academic-tag.is-unattended { border-color: color-mix(in srgb, var(--nb-warning) 40%, transparent); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.academic-tag.is-in-progress { border-color: color-mix(in srgb, var(--nb-glacier) 40%, transparent); color: var(--nb-glacier); background: var(--nb-info-bg); }
 
-/* The "View academic history" button in the coordinator's student details (req 9) */
-.academic-open-button { height: 38px; margin: 0 0 18px; padding: 0 16px; border: 0; border-radius: 8px; color: #fff; background: #147968; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
-.academic-open-button:hover { background: #0d6557; }
-
-/* History / Transcript tabs */
-.academic-tabs { display: inline-flex; gap: 4px; margin: 0 0 18px; padding: 4px; border-radius: 10px; background: #eef3f0; }
-.academic-tabs button { height: 34px; padding: 0 14px; border: 0; border-radius: 7px; color: #536963; background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
-.academic-tabs button.is-active { color: #147968; background: #fff; box-shadow: 0 1px 3px rgba(23, 53, 50, .12); }
+/* History / Transcript tabs (button colours come from the theme). */
+.academic-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 0 0 var(--nb-space-5); padding: 4px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); background: var(--nb-hover); }
+.academic-tabs button { height: 36px; padding: 0 18px; font: inherit; font-size: var(--nb-text-sm); font-weight: 650; cursor: pointer; transition: color var(--nb-fast), background var(--nb-fast); }
 
 /* Transcript (req 55) */
-.transcript-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.transcript-year { display: flex; flex-direction: column; gap: 5px; color: #5f736d; font-size: 12px; font-weight: 600; }
-.transcript-year select { min-width: 180px; height: 38px; padding: 0 10px; border: 1px solid #d8e3de; border-radius: 8px; color: #173532; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.transcript-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 16px; border-radius: 10px; background: #f4f8f6; }
-.transcript-header h4 { margin: 0; color: #173532; font: 700 17px 'Manrope', sans-serif; }
-.transcript-header p { margin: 4px 0 0; color: #677b76; font-size: 13px; }
-.transcript-header dl { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; }
-.transcript-header dt { color: #7a8c86; font-size: 11.5px; }
-.transcript-header dd { margin: 2px 0 0; color: #173532; font: 700 16px 'Manrope', sans-serif; }
-.transcript-note { margin: 14px 0 0; }
-.academic-tag.is-passed { color: #176448; background: #eaf6ef; }
-.academic-tag.is-in-progress { color: #4864b8; background: #e7ecfa; }
+.transcript-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--nb-space-3); margin-bottom: var(--nb-space-4); }
+.transcript-year { display: flex; flex-direction: column; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+.transcript-year select { min-width: 200px; font-weight: 600; cursor: pointer; }
+.transcript-year select option { color: var(--nb-starlight); background: var(--nb-deep); }
+.transcript-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nb-space-3) var(--nb-space-5);
+  padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass);
+}
+.transcript-header h4 { margin: 0; color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.transcript-header p { margin: 4px 0 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.transcript-header dl { display: flex; flex-wrap: wrap; gap: var(--nb-space-5); margin: 0; }
+.transcript-header dt { color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 600; }
+.transcript-header dd { margin: 2px 0 0; color: var(--nb-starlight); font: 650 var(--nb-text-xl)/1.2 var(--nb-font-display); font-variant-numeric: tabular-nums; }
+.transcript-note { margin: var(--nb-space-4) 0 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
 
-/* Download PDF (req 56) */
-.academic-download-button { height: 38px; padding: 0 16px; border: 0; border-radius: 8px; color: #fff; background: #147968; font: inherit; font-weight: 700; cursor: pointer; transition: background .15s; }
-.academic-download-button:hover:not(:disabled) { background: #0d6557; }
-.academic-download-button:disabled { cursor: wait; opacity: .65; }
+/* Download PDF (req 56): the one main action of the transcript (look from .primary-button). */
+.transcript-toolbar .academic-download-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; }
+.transcript-toolbar .academic-download-button:disabled { cursor: wait; opacity: .65; }
 
 /* Semester GPA next to each season's title on the transcript */
-.semester-gpa { padding: 3px 9px; border-radius: 99px; color: #147968; background: #eaf6ef; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.semester-gpa { display: inline-flex; gap: 4px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--nb-violet) 45%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-violet) 16%, transparent); font-size: var(--nb-text-xs); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  .academic-timeline { padding-left: 22px; }
+  .academic-timeline::before { left: 6px; }
+  .academic-section { padding: var(--nb-space-4); }
+  .academic-section::before { left: -22px; top: 22px; width: 12px; height: 12px; }
+  .transcript-year, .transcript-year select, .transcript-toolbar .academic-download-button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .academic-table tbody tr, .academic-tabs button { transition: none; }
+}
+
+/* ---- Print: the academic record and transcript stay light on paper ---- */
+@media print {
+  .nova-theme .auth-card.academic-card,
+  .nova-theme .academic-panel { border: 0; color: black; background: white; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nova-theme :is(.academic-card, .academic-panel) :is(h2, h4, p, dd, td, span, strong, button) { color: black; }
+  .nova-theme :is(.academic-card, .academic-panel) :is(dt, th, small, .transcript-note, .transcript-header p) { color: color-mix(in srgb, black 62%, white); }
+  .nova-theme :is(.academic-card, .academic-panel) :is(.academic-summary > div, .transcript-header, .academic-section, .academic-table-wrap,
+    .academic-table th, .academic-table td, .academic-tag, .academic-grade, .academic-prerequisite, .semester-gpa, .count-pill) {
+    border-color: color-mix(in srgb, black 22%, white); background: white; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .nova-theme :is(.academic-card, .academic-panel) .academic-timeline::before { background: color-mix(in srgb, black 30%, white); opacity: 1; }
+  .nova-theme :is(.academic-card, .academic-panel) .academic-section::before { border-color: color-mix(in srgb, black 45%, white); background: white; box-shadow: none; }
+  .nova-theme :is(.academic-card, .academic-panel) :is(.academic-tabs, .academic-back-button, .transcript-toolbar) { display: none; }
+  .academic-section { break-inside: avoid; }
+}
