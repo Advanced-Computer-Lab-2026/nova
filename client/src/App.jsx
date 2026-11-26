@@ -318,25 +318,25 @@ function App({ onBeforeLogout = liftOff }) {
   const sessionRole = session?.user?.role;
   const navigation = useMemo(() => {
     const items = [{ id: 'dashboard', label: 'Dashboard' }];
-    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule History' });
-    if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student Schedule' : 'My Schedule' });
-    if (sessionRole === 'normal_student') items.push({ id: 'swaps', label: 'Schedule Swaps' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'students', label: 'Students' }, { id: 'schedule-history', label: 'Schedule history' });
+    if (sessionRole) items.push({ id: 'schedule', label: ['advisor', 'coordinator', 'administrator'].includes(sessionRole) ? 'Student schedule' : 'My schedule' });
+    if (sessionRole === 'normal_student') items.push({ id: 'swaps', label: 'Schedule swaps' });
     if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'calendar', label: 'Calendar' });
-    if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule Templates' }, { id: 'assignments', label: 'Assign Groups' }, { id: 'exit-exams', label: 'Exit Exams' });
-    if (sessionRole === 'coordinator') items.push({ id: 'mandatory-removals', label: 'Course Removals' });
+    if (sessionRole === 'coordinator') items.push({ id: 'templates', label: 'Schedule templates' }, { id: 'assignments', label: 'Assign groups' }, { id: 'exit-exams', label: 'Exit exams' });
+    if (sessionRole === 'coordinator') items.push({ id: 'mandatory-removals', label: 'Course removals' });
     if (['advising_student', 'coordinator'].includes(sessionRole)) items.push({ id: 'preferences', label: 'Preferences' });
     if (['coordinator', 'advisor', 'advising_student'].includes(sessionRole)) items.push({ id: 'advising', label: 'Advising' });
-    if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change Requests' });
-    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot Changes' });
-    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation Plans' });
-    if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra Hours' });
-    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My Payments' });
-    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-Hours Finance' });
+    if (sessionRole === 'advising_student') items.push({ id: 'slot-changes', label: 'Change requests' });
+    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot changes' });
+    if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation plans' });
+    if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra hours' });
+    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My payments' });
+    if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-hours finance' });
     if (sessionRole === 'administrator') items.push(
-      { id: 'accounts', label: 'User Accounts' },
-      { id: 'terms', label: 'Academic Terms' },
-      { id: 'catalogue', label: 'Course Catalogue' },
-      { id: 'offerings', label: 'Course Offerings' }
+      { id: 'accounts', label: 'User accounts' },
+      { id: 'terms', label: 'Academic terms' },
+      { id: 'catalogue', label: 'Course catalogue' },
+      { id: 'offerings', label: 'Course offerings' }
     );
     return items;
   }, [sessionRole]);
