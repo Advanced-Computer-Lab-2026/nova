@@ -22,3 +22,8 @@ export function slotLabel(slot) {
 export function statusPillClass(status) {
   return `slot-change-status is-${status}`;
 }
+
+// Tone of the shared status pill (the label is always shown as text too).
+export function statusTone(status) {
+  return { pending: 'warning', approved: 'success', rejected: 'danger', withdrawn: 'muted' }[status] ?? 'muted';
+}
