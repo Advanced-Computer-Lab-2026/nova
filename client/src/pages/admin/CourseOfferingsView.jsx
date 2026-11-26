@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getCourseOffering, getCourseOfferingFormOptions, listCourseOfferings } from '../../api/courseOfferings.js';
+import { ArrowLeft } from 'lucide-react';
 import { EmptyState, Pill, Skeleton, capitalize } from '../pageKit.jsx';
+import './courseOfferingsView.css';
 
 const SLOT_TYPE_ORDER = { lecture: 0, tutorial: 1, lab: 2 };
 
@@ -13,16 +15,38 @@ function defaultTermId(terms) {
   return (current ?? terms[0])?._id ?? '';
 }
 
-const groupsText = (groups = []) =>
-  groups.map((group) => `${group.major} · Semester ${group.semester}`).join(', ') || '—';
+// Eligible groups as short chips, e.g. "CSEN 3".
+function GroupChips({ groups = [] }) {
+  if (!groups.length) return <span className="offer-none">None yet</span>;
+  return (
+    <span className="offer-chips">
+      {groups.map((group) => <span key={`${group.major}-${group.semester}`} className="offer-chip" title={`${group.major}, semester ${group.semester}`}>{group.major} {group.semester}</span>)}
+    </span>
+  );
+}
 
-function slotCounts(slots = []) {
+// How many lecture, tutorial and lab groups, each in its own colour.
+function SlotCountChips({ slots = [] }) {
   const counts = { lecture: 0, tutorial: 0, lab: 0 };
   slots.forEach((slot) => { counts[slot.type] = (counts[slot.type] ?? 0) + 1; });
-  return ['lecture', 'tutorial', 'lab']
-    .filter((type) => counts[type] > 0)
-    .map((type) => `${counts[type]} ${type}${counts[type] === 1 ? '' : 's'}`)
-    .join(' · ') || 'No groups';
+  const types = ['lecture', 'tutorial', 'lab'].filter((type) => counts[type] > 0);
+  if (!types.length) return <span className="offer-none">No groups</span>;
+  return (
+    <span className="offer-chips">
+      {types.map((type) => <span key={type} className={`offer-type is-${type}`}>{counts[type]} {type}{counts[type] === 1 ? '' : 's'}</span>)}
+    </span>
+  );
+}
+
+// Seats taken out of the maximum, as a bar that turns amber when nearly full and rose when full.
+function CapacityBar({ assigned, maximum }) {
+  const ratio = maximum > 0 ? Math.min(1, assigned / maximum) : 0;
+  const tone = ratio >= 1 ? 'is-full' : ratio >= 0.85 ? 'is-near' : '';
+  return (
+    <span className={`offer-capacity ${tone}`} title={`${assigned} of ${maximum} seats taken`}>
+      <span className="offer-capacity-bar" aria-hidden="true"><span style={{ width: `${ratio * 100}%` }} /></span>
+    </span>
+  );
 }
 
 export function PublicationPill({ isPublished }) {
@@ -37,11 +61,11 @@ function OfferingDetails({ offering, onBack, actions }) {
 
   return (
     <section className="kit-card" aria-labelledby="offering-details-title">
-      <button type="button" className="kit-back" onClick={onBack}>← Back to offerings</button>
+      <button type="button" className="kit-back" onClick={onBack}><ArrowLeft size={15} aria-hidden="true" /> Back to offerings</button>
       <div className="kit-card-heading" style={{ marginTop: 16 }}>
         <div>
           <p className="eyebrow">{termName(offering.term)}</p>
-          <h2 id="offering-details-title">{offering.course?.code} — {offering.course?.name}</h2>
+          <h2 id="offering-details-title">{offering.course?.code}: {offering.course?.name}</h2>
         </div>
         <PublicationPill isPublished={offering.isPublished} />
       </div>
@@ -51,8 +75,8 @@ function OfferingDetails({ offering, onBack, actions }) {
         <div><dt>Term</dt><dd>{capitalize(offering.term?.season) || '—'}</dd></div>
         <div><dt>Credit hours</dt><dd>{offering.course?.creditHours ?? '—'}</dd></div>
         <div><dt>Instructors</dt><dd>{(offering.instructors ?? []).join(', ') || '—'}</dd></div>
-        <div><dt>Eligible major / semester groups</dt><dd>{groupsText(offering.eligibleGroups)}</dd></div>
-        <div><dt>Publication status</dt><dd>{offering.isPublished ? 'Published' : 'Unpublished — cannot be scheduled'}</dd></div>
+        <div><dt>Eligible major / semester groups</dt><dd><GroupChips groups={offering.eligibleGroups} /></dd></div>
+        <div><dt>Publication status</dt><dd>{offering.isPublished ? 'Published' : 'Unpublished, cannot be scheduled yet'}</dd></div>
       </dl>
 
       <h3 className="kit-section-title">Lecture, tutorial and lab groups</h3>
@@ -71,6 +95,7 @@ function OfferingDetails({ offering, onBack, actions }) {
                 <th scope="col" className="is-num">Max capacity</th>
                 <th scope="col" className="is-num">Assigned</th>
                 <th scope="col" className="is-num">Remaining</th>
+                <th scope="col">Seats taken</th>
               </tr>
             </thead>
             <tbody>
@@ -78,7 +103,7 @@ function OfferingDetails({ offering, onBack, actions }) {
                 const remaining = slot.remainingCapacity ?? slot.maximumCapacity - slot.assignedStudentCount;
                 return (
                   <tr key={slot._id ?? slot.id}>
-                    <td>{capitalize(slot.type)}</td>
+                    <td><span className={`offer-type is-${slot.type}`}>{capitalize(slot.type)}</span></td>
                     <td>{slot.groupNumber}</td>
                     <td>{slot.day}</td>
                     <td className="is-nowrap">{slot.startTime}–{slot.endTime}</td>
@@ -86,6 +111,7 @@ function OfferingDetails({ offering, onBack, actions }) {
                     <td className="is-num">{slot.maximumCapacity}</td>
                     <td className="is-num">{slot.assignedStudentCount}</td>
                     <td className="is-num">{remaining}{remaining <= 0 && <small>Full</small>}</td>
+                    <td><CapacityBar assigned={slot.assignedStudentCount} maximum={slot.maximumCapacity} /></td>
                   </tr>
                 );
               })}
@@ -192,8 +218,7 @@ export default function CourseOfferingsView({ session, refreshKey = 0, renderRow
     <section className="kit-card" aria-labelledby="offerings-title">
       <div className="kit-card-heading">
         <div>
-          <p className="eyebrow">Course offerings</p>
-          <h2 id="offerings-title">Offerings by term</h2>
+                    <h2 id="offerings-title">Offerings by term</h2>
         </div>
         {headerAction}
         <p>Select a term, then open an offering to see its instructors, eligible groups, publication status and every group with its capacity.</p>
@@ -272,9 +297,9 @@ export default function CourseOfferingsView({ session, refreshKey = 0, renderRow
                         <small>{offering.course?.name}</small>
                       </td>
                       <td className="is-num">{offering.course?.creditHours ?? '—'}</td>
-                      <td>{(offering.instructors ?? []).join(', ') || '—'}</td>
-                      <td>{groupsText(offering.eligibleGroups)}</td>
-                      <td className="is-nowrap">{slotCounts(offering.slots)}</td>
+                      <td>{(offering.instructors ?? []).join(', ') || <span className="offer-none">Not assigned</span>}</td>
+                      <td><GroupChips groups={offering.eligibleGroups} /></td>
+                      <td><SlotCountChips slots={offering.slots} /></td>
                       <td><PublicationPill isPublished={offering.isPublished} /></td>
                       <td onClick={(event) => event.stopPropagation()}>
                         <div className="kit-row-actions">

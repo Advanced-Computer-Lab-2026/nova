@@ -16,7 +16,6 @@ export default function AcademicTermForm({ session, onCreated, onCancel }) {
     <section className="kit-card" aria-labelledby="create-term-title">
       <div className="kit-card-heading">
         <div>
-          <p className="eyebrow">New term</p>
           <h2 id="create-term-title">Create academic term</h2>
         </div>
         <p>All dates are required. Teaching dates and both deadlines must fall inside the term.</p>

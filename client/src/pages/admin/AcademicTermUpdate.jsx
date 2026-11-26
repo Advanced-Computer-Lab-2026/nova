@@ -21,7 +21,6 @@ export default function AcademicTermUpdate({ session, term, onUpdated, onCancel 
     <section className="kit-card" aria-labelledby="update-term-title">
       <div className="kit-card-heading">
         <div>
-          <p className="eyebrow">Edit term</p>
           <h2 id="update-term-title">Update {termLabel(term)}</h2>
         </div>
         <p>Change any field and save. The dates are checked again against the term start and end.</p>

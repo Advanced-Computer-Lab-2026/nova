@@ -13,7 +13,7 @@ export const PLAN_STATUS = {
 };
 
 export const seasonsText = (seasons = []) =>
-  seasons.map((season) => season.charAt(0).toUpperCase() + season.slice(1)).join(', ') || '—';
+  seasons.map((season) => season.charAt(0).toUpperCase() + season.slice(1)).join(', ') || 'Not offered';
 
 // { courseId: termKey } -> [{ academicYear, season, courses: [courseId] }] in upcoming-term order.
 export function assignmentsToTerms(assignments, upcomingTerms) {

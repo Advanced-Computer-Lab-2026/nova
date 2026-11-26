@@ -1,0 +1,26 @@
+/* Course offerings view (req 23) and duplication (req 24). Nova tokens only. */
+.offer-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.offer-chip { padding: 1px 8px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-glacier) 10%, transparent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.offer-type { --tone: var(--nb-lecture); display: inline-block; padding: 1px 8px; border-left: 3px solid var(--tone); border-radius: 5px; color: var(--nb-starlight); background: color-mix(in srgb, var(--tone) 14%, transparent); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.offer-type.is-tutorial { --tone: var(--nb-tutorial); }
+.offer-type.is-lab { --tone: var(--nb-lab); }
+.offer-none { color: var(--nb-haze); font-size: 12px; }
+
+.offer-capacity { display: block; min-width: 120px; }
+.offer-capacity-bar { display: block; height: 8px; overflow: hidden; border-radius: var(--nb-radius-pill); background: color-mix(in srgb, var(--nb-starlight) 10%, transparent); }
+.offer-capacity-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--nb-aurora), var(--nb-glacier)); transform-origin: left; animation: offer-grow .8s var(--nb-ease) both; }
+.offer-capacity.is-near .offer-capacity-bar span { background: linear-gradient(90deg, var(--nb-warning), var(--nb-peach)); }
+.offer-capacity.is-full .offer-capacity-bar span { background: linear-gradient(90deg, var(--nb-pink), var(--nb-danger)); }
+@keyframes offer-grow { from { transform: scaleX(0); } }
+.kit-back { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Duplicate report: three counters on top. */
+.dup-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.dup-counter { padding: 14px 16px; border: 1px solid var(--nb-line); border-top: 3px solid var(--tone); border-radius: var(--nb-radius-md); background: color-mix(in srgb, var(--nb-void) 32%, transparent); }
+.dup-counter strong { display: block; color: var(--nb-starlight); font: 600 28px/1.1 var(--nb-font-display); font-variant-numeric: tabular-nums; }
+.dup-counter span { color: var(--nb-haze); font-size: 13px; }
+.dup-counter.is-copied { --tone: var(--nb-success); }
+.dup-counter.is-conflicts { --tone: var(--nb-warning); }
+.dup-counter.is-skipped { --tone: var(--nb-haze); }
+@media (prefers-reduced-motion: reduce) { .offer-capacity-bar span { animation: none; } }
+@media (max-width: 640px) { .dup-counters { grid-template-columns: 1fr; } }

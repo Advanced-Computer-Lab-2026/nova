@@ -4,13 +4,14 @@ import { EmptyState, Pill, Skeleton, formatDay } from '../pageKit.jsx';
 import AcademicTermForm from './AcademicTermForm.jsx';
 import AcademicTermUpdate from './AcademicTermUpdate.jsx';
 import { deadlineOpen, termLabel, termTiming } from './terms/termRules.js';
+import TermTimeline from './terms/TermTimeline.jsx';
 
 function Deadline({ date }) {
   const open = deadlineOpen(date);
   return (
     <>
       {formatDay(date)}
-      <small>{open ? 'Open' : 'Closed — actions blocked'}</small>
+      <small>{open ? 'Open' : 'Closed, actions blocked'}</small>
     </>
   );
 }
@@ -77,6 +78,8 @@ export default function AcademicTerms({ session }) {
       </header>
 
       {notice && <div className="notice success" role="status">{notice}</div>}
+
+      {terms.length > 0 && <TermTimeline terms={terms} selectedId={editing?._id} onSelect={startEdit} />}
 
       {editing && <AcademicTermUpdate session={session} term={editing} onUpdated={handleUpdated} onCancel={() => setEditing(null)} />}
 
