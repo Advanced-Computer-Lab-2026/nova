@@ -881,14 +881,14 @@ async function seedDemo(term, idByCode, offeringByCode, templateByKey) {
   }
 
   for (const def of DEMO_NORMAL_STUDENTS) {
-    // Use the cohort's template for this group; create group 2 the same way as group 1 if missing.
+    // Group 1 is the cohort's seeded template; the demo's own group is created (once) the same way.
     const query = { term: term._id, major: def.major, semester: def.semester, groupNumber: def.group };
     let template = def.group === '1' ? templateByKey.get(`${def.major}|${def.semester}`) ?? await ScheduleTemplate.findOne(query) : await ScheduleTemplate.findOne(query);
     count('ScheduleTemplate', !template);
     if (!template) {
       template = await ScheduleTemplate.create({
         ...query,
-        courses: offeringsFor(offeringByCode, def.major, def.semester).map((offering) => ({ offering: offering._id, selectedSlots: slotIdsForGroup(offering, def.group) }))
+        courses: offeringsFor(offeringByCode, def.major, def.semester).map((offering) => ({ offering: offering._id, selectedSlots: slotIdsForGroup(offering, def.slotGroup ?? def.group) }))
       });
     }
     const student = await findOrCreateUser({
