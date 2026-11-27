@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { getBachelorProject, removeBachelorProject, setBachelorProject } from '../../api/advisingOverview.js';
 import { Toast } from '../exitExams/ExitExamDecision.jsx';
+import { Skeleton } from '../pageKit.jsx';
 import OverviewDialog from './OverviewDialog.jsx';
 import { FactIcon } from './factIcons.jsx';
 
@@ -234,7 +235,10 @@ function BachelorProjectFact({ token, studentId, summary, workflowStatus }) {
   const draft = data?.draft;
   if (error) {
     line = link('Could not load the project. Try again', () => setAttempt((count) => count + 1));
-  } else if (data && !draft) {
+  } else if (!data) {
+    // Until the schedule status has loaded: a one-line skeleton instead of a hint that would change.
+    line = <Skeleton lines={1} label="Loading the bachelor project" />;
+  } else if (!draft) {
     line = muted(NO_DRAFT_HINTS[workflowStatus] ?? 'Create a draft schedule first');
   } else if (draft?.season) {
     value = `In schedule · ${seasonLabel(draft.season)}`;
