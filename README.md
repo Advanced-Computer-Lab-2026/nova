@@ -1,237 +1,380 @@
-# Nova
+# NOVA University Schedule Management System
 
-A University Schedule Management System.
+NOVA is a role-based web application for managing university schedules at the German University in Cairo (GUC). It supports normal students, advising students, advisors, coordinators, and administrators across scheduling, course administration, advising, payments, academic records, and graduation workflows.
 
-## Getting Started
+## Motivation
 
-### 1. Prerequisites
+Advising schedules involve many connected decisions: course eligibility, prerequisites, credit-hour limits, component groups, classroom capacity, student preferences, and approval deadlines. NOVA brings those tasks into one system so students and staff can view and update the same schedule data, while the backend enforces permissions, deadlines, validation rules, and seat reservations.
 
-Make sure you have installed:
-- [Node.js](https://nodejs.org/) and npm
-- [Git](https://git-scm.com/)
-- [MongoDB Atlas](https://www.mongodb.com/atlas) (when working on database functionality)
+## Build Status
 
-### 2. Clone the Repository
+The project builds locally. Current verification and known limitations are listed here so users can distinguish working paths from optional integrations and work still needed.
 
-Open a terminal and run:
+- Backend unit tests run with `cd server && npm test`. This command covers the Node.js test suite; it does not run the database-backed integration tests.
+- The client production build runs with `cd client && npm run build`. Vite currently warns that some generated JavaScript chunks exceed 500 kB. The build completes, but code splitting would reduce initial download size.
+- The client package has no automated test suite configured yet. Its `npm test` script is still a placeholder and exits with an error.
+- The database-backed schedule integration tests require an API server and a MongoDB replica set. They create test records, so run them only against a disposable development/test database.
+- Google Calendar sync and email delivery require the corresponding Google OAuth and SendGrid credentials. Extra-hours card payments use NOVA's sandbox gateway and do not charge a real card.
+- The development seed script uses a shared demo password defined in `server/src/data/seed.js`. Use seeded accounts only with an isolated development database. Change the seed credentials before any deployment and never use them for real accounts.
+- Schedule PDFs use PDFKit's built-in Helvetica font. Arabic names may not render correctly in the PDF; they remain visible in the website.
+- This repository does not currently contain a `LICENSE` file. See [License](#license) before reusing or distributing the code.
+- The source attribution for the bundled campus hero image is not recorded in the repository. Verify its origin and usage rights before redistributing it outside this academic project.
 
-```bash
-git clone https://github.com/Advanced-Computer-Lab-2026/nova.git
-cd nova
+## Code Style
+
+The project uses JavaScript ES modules. React screens are function components. React component files and component names use PascalCase, while variables, functions, services, and utilities use camelCase. Backend services and controllers are separated by responsibility. CSS uses kebab-case class names and shared design tokens. Backend tests use Node's built-in `node:test` runner and are named `*.test.js`.
+
+There is no configured ESLint or Prettier command in the package scripts. Keep changes consistent with the surrounding file and add or update a backend test for backend behavior.
+
+## Screenshots
+
+These screenshots use development/demo data and show representative user journeys. They are stored in [`docs/screenshots`](docs/screenshots/).
+
+### Student and advising workflows
+
+![Processed student weekly schedule](docs/screenshots/student-weekly-schedule.png)
+
+![Advisor draft checks, credit-hour summary and slot assignment](docs/screenshots/advisor-draft-workflow.png)
+
+![Eligible course with lecture, tutorial and lab availability](docs/screenshots/eligible-course-availability.png)
+
+![Eligible course lookup in the student schedule workspace](docs/screenshots/eligible-course-lookup.png)
+
+![Normal-student whole-schedule swap page](docs/screenshots/whole-schedule-swaps.png)
+
+![Student transcript](docs/screenshots/transcript.png)
+
+### Coordinator and administrator workflows
+
+![Coordinator dashboard and pending work](docs/screenshots/coordinator-dashboard.png)
+
+![Standard schedule templates](docs/screenshots/schedule-templates.png)
+
+![Assign students to standard schedule groups](docs/screenshots/group-assignments.png)
+
+![Course catalogue](docs/screenshots/course-catalogue.png)
+
+![Course offerings by academic term](docs/screenshots/course-offerings.png)
+
+![Exit-exam requests](docs/screenshots/exit-exam-requests.png)
+
+### Payments and finance
+
+![Student wallet and transaction history](docs/screenshots/student-wallet.png)
+
+![Coordinator extra-hours financial records](docs/screenshots/extra-hours-finance.png)
+
+## Tech and Frameworks
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 8, JavaScript ES modules, CSS |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB with Mongoose 9 |
+| Authentication and security | JSON Web Tokens, bcryptjs, role-based middleware |
+| UI and visualization | Motion, Three.js, React Three Fiber, Lucide React, Fontsource Manrope and Sora |
+| Documents and data | PDFKit, CSV parsing |
+| Email and calendar integrations | SendGrid, Google Calendar API with OAuth |
+| Testing | Node.js built-in test runner (`node:test`) |
+
+## Features
+
+The following feature groups cover the system requirements in `acl project data.xlsx` (Req1-Req128). Availability depends on the user's role and, for external services, their local configuration.
+
+### Accounts, access and notifications (Req1-16)
+
+- Sign in, one-time-password password reset, sign out, and view a role-specific profile.
+- In-app notifications, read status, and notifications for advising, schedules, requests, payments, and decisions.
+- Student directory with search, filters, student details, scheduling workflow status, and account activation controls.
+- Coordinator management of advisors and student-advisor assignments. Students can view their assigned advisor.
+- Advisor assignment and removal email notifications.
+
+### Academic terms, courses and standard groups (Req17-31)
+
+- Create and update academic terms, registration dates, advising deadlines, teaching windows, and whole-schedule swap deadlines.
+- Create, view, update, delete, search, filter, and CSV-import courses in the catalogue.
+- Create, view, duplicate, update, delete, publish, and unpublish course offerings, including instructors, eligible major/semester groups, component groups, rooms, times, and capacities.
+- Review duplicated offerings as unpublished drafts; duplication avoids overwriting existing target offerings and copies no student assignments or seat counts.
+- Create and update standard schedule templates. Assign or reassign normal students to a study group.
+- Build a processed normal-student schedule from the assigned published template.
+
+### Student schedules and whole-schedule swaps (Req32-39, Req49)
+
+- View a weekly schedule, days off, registered courses, credit hours, and a selected course's lecture, tutorial, and lab details.
+- Download or print the processed schedule.
+- Browse eligible destination groups with complete weekly schedules, request a whole-schedule swap, view open and personal requests, complete an eligible request, and withdraw an open request.
+- Swap completion rechecks eligibility and deadlines and exchanges the students' group assignments and slots atomically without changing their course sets.
+
+### Slot-change requests (Req40-48)
+
+- Advising students can request a change to an assigned slot, provide a preference note, view request status and staff responses, and withdraw a pending request.
+- Advisors and Coordinators can search, filter, and review requests, compare alternatives, capacity and clashes, then approve or reject with a response note.
+
+### Advising and academic records (Req50-69)
+
+- Advisor student directory with search and filters; academic history, remaining and completed courses, transcript views and transcript PDF downloads.
+- View advising preferences, advising reason, credit-hour allowance, schedule status, and bachelor-project eligibility.
+- Create and save draft schedules, select mandatory courses, and add an eligible bachelor project for Winter or Spring when the student qualifies.
+- Review failed/unattended mandatory-course candidates and submit, search, filter, inspect, approve, or reject mandatory-course removal requests.
+
+### Draft course selection and schedule lifecycle (Req70-82)
+
+- View eligible courses for a student and term, including published offering, major/semester, season, completion, and prerequisite rules; add or remove eligible non-mandatory courses.
+- View selected, allowed, extra, and remaining credit hours. Approved extra hours affect the schedule allowance only when payment is complete or the student confirms deferral.
+- Save an incomplete draft and continue editing it later.
+- View lecture, tutorial, and lab groups, times, rooms, and remaining seats; assign, change, or remove component slots.
+- Component assignment and replacement preserve one group per course component, check timetable clashes and capacity, and make seat-counter changes transactionally.
+- Review validation issues, mark only a valid schedule Ready for Student Review, process a valid schedule, or reopen a processed schedule with a reason.
+
+### Extra credit hours and payments (Req83-102)
+
+- Advisors and Coordinators can create, search, filter, and review extra-hours requests, requested courses, hours, pricing, decisions, and settlement status.
+- Students can view an approved request, pay using their wallet or the sandbox card gateway, choose to defer the amount to the next installment, retry a failed/cancelled sandbox payment, and download a receipt or deferral confirmation.
+- Students can view wallet balance and transaction history, payment/deferred-charge history, and request status/decision history. Eligible requests can be withdrawn before approval.
+- Coordinators and Administrators can search/filter financial records, view details, export filtered results, and refund an eligible paid charge or cancel an eligible unpaid deferred charge.
+
+### Graduation and exit exams (Req103-115)
+
+- Advising students can create, update, save, delete, and submit a graduation plan that assigns remaining courses to upcoming terms.
+- Advisors and Coordinators can search, filter, review, accept, or reject submitted graduation plans with a response. Students can view an accepted plan.
+- Advisors can request an exit exam for an eligible student. Coordinators can approve or reject it, and students can view its status and response.
+
+### Calendar, reminders and system history (Req116-128)
+
+- Connect a supported Google account with OAuth and synchronize a processed schedule to Google Calendar.
+- Send workflow notifications and email reminders, including consecutive-probation warnings and advising-deadline reminders.
+- Coordinator pending-work dashboard with workflow blockers, outstanding requests, and breakdowns by student type, request type, and advisor.
+- Automatically record schedule processing/reopening history, filter and search the history, and export it as CSV.
+- Export filtered extra-hours financial records and import multiple catalogue courses from CSV with validation before changes are applied.
+
+## Code Examples
+
+These short examples are taken from the backend. The linked files contain the full implementations.
+
+### Detect timetable overlaps
+
+From [`scheduleSlotValidationService.js`](server/src/services/scheduleSlotValidationService.js):
+
+```js
+export function timetableSlotsOverlap(a, b) {
+  return String(a.day).toLowerCase() === String(b.day).toLowerCase()
+    && toMinutes(a.startTime) < toMinutes(b.endTime)
+    && toMinutes(b.startTime) < toMinutes(a.endTime);
+}
 ```
 
-### 3. Switch to Main and Get the Latest Changes
+### Enforce one group per course component
 
-Before starting any work, always make sure your local `main` branch is up to date:
+From [`scheduleSlotAssignmentService.js`](server/src/services/scheduleSlotAssignmentService.js):
 
-```bash
-git switch main
-git pull origin main
+```js
+export function assertOneGroupPerType(assignedIds, selectedSlots, offering) {
+  const groups = new Map();
+  for (const slotId of [...assignedIds, ...selectedSlots.map(slot => String(slot._id))]) {
+    const slot = offering.slots.id(slotId);
+    if (!slot) throw fail(409, 'An assigned slot no longer exists in its offering.');
+    const group = groups.get(slot.type) ?? new Set();
+    group.add(String(slot.groupNumber).trim().toLocaleLowerCase());
+    groups.set(slot.type, group);
+  }
+  for (const [type, numbers] of groups) {
+    if (numbers.size > 1) throw fail(409, `A course can have only one ${type} group assigned for this term.`);
+  }
+}
 ```
 
-### 4. Install Dependencies
+### Reserve a seat conditionally
 
-Install the frontend and backend dependencies separately:
+From [`scheduleCapacityService.js`](server/src/services/scheduleCapacityService.js):
 
-**Backend:**
-```bash
-cd server
-npm install
+```js
+export async function reserveOfferingSlot({ offeringId, termId, slot, session }) {
+  const updated = await CourseOffering.findOneAndUpdate(
+    { _id: offeringId, term: termId, isPublished: true,
+      slots: { $elemMatch: { _id: slot._id, assignedStudentCount: { $gte: 0, $lt: slot.maximumCapacity } } } },
+    { $inc: { 'slots.$.assignedStudentCount': 1 } },
+    { returnDocument: 'after', session }
+  );
+  if (!updated) throw capacityError('No seats remain, or the offering changed.');
+  return updated;
+}
 ```
 
-**Frontend:**
-```bash
-cd ../client
-npm install
+### Count activated extra hours
+
+From [`scheduleCreditHoursService.js`](server/src/services/scheduleCreditHoursService.js):
+
+```js
+export async function getActivatedExtraHours(studentId, termId) {
+  if (!mongoose.isValidObjectId(studentId) || !mongoose.isValidObjectId(termId)) return 0;
+  const approved = await ExtraHoursRequest.find({
+    student: studentId, term: termId, active: true, decision: 'approved',
+    settlementStatus: { $in: ['paid', 'deferred_to_next_installment'] }
+  }).select('requestedHours').lean();
+  return approved.reduce((sum, item) => sum + item.requestedHours, 0);
+}
 ```
 
-### 5. Environment Setup
+### Filter eligible course offerings
 
-When working on database functionality, create a `.env` file inside the `server` folder:
+From [`eligibleCourseService.js`](server/src/services/eligibleCourseService.js):
+
+```js
+if (!c || completed.has(String(c._id)) || mandatory.has(String(c._id))
+    || scheduledCourseIds.has(String(c._id))) return false;
+if (!(c.offeringSeasons ?? []).includes(term.season)) return false;
+if (!(c.prerequisites ?? []).every(p => p && completed.has(String(p._id ?? p)))) return false;
+return (o.eligibleGroups ?? []).some(g =>
+  majorKey(g.major) === majorKey(student.student?.major)
+  && Number(g.semester) === Number(student.student?.currentSemester));
+```
+
+## Installation and Local Setup
+
+### Requirements
+
+- Node.js 22.12 or later (Node 24 LTS is recommended) and npm. Vite 8 requires Node.js 20.19+ or 22.12+.
+- MongoDB Atlas, or a local MongoDB replica set. NOVA uses transactions for schedule and payment-related updates, so a standalone MongoDB server is not sufficient for those flows.
+- Git.
+- Google OAuth credentials and a SendGrid account only if you want to test calendar sync and email delivery.
+
+### Configure MongoDB
+
+1. Create a development database in MongoDB Atlas or a local replica set.
+2. Copy `server/.env.example` to `server/.env`.
+3. Set `MONGO_URI`, `DB_NAME`, and a strong `JWT_SECRET`. Keep this file private and do not commit it.
+4. If you use a custom database name for seeding, set `MONGO_DB_NAME` to the same value as `DB_NAME`.
+5. For an Atlas cluster, allow your development IP address in Atlas Network Access.
+
+Example required settings:
 
 ```env
 PORT=5000
-MONGO_URI=<your_mongodb_uri>
+MONGO_URI=<your MongoDB replica-set or Atlas URI>
+DB_NAME=nova
+MONGO_DB_NAME=nova
+JWT_SECRET=<long random secret>
 ```
 
-Use your own MongoDB connection URI. Never commit or share your `.env` file.
+Optional integrations are configured with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `CALENDAR_TOKEN_ENCRYPTION_KEY`, `CLIENT_URL`, `UNIVERSITY_TIMEZONE`, `SENDGRID_API_KEY`, `SENDER_EMAIL`, and `ADVISING_REMINDER_DAYS`. See `server/.env.example` for the expected values. The calendar encryption key must be a base64-encoded 32-byte key. Keep it stable while encrypted calendar tokens exist.
 
-### 6. Run the Project
+### Install and seed development data
 
-Open two separate terminals from the project root.
+From the repository root, install each package separately:
 
-**Backend:**
 ```bash
 cd server
-npm run dev
+npm install
+node src/data/seed.js
 ```
 
-**Frontend:**
+The seed script populates the development database with courses, offerings, users, schedules, and other sample data. Run it only against a disposable development database. It is not a production migration.
+
+In a second terminal:
+
 ```bash
 cd client
+npm install
+```
+
+### Start NOVA
+
+Start the backend from `server`:
+
+```bash
 npm run dev
 ```
 
-The frontend will be available at the local URL shown by Vite in the terminal. The backend runs on port `5000` by default.
-
-### Google Calendar and advising notifications
-
-To enable calendar connection, configure these server environment variables:
-
-```env
-GOOGLE_CLIENT_ID=<Google OAuth client ID>
-GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
-GOOGLE_REDIRECT_URI=http://localhost:5000/api/calendar/google/callback
-CALENDAR_TOKEN_ENCRYPTION_KEY=<base64-encoded 32-byte key>
-CLIENT_URL=http://localhost:5173
-UNIVERSITY_TIMEZONE=Africa/Cairo
-```
-
-Register the redirect URI in the Google OAuth client and enable the Google Calendar API. The app requests the calendar events scope only. Generate the encryption key with `openssl rand -base64 32`; keep it private and stable so stored refresh tokens remain readable. Users connect from their account’s Calendar sync section. NOVA synchronizes the latest processed schedule and uses the teaching dates stored on its academic term.
-
-The backend creates advising deadline notifications seven, three, and one day before the deadline by default. Override those intervals with `ADVISING_REMINDER_DAYS`, for example `14,7,2,1`. The job checks every 30 minutes and de-duplicates each reminder for each schedule and recipient.
-
-An administrator can record semester standing with `POST /api/academic-standing` using `{ "studentId": "64-12345", "termId": "<academic-term-id>", "standing": "probation" }`. When the recorded term and the immediately preceding academic term both show probation, NOVA sends the student a warning email through the configured SendGrid account (`SENDGRID_API_KEY` and `SENDER_EMAIL`). This endpoint expects official per-semester standings; it does not infer probation from GPA or course grades.
-
-Coordinators can view the pending-work dashboard at `GET /api/coordinator/pending-work`. It includes students, system-derived schedule status, blocking step, advisor, and filters for student type, advisor, request type, and student search.
-
-## Git Workflow
-
-To keep the project organized and reduce merge conflicts, follow these rules:
-
-### 1. Create a Branch for Every Feature
-
-- Always create a new branch for each feature or task, not one branch per team member.
-- Never work directly on `main`.
-- Use clear branch names, such as:
-  - `feature/user-authentication`
-  - `feature/course-management`
-  - `feature/schedule-view`
-
-Create your branch from the latest `main`:
+Start the frontend from `client` in another terminal:
 
 ```bash
-git switch main
-git pull origin main
-git switch -c feature/your-feature-name
+npm run dev
 ```
 
-### 2. Commit Your Changes
+Open <http://localhost:5173>. The Vite development server proxies `/api` to `http://localhost:5000`. Set `API_PROXY_TARGET` if the backend runs at a different address. The backend health endpoint is <http://localhost:5000/api/health>.
 
-After completing a meaningful part of your feature:
+The system has no public sign-up page. Use the local development accounts created by the seed script, or accounts provisioned by a project administrator. Do not use seed credentials in a deployed environment.
+
+## API References
+
+All routes below are under `/api`. Except login and explicitly public callbacks, routes require a bearer token. Role restrictions are applied by the backend; the table describes the common intended role.
+
+| Method and route | Purpose | Access |
+| --- | --- | --- |
+| `POST /auth/login` | Sign in and receive an access token | Public |
+| `POST /auth/password-reset/request` | Request a one-time password reset code | Public |
+| `GET /notifications` | List the signed-in user's notifications | Authenticated |
+| `GET /students` | Search and filter the GUC student directory | Coordinator, Administrator |
+| `GET /schedules/me` | View the signed-in student's visible schedule | Normal Student, Advising Student |
+| `GET /schedules/me/courses` | View registered courses and credit hours | Normal Student, Advising Student |
+| `GET /schedules/students/:studentId` | View a student's schedule | Advisor, Coordinator, Administrator |
+| `POST /schedules/students/:studentId/draft` | Create an advising draft | Advisor, Coordinator |
+| `GET /advising-course-eligibility/students/:studentId/courses?termId=:termId` | List other eligible courses for a student and term | Advisor, Coordinator |
+| `GET /advising-course-eligibility/students/:studentId/offerings/:offeringId/slots?termId=:termId` | View eligible offering slot groups and capacity | Advisor, Coordinator |
+| `POST /schedules/students/:studentId/:scheduleId/courses/:courseId/slots` | Assign course component slots to a draft | Advisor, Coordinator |
+| `PUT /schedules/students/:studentId/:scheduleId/courses/:courseId/slots/:slotId` | Replace the assigned component group | Advisor, Coordinator |
+| `GET /student/schedule/swap-requests/open` | List eligible open whole-schedule swaps | Normal Student |
+| `GET /coordinator/pending-work` | View pending workflows and blockers | Coordinator |
+| `POST /extra-hours-requests` | Submit an extra-hours request | Advisor, Coordinator |
+| `POST /extra-hours-finance/requests/:requestId/gateway-payment` | Start a sandbox card payment | Advising Student |
+| `GET /schedule-activity` | Search and filter schedule activity history | Coordinator, Administrator |
+
+For full request and response behavior, see the corresponding route files under [`server/src/routes`](server/src/routes/) and the controller/service files under [`server/src/controllers`](server/src/controllers/) and [`server/src/services`](server/src/services/).
+
+## Tests
+
+The backend uses Node's built-in test runner. From `server`, run:
 
 ```bash
-git add .
-git commit -m "Describe your changes"
+npm test
 ```
 
-Use clear commit messages that explain what you changed.
+The default suite includes unit tests and in-process route checks. Representative tests include:
 
-### 3. Update Your Branch Before Pushing
+1. `finds no issues in a complete, valid schedule` and `reports prerequisites that were not completed` in `tests/unit/advisingDraftWorkflow.test.js`.
+2. `blocks a draft that mixes groups for the same course component` in `tests/unit/advisingDraftWorkflow.test.js`.
+3. `counts only approved hours that are paid or confirmed deferred` in `tests/unit/scheduleCreditHours.test.js`.
+4. `rejects a second tutorial or lab group for the same course schedule` in `tests/unit/scheduleAssignmentGroupRules.test.js`.
+5. `turns the decline and insufficient-funds test cards into failures` in `tests/unit/extraHoursPayments.test.js`.
+6. `exchanges slots and reservation markers per course offering without changing any set of seats` in `tests/unit/wholeScheduleSwap.test.js`.
+7. `registers the swap routes behind authentication and the normal-student check` in `tests/unit/wholeScheduleSwap.test.js`.
 
-Before pushing your work, get the latest changes from `main` and merge them into your feature branch:
+Database integration tests are separate from `npm test`. For example, the course slot assignment and capacity integration suite requires a running API and an isolated MongoDB replica set:
 
 ```bash
-git fetch origin
-git merge origin/main
+node --env-file=.env --test tests/scheduleSlotAssignmentRequirements.test.js
 ```
 
-If there are merge conflicts, resolve them and test your changes before continuing.
+The integration suite creates and deletes database fixtures. Never point it at production or shared data.
 
-### 4. Push Your Feature Branch
+## How to Use
 
-For the first push of a new branch:
+- **Students:** Sign in to see your dashboard, schedule, preferences, calendar, requests, wallet, and payments allowed by your role.
+- **Advising students:** Submit preferences and requests, review a schedule when it is ready, manage graduation plans, and settle approved extra-hours requests.
+- **Advisors:** Open **Student schedule** or **Advising** to review assigned students, academic history, preferences, drafts, and requests.
+- **Coordinators:** Use the pending-work dashboard, student directory, standard templates, group assignment, course removals, exit exams, extra-hours requests, and finance tools.
+- **Administrators:** Manage user accounts, academic terms, catalogue courses, and course offerings.
 
-```bash
-git push -u origin feature/your-feature-name
-```
+Use the in-app navigation or the `Ctrl+K` / `Cmd+K` page search to move between available screens. The app shows only the sections permitted for the signed-in role.
 
-For later pushes to the same branch:
+## Contribute
 
-```bash
-git push
-```
+1. Open an issue describing the affected workflow or requirement and the behavior you expect.
+2. Create a feature branch from the current default branch.
+3. Keep changes focused and follow the existing naming and service/controller structure.
+4. Add or update backend tests, run `npm test` in `server`, and run `npm run build` in `client`.
+5. Open a pull request with a summary, test results, and screenshots for visible UI changes.
+6. Never include `.env` files, credentials, production student data, `node_modules`, or build output in a pull request.
 
-### 5. Create a Pull Request
+## Credits
 
-- Open the repository on GitHub.
-- Create a Pull Request from your feature branch into `main`.
-- Review your changes and resolve any requested updates.
-- Merge the Pull Request once it is approved.
+- The project is developed by the NOVA team for the GUC Advanced Computer Lab course.
+- README section structure follows the [README guide linked by the course project brief](https://www.mygreatlearning.com/blog/readme-file/).
+- The application uses and is built with the libraries listed in [Tech and Frameworks](#tech-and-frameworks). Their original authors retain their respective rights and licenses.
+- Official implementation references include the [Node.js documentation](https://nodejs.org/docs/latest/api/), [React documentation](https://react.dev/), [Express documentation](https://expressjs.com/), [Mongoose documentation](https://mongoosejs.com/docs/), [MongoDB documentation](https://www.mongodb.com/docs/), [Vite documentation](https://vite.dev/), [Google Calendar API documentation](https://developers.google.com/calendar/api/guides/overview), and [SendGrid documentation](https://www.twilio.com/docs/sendgrid).
+- The source repository does not record any additional YouTube videos or external tutorials used by the team. Add any such sources here before submission if they were used.
+- The source or license for the bundled campus hero image is not recorded. Confirm its attribution before redistributing that asset.
 
-Do not push directly to `main.
+## License
 
-### 6. Start the Next Feature
-
-After your Pull Request has been merged, update your local `main` before creating another feature branch:
-
-```bash
-git switch main
-git pull origin main
-git switch -c feature/next-feature-name
-```
-
-## Important Notes
-
-- Always pull the latest changes from `main` before starting new work.
-- Always sync your feature branch with the latest `main` before pushing.
-- Create a separate branch for every feature or task.
-- Do not commit `.env`, `node_modules`, or build output files.
-- Test your changes before creating a Pull Request.
-
-
-## Schedule Features (Requirements 31, 32, 33, 49)
-
-Every request below needs a login token. Log in with `POST /api/auth/login` (body: `{ "email": "...", "password": "..." }`), then send the token in the `Authorization` header as `Bearer <token>` (in Postman: Authorization tab, type **Bearer Token**). Test accounts come from `server/src/data/seed.js`, which also holds their password.
-
-### Requirement 31: View a Student's Weekly Schedule
-
-Shows the current weekly schedule as a calendar from Saturday to Thursday. Each class shows the course code, course name, lecture/tutorial/lab group, time and room, and days without classes are marked as days off. The current schedule is the one for the term running today, or the most recent term if no term is running.
-
-| Request | Who can use it | Notes |
-|---|---|---|
-| `GET /api/schedules/me` | Normal and advising students | The student's own schedule |
-| `GET /api/schedules/students/:studentId` | Advisors, coordinators, administrators | `:studentId` is the GUC student ID, e.g. `61-2001` |
-
-Who sees what:
-
-- **Normal students** see only their processed schedule.
-- **Advising students** see their processed schedule, or a complete draft once an Advisor or Coordinator marks it Ready for Student Review. A draft is complete when every course has its lecture, tutorial and lab slots (for the types the course offers) and no classes clash. Incomplete drafts stay hidden.
-- **Advisors** can look up advising students only, and see their draft, review-ready or processed schedule. The answer includes `isComplete` and an `issues` list explaining what makes a draft incomplete.
-- **Coordinators and administrators** can look up any student. All views are read-only.
-
-Answers: `200` with a `schedule`, `404` when there is nothing to show, `403` for the wrong role, `401` when not logged in.
-
-On the website: **My Schedule**.
-
-### Requirement 32: View Registered Courses and Credit Hours
-
-| Request | Who can use it |
-|---|---|
-| `GET /api/schedules/me/courses` | Normal and advising students |
-
-Returns the courses of the student's processed schedule, each with its `creditHours`, plus `totalCreditHours`. Until the schedule is processed it answers `404` with "You do not have any registered courses yet."
-
-On the website: the **My registered courses** table under the weekly schedule.
-
-### Requirement 33: View a Registered Course's Lecture, Tutorial and Lab
-
-| Request | Who can use it |
-|---|---|
-| `GET /api/schedules/me/courses/:courseId` | Normal and advising students |
-
-Use a `courseId` from requirement 32. Returns the course with its instructors and three lists, `lectures`, `tutorials` and `labs`, each class with its group, day, start and end time, and room. They are lists because a course can meet more than once a week; an empty list means the course has none of that type. Answers `400` for an invalid ID and `404` when the course is not one of the student's registered courses.
-
-On the website: click a course in the registered courses table.
-
-### Requirement 49: Download or Print the Processed Schedule
-
-| Request | Who can use it |
-|---|---|
-| `GET /api/schedules/me/download` | Normal and advising students |
-
-Returns the processed weekly schedule as a one-page A4 PDF (`application/pdf`). In Postman, use **Send and Download** (the arrow next to Send) to save it as a file. Until the schedule is processed it answers `404`.
-
-On the website: **Download PDF** and **Print** appear on My Schedule once the schedule is processed. Print shows only the schedule, on one landscape page.
-
-Known limitation: the PDF uses a built-in font, so names written in Arabic do not display correctly in the PDF. The website shows them correctly.
+No project license has been selected and no `LICENSE` file is present. All rights remain with the project contributors. This repository does not grant permission to reuse or distribute NOVA code. Third-party dependencies remain under their own licenses.
