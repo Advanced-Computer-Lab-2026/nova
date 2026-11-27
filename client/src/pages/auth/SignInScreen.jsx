@@ -1,14 +1,13 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 import { KeyRound, Lock, Mail } from 'lucide-react';
-import { markIntroSeen, prefersReducedMotion, shouldPlayIntro } from '../../theme/intro/introSupport.js';
+import { prefersReducedMotion } from '../../theme/intro/introSupport.js';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
 // state and the handlers; this component only displays them. Split screen (my-notes/signin-preview.html):
 // the campus photo on the left, the white sign-in card on the twilight sky on the right; phones show
-// only the card. The 3D intro is loaded lazily, so three.js is only downloaded when it actually plays.
-const NovaIntro = lazy(() => import('../../theme/intro/NovaIntro.jsx'));
+// only the card. (The space intro that used to play before this screen was removed.)
 
 // The logout "lift-off": the workspace pulls away into the stars before the sign-in screen returns.
 // App.jsx awaits it at the start of handleLogout.
@@ -46,13 +45,6 @@ export default function SignInScreen({
   view, email, setEmail, password, setPassword, otp, setOtp, newPassword, setNewPassword,
   message, error, busy, onSubmit, moveTo
 }) {
-  const [introPlaying, setIntroPlaying] = useState(shouldPlayIntro);
-
-  function introDone() {
-    markIntroSeen();
-    setIntroPlaying(false);
-  }
-
   return (
     <div className="signin-stage">
       {/* Left: the real campus photo with a navy overlay, a few stars, the logo and one line (hidden on phones). */}
@@ -67,7 +59,7 @@ export default function SignInScreen({
           className="signin-card"
           aria-labelledby="signin-title"
           initial={{ opacity: 0, y: 24 }}
-          animate={introPlaying ? { opacity: 0, y: 24 } : { opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         >
           <div className="signin-mobile-brand"><StarMark size={20} /><span>NOVA</span></div>
@@ -125,11 +117,6 @@ export default function SignInScreen({
         </motion.section>
       </div>
 
-      {introPlaying && (
-        <Suspense fallback={<div className="nova-intro is-loading" aria-hidden="true" />}>
-          <NovaIntro onDone={introDone} />
-        </Suspense>
-      )}
     </div>
   );
 }
