@@ -620,7 +620,7 @@ function App({ onBeforeLogout = liftOff }) {
             onClick={() => setAccountMenuOpen(open => !open)}
           >
             <span className="account-avatar" aria-hidden="true">{initialsOf(session.user.fullName)}</span>
-            <span className="account-copy"><strong>{session.user.fullName}</strong><small>{session.user.role.replaceAll('_', ' ')}</small></span>
+            <span className="account-copy"><strong>{session.user.fullName}</strong><small>{sentence(session.user.role)}</small></span>
             <ChevronsUpDown className="account-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
           {accountMenuOpen && (
@@ -663,6 +663,8 @@ function App({ onBeforeLogout = liftOff }) {
         ) : (
           <div className="topbar-brand"><PlanetLogo size={30} /><div><strong className="nova-wordmark">NOVA</strong><small>University Schedule Management</small></div></div>
         )}
+        {/* The golden nova star, in the top bar's empty space (never hidden behind a card). */}
+        {session && <span className="topbar-nova" aria-hidden="true"><span className="nebula-nova"><span className="nebula-nova-core" /></span></span>}
         <div className="topbar-actions">
           {session && <span className="nb-pill is-gold topbar-term" title="Current term">{currentTermLabel()}</span>}
           {/* The connection as a small star plus a word (never colour alone): green "Connected",

@@ -29,6 +29,9 @@ const QUICK_ICONS = {
 
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
 
+// "advising_student" -> "Advising student" (labels in sentence case, never Title Case).
+const sentenceCase = (text) => { const value = String(text ?? '').replaceAll('_', ' ').trim(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; };
+
 // Re-renders every 30 seconds so the countdown and the "now" line stay current.
 function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());
@@ -284,7 +287,7 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
       <GreetingCard now={now} name={name} line="Here is your week at Nova.">
         {profile?.studentId && <span className="nb-pill">Student ID {profile.studentId}</span>}
         {profile?.currentSemester && <span className="nb-pill">Semester {profile.currentSemester}{profile.major ? ` · ${profile.major}` : ''}</span>}
-        {!isStudent && <span className="nb-pill">{(profile?.role || user.role).replaceAll('_', ' ')}</span>}
+        {!isStudent && <span className="nb-pill">{sentenceCase(profile?.role || user.role)}</span>}
       </GreetingCard>
 
       <StaggerList as="div" className="stat-row">

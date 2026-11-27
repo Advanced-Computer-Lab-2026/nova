@@ -23,7 +23,6 @@
 .greeting-wave-line.is-soft { stroke: color-mix(in srgb, var(--nb-gold) 35%, transparent); stroke-width: 4; }
 @media (max-width: 640px) { .greeting-photo { display: none; } }
 .hero-chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-top: 4px; }
-.hero-chips .nb-pill { text-transform: capitalize; }
 
 /* ---------- Stat tiles ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--nb-space-4); margin: 0; padding: 0; perspective: 900px; }
@@ -196,10 +195,18 @@
 .pending-work-panel .sh-toolbar { margin-top: var(--nb-space-2); }
 
 /* Pending work on the dashboard fits its card: no forced table width, text wraps inside cells. */
-.nova-theme .workspace-dashboard .pending-table-wrap { overflow-x: visible; }
-.nova-theme .workspace-dashboard .pending-table { min-width: 0; table-layout: auto; }
-.nova-theme .workspace-dashboard .pending-table td { overflow-wrap: anywhere; }
-.nova-theme .workspace-dashboard .pending-table td small { white-space: normal; overflow-wrap: anywhere; }
+/* Words never break inside: the email line shortens with an ellipsis (full email in its tooltip);
+   Type, Advisor, Workflow and Updated stay on one line; the table scrolls sideways only if needed. */
+.nova-theme .workspace-dashboard .pending-table-wrap { overflow-x: auto; }
+.nova-theme .workspace-dashboard .pending-table { min-width: 820px; table-layout: auto; }
+.nova-theme .workspace-dashboard .pending-table td { overflow-wrap: normal; word-break: normal; }
+.nova-theme .workspace-dashboard .pending-table td small { white-space: normal; overflow-wrap: normal; }
+.nova-theme .workspace-dashboard .pending-table .pending-student-cell { width: 30%; }
+.nova-theme .workspace-dashboard .pending-table .pending-student-cell strong,
+.nova-theme .workspace-dashboard .pending-table .pending-email { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nova-theme .workspace-dashboard .pending-table td:nth-child(5) { min-width: 190px; }
+/* Coordinator: below 1600px Notifications go under Pending work, so the table is not squeezed. */
+@media (max-width: 1599px) { .workspace-dashboard.role-coordinator .staff-main { grid-template-columns: minmax(0, 1fr); } }
 .pending-work-panel .sh-toolbar { flex-wrap: wrap; }
 .pending-work-panel .sh-search { flex: 1 1 220px; }
 

@@ -272,7 +272,9 @@ body { background: #E6EEFB; color: var(--nb-starlight); font-family: var(--nb-fo
     linear-gradient(180deg, #E6EEFB 0%, #ECE8F8 50%, #F5ECF2 78%, #FBEFD9 100%); }
 .nebula-constellations { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nebula-constellations .lines { fill: none; stroke: rgba(200, 150, 40, .35); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.nebula-constellations .stars { fill: #E2A92A; }
+.nebula-constellations .stars { fill: #E2A92A; filter: drop-shadow(0 0 3px rgba(242, 193, 78, .85)); }
+/* Signed in, the nova star lives in the top bar (App.jsx), where no card can cover it. */
+body:has(.app-shell.is-authenticated) .nebula-sky .nebula-nova { display: none; }
 .nebula-twinkle { animation: nb-twinkle 3.5s ease-in-out infinite; }
 .nebula-twinkle.is-late { animation-delay: 1.4s; animation-duration: 4.6s; }
 @keyframes nb-twinkle { 50% { opacity: .35; } }
