@@ -1,5 +1,11 @@
 import mongoose from 'mongoose';
 import Role from '../data/enums/role.enum.js';
+import ExitExamRequest from '../models/ExitExamRequest.js';
+import ExtraHoursFinancialRecord from '../models/ExtraHoursFinancialRecord.js';
+import ExtraHoursRequest from '../models/ExtraHoursRequest.js';
+import GraduationPlan from '../models/GraduationPlan.js';
+import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
+import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import User from '../models/User.js';
 import { advisingStudentQuery } from '../services/advisingStudentLookup.js';
 import { WorkflowStatus } from '../services/workflowStatusService.js';
@@ -23,10 +29,58 @@ function getQueryValue(query, key) {
   return typeof query?.[key] === 'string' ? query[key].trim() : '';
 }
 
+// Req 52: the request types a student can have waiting. The names match the Coordinator's
+// pending-work dashboard, so both pages describe the same request the same way.
+export const PENDING_REQUEST_TYPES = [
+  'Slot change',
+  'Extra hours',
+  'Mandatory-course removal',
+  'Exit exam',
+  'Graduation plan',
+  'Financial reversal'
+];
+
+// Req 52: every request type each student has waiting right now, read from the requests
+// themselves (so it is always up to date). Returns Map(studentId -> [type, ...]).
+async function findPendingRequestTypes(studentIds) {
+  const student = { $in: studentIds };
+  const [slotChanges, extraHours, removals, exitExams, plans, reversals] = await Promise.all([
+    SlotChangeRequest.distinct('student', { student, status: 'pending' }),
+    // Waiting for the Coordinator's approval, or approved but not paid or deferred yet
+    // (a failed or cancelled card payment still waits for the student).
+    ExtraHoursRequest.distinct('student', {
+      student,
+      active: true,
+      $or: [
+        { decision: 'pending' },
+        { decision: 'approved', settlementStatus: { $in: ['awaiting_payment_choice', 'failed', 'cancelled'] } }
+      ]
+    }),
+    MandatoryCourseRemoval.distinct('student', { student, status: 'pending' }),
+    ExitExamRequest.distinct('student', { student, status: 'pending' }),
+    GraduationPlan.distinct('student', { student, status: 'submitted' }),
+    ExtraHoursFinancialRecord.distinct('student', { student, status: { $in: ['paid', 'outstanding'] }, 'reversalRequest.at': { $exists: true } })
+  ]);
+
+  const byStudent = new Map();
+  const lists = [slotChanges, extraHours, removals, exitExams, plans, reversals];
+  lists.forEach((ids, index) => {
+    for (const id of ids) {
+      const key = String(id);
+      if (!byStudent.has(key)) byStudent.set(key, []);
+      byStudent.get(key).push(PENDING_REQUEST_TYPES[index]);
+    }
+  });
+  return byStudent;
+}
+
 // Workflow status, blocking step and last update time are calculated by the same code as the
 // student directory (req 6), so both pages always agree.
 async function buildAdvisingRows(students) {
-  const rows = await buildStudentRows(students);
+  const [rows, pendingByStudent] = await Promise.all([
+    buildStudentRows(students),
+    findPendingRequestTypes(students.map(student => student._id))
+  ]);
 
   return students.map((student, index) => ({
     id: rows[index].id,
@@ -38,7 +92,9 @@ async function buildAdvisingRows(students) {
     assignedAdvisor: rows[index].assignedAdvisor,
     workflowStatus: rows[index].workflowStatus,
     blockingStep: rows[index].blockingStep,
-    pendingRequestType: student.student?.pendingRequestType ?? null,
+    // All waiting request types; pendingRequestType is the same list as one line of text.
+    pendingRequestTypes: pendingByStudent.get(String(student._id)) ?? [],
+    pendingRequestType: (pendingByStudent.get(String(student._id)) ?? []).join(', ') || null,
     lastUpdatedAt: rows[index].lastUpdatedAt
   }));
 }
@@ -75,8 +131,7 @@ export async function getAdvisingStudents(req, res, next) {
 
     const exactFilters = {
       major: 'student.major',
-      advisingReason: 'student.advisingReason',
-      pendingRequestType: 'student.pendingRequestType'
+      advisingReason: 'student.advisingReason'
     };
 
     for (const [param, field] of Object.entries(exactFilters)) {
@@ -93,13 +148,20 @@ export async function getAdvisingStudents(req, res, next) {
       return res.status(400).json({ message: `workflowStatus must be one of: ${ADVISING_WORKFLOW_STATUSES.join(', ')}.` });
     }
 
+    // Req 52: pending requests are read live from the requests, so this filter also runs on the built rows.
+    const pendingRequestType = getQueryValue(req.query, 'pendingRequestType');
+    if (pendingRequestType && !PENDING_REQUEST_TYPES.includes(pendingRequestType)) {
+      return res.status(400).json({ message: `pendingRequestType must be one of: ${PENDING_REQUEST_TYPES.join(', ')}.` });
+    }
+
     const students = await User.find(query)
       .populate('student.assignedAdvisor', ADVISOR_FIELDS)
       .sort({ 'student.studentId': 1 })
       .lean();
 
     const rows = (await buildAdvisingRows(students))
-      .filter(row => !workflowStatus || row.workflowStatus === workflowStatus);
+      .filter(row => !workflowStatus || row.workflowStatus === workflowStatus)
+      .filter(row => !pendingRequestType || row.pendingRequestTypes.includes(pendingRequestType));
 
     return res.status(200).json({ count: rows.length, students: rows });
   } catch (error) {
@@ -112,14 +174,13 @@ export async function getAdvisingStudentFilters(req, res, next) {
   try {
     const studentQuery = { role: Role.ADVISING_STUDENT };
 
-    const [advisors, majors, advisingReasons, pendingRequestTypes] = await Promise.all([
+    const [advisors, majors, advisingReasons] = await Promise.all([
       User.find({ role: Role.ADVISOR, isInAdvisingSystem: true })
         .select(ADVISOR_FIELDS)
         .sort({ fullName: 1 })
         .lean(),
       User.distinct('student.major', studentQuery),
-      User.distinct('student.advisingReason', studentQuery),
-      User.distinct('student.pendingRequestType', studentQuery)
+      User.distinct('student.advisingReason', studentQuery)
     ]);
 
     const clean = values => values.filter(Boolean).sort();
@@ -134,7 +195,8 @@ export async function getAdvisingStudentFilters(req, res, next) {
       majors: clean(majors),
       advisingReasons: clean(advisingReasons),
       workflowStatuses: ADVISING_WORKFLOW_STATUSES,
-      pendingRequestTypes: clean(pendingRequestTypes)
+      // Every type is always offered, even when no student has one waiting right now.
+      pendingRequestTypes: PENDING_REQUEST_TYPES
     });
   } catch (error) {
     return next(error);
