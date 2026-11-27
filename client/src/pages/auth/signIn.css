@@ -87,14 +87,14 @@
 .signin-photo { position: absolute; inset: -4%; z-index: 0; background: url('/assets/guc-campus-walk.webp') center / cover no-repeat;
   transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -12px), 0) scale(1.06); transition: transform .9s var(--nb-ease); will-change: transform; }
 /* Light white fade toward the card, and a soft navy shade behind the tagline so it stays readable. */
-.signin-photo-side::before { z-index: 1; background: linear-gradient(90deg, color-mix(in srgb, var(--nb-void) 10%, transparent), color-mix(in srgb, var(--nb-void) 50%, transparent) 62%, color-mix(in srgb, var(--nb-void) 78%, transparent)),
+.signin-photo-side::before { z-index: 1; background: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--nb-void) 14%, transparent) 65%, color-mix(in srgb, var(--nb-void) 28%, transparent)),
   linear-gradient(0deg, color-mix(in srgb, var(--nb-navy) 55%, transparent), transparent 40%); }
 .signin-photo-side::after { display: none; }
 .signin-photo-side > .signin-photo { position: absolute; }
 .signin-photo-side > .signin-brand, .signin-photo-side > .signin-tag { z-index: 2; transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 6px), 0); transition: transform .9s var(--nb-ease); text-shadow: 0 2px 16px color-mix(in srgb, var(--nb-starlight) 45%, transparent); }
 .signin-photo-side > .signin-tag { max-width: none; font-size: clamp(32px, 3.2vw, 46px); }
 .signin-tag em { color: var(--nb-gold-2); }
-.nova-theme .signin-stage .signin-card { border: 1px solid color-mix(in srgb, var(--nb-void) 90%, transparent); background: color-mix(in srgb, var(--nb-void) 82%, transparent);
+.nova-theme .signin-stage .signin-card { border: 1px solid color-mix(in srgb, var(--nb-void) 90%, transparent); background: color-mix(in srgb, var(--nb-void) 86%, transparent);
   backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 20px 50px color-mix(in srgb, var(--nb-navy) 18%, transparent);
   transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 4px), 0); transition: transform .9s var(--nb-ease); }
 /* The gold star in the card corner: turns a little with every letter typed, spins while signing in. */
@@ -112,3 +112,10 @@
   .signin-photo { transform: scale(1.06) !important; }
   .signin-card-star, .signin-card-star.is-busy .signin-star-mark { transition: none; animation: none; }
 }
+
+/* Show/hide password eye and the Caps Lock note. */
+.app-shell.nova-theme .signin-input:has(.signin-eye) input:not([type='checkbox']) { padding-right: 46px; }
+.nova-theme .signin-input > .signin-eye { position: absolute; top: 50%; right: 6px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px;
+  color: var(--nb-dim); background: none; cursor: pointer; transform: translateY(-50%); transition: color var(--nb-fast), background var(--nb-fast); }
+.nova-theme .signin-input > .signin-eye:hover { color: var(--nb-blue); background: color-mix(in srgb, var(--nb-blue) 8%, transparent); }
+.nova-theme .signin-field .signin-caps { color: var(--nb-gold-ink); font-weight: 650; }

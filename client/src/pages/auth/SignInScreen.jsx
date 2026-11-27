@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { KeyRound, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
 import { prefersReducedMotion } from '../../theme/intro/introSupport.js';
 import './signIn.css';
 
@@ -62,7 +62,19 @@ export default function SignInScreen({
     stage.addEventListener('pointerleave', onLeave);
     return () => { cancelAnimationFrame(frame); stage.removeEventListener('pointermove', onMove); stage.removeEventListener('pointerleave', onLeave); };
   }, []);
-  // The card's star turns 15 degrees for every character typed.
+  // Show/hide the password, and warn when Caps Lock is on (both help avoid typing mistakes).
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
+  function checkCaps(event) { setCapsOn(Boolean(event.getModifierState?.('CapsLock'))); }
+  const passwordType = showPassword ? 'text' : 'password';
+  const eye = (
+    <button type="button" className="signin-eye" onClick={() => setShowPassword(shown => !shown)}
+      aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
+      {showPassword ? <EyeOff size={17} strokeWidth={1.75} aria-hidden="true" /> : <Eye size={17} strokeWidth={1.75} aria-hidden="true" />}
+    </button>
+  );
+  const capsWarning = capsOn && <small className="signin-caps" role="status">Caps Lock is on.</small>;
+  // The card's star makes a quarter turn for every character typed (a 4-point star always lands upright).
   const typed = (email?.length || 0) + (password?.length || 0) + (otp?.length || 0) + (newPassword?.length || 0);
 
   return (
@@ -83,7 +95,7 @@ export default function SignInScreen({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         >
-          <span className={`signin-card-star${busy ? ' is-busy' : ''}`} style={{ '--turn': `${typed * 15}deg` }} aria-hidden="true"><StarMark size={22} /></span>
+          <span className={`signin-card-star${busy ? ' is-busy' : ''}`} style={{ '--turn': `${typed * 90}deg` }} aria-hidden="true"><StarMark size={22} /></span>
           <div className="signin-mobile-brand"><StarMark size={20} /><span>NOVA</span></div>
           <h1 id="signin-title">{view === 'login' ? 'Sign in' : view === 'request' ? 'Reset your password' : 'Enter your code'}</h1>
           <p className="signin-lead">
@@ -97,15 +109,16 @@ export default function SignInScreen({
             {(view === 'login' || view === 'request') && <label className="field signin-field">
               <span>GUC email</span>
               <span className="signin-input"><Mail size={16} strokeWidth={1.75} aria-hidden="true" />
-                <input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@guc.edu.eg" aria-describedby="signin-email-hint" required />
+                <input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@student.guc.edu.eg" required />
               </span>
-              <small id="signin-email-hint">e.g. name@student.guc.edu.eg</small>
             </label>}
             {view === 'login' && <label className="field signin-field">
               <span>Password</span>
               <span className="signin-input"><Lock size={16} strokeWidth={1.75} aria-hidden="true" />
-                <input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
+                <input type={passwordType} autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} onKeyDown={checkCaps} onKeyUp={checkCaps} required />
+                {eye}
               </span>
+              {capsWarning}
             </label>}
             {view === 'reset' && <>
               <label className="field signin-field">
@@ -117,8 +130,10 @@ export default function SignInScreen({
               <label className="field signin-field">
                 <span>New password</span>
                 <span className="signin-input"><Lock size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} required />
+                  <input type={passwordType} autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} onKeyDown={checkCaps} onKeyUp={checkCaps} required />
+                  {eye}
                 </span>
+                {capsWarning}
                 <small>Use at least 8 characters.</small>
               </label>
             </>}
