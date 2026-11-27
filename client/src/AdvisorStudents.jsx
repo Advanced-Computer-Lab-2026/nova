@@ -76,7 +76,7 @@ export function FilterBar({
         <div className="sh-filter-grid">{children}</div>
         <div className="sh-filter-actions">
           <button type="button" className="secondary-button" onClick={onClearAll} disabled={!canClear}>Clear all</button>
-          {panelActions ? panelActions(() => close(true)) : <button type="button" className="primary-button" onClick={() => close(true)}>Close</button>}
+          {panelActions ? panelActions(() => close(true)) : <button type="button" className="primary-button" onClick={() => close(true)}>Apply filters</button>}
         </div>
       </div>
     </>
