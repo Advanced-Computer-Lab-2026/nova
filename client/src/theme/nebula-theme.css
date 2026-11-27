@@ -1,55 +1,68 @@
 /* =====================================================================
-   NOVA "Nebula" theme - client/src/theme/nebula-theme.css
+   NOVA theme (light "twilight" version) - client/src/theme/nebula-theme.css
    Import it in main.jsx AFTER './design-system.css'.
    Every page uses these tokens. Never type a hex colour in a page file.
+   The token names are kept from the Nebula theme so existing pages switch at once:
+   --nb-starlight = main text, --nb-haze = secondary text, --nb-void = white paper
+   (also the text colour on filled blue/green/red buttons).
    ===================================================================== */
 
 @import '@fontsource-variable/sora';
 @import '@fontsource-variable/manrope';
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+
+  /* ---- Brand colours ---- */
+  --nb-navy: #1E3A6E;          /* sidebar, headings accent, main button start */
+  --nb-blue: #2F63B8;          /* main buttons and links                     */
+  --nb-gold: #F2C14E;          /* highlights, active item, the star          */
+  --nb-gold-2: #F7D77F;
+  --nb-gold-ink: #6B4E00;      /* readable text on gold tints                */
 
   /* ---- Core palette ---- */
-  --nb-void: #0B1A3F;          /* page background (deep space navy) */
-  --nb-deep: #13265A;          /* raised surfaces, sidebar         */
-  --nb-aurora: #2CE5C7;        /* primary: main actions, active item */
-  --nb-glacier: #45C8F5;       /* info, links, focus ring          */
-  --nb-violet: #8E6BFF;
-  --nb-pink: #FF7AD9;           /* nebula pink: soft glows, sky clouds */
-  --nb-green: #5CF2A0;          /* aurora green: sky ribbons, success   */
-  --nb-peach: #FFB48A;          /* twilight peach: horizon, warm highlights */
-  --nb-gold: #F2C46B;           /* campus lights: small warm accents        */        /* highlight, selected, 2nd accent  */
-  --nb-starlight: #EAF2FF;     /* main text                        */
-  --nb-haze: #9AABCB;          /* secondary text                   */
-  --nb-dim: #64759A;           /* placeholders, disabled           */
+  --nb-void: #FFFFFF;          /* paper: cards, and text on filled buttons    */
+  --nb-deep: #EEF2FA;          /* soft raised surfaces (chips, avatars)       */
+  --nb-aurora: #2F63B8;        /* primary: main actions, active item          */
+  --nb-glacier: #2F63B8;       /* info, links, focus ring                     */
+  --nb-violet: #6650C8;        /* lavender accent (AA as text)                */
+  --nb-pink: #C2477F;
+  --nb-green: #1D7A4D;
+  --nb-peach: #F7D77F;
+  --nb-starlight: #14213D;     /* main text                                   */
+  --nb-haze: #3D4766;          /* secondary text (AA on white and on the sky) */
+  --nb-dim: #5A6385;           /* placeholders, disabled (AA on white)        */
 
   /* ---- Status (always paired with a word or icon) ---- */
-  --nb-success: #3BE3A0;
-  --nb-warning: #F7C55A;
-  --nb-danger: #FF6B8B;
-  --nb-success-bg: rgba(59, 227, 160, .12);
-  --nb-warning-bg: rgba(247, 197, 90, .12);
-  --nb-danger-bg: rgba(255, 107, 139, .12);
-  --nb-info-bg: rgba(69, 200, 245, .12);
+  --nb-success: #1D7A4D;       /* approved / processed    */
+  --nb-warning: #8A5A00;       /* pending                 */
+  --nb-danger: #B4232A;        /* rejected / errors       */
+  --nb-info: #2F63B8;          /* ready / in progress     */
+  --nb-neutral: #5A6385;       /* not started             */
+  --nb-success-bg: #E5F4EC;
+  --nb-warning-bg: #FDF3DC;
+  --nb-danger-bg: #FCE8E9;
+  --nb-info-bg: #E8EFFB;
+  --nb-neutral-bg: #EEF0F5;
 
   /* ---- Signature gradients ---- */
-  --nb-aurora-edge: linear-gradient(90deg, #2CE5C7 0%, #45C8F5 45%, #8E6BFF 100%);
-  --nb-aurora-button: linear-gradient(135deg, #2CE5C7 0%, #45C8F5 100%);
-  --nb-text-gradient: linear-gradient(100deg, #EAF2FF 5%, #FFD2B8 45%, #FF9AC8 80%, #C9B2FF 100%);
+  --nb-aurora-edge: linear-gradient(90deg, #F2C14E 0%, #B9A4F2 50%, #8FC6FF 100%);
+  --nb-aurora-button: linear-gradient(90deg, #1E3A6E 0%, #2F63B8 100%);
+  --nb-text-gradient: linear-gradient(100deg, #1E3A6E 10%, #2F63B8 100%);
 
-  /* ---- Glass surfaces ---- */
-  --nb-glass: linear-gradient(180deg, rgba(48, 82, 160, .34), rgba(22, 40, 98, .42));
-  --nb-glass-strong: linear-gradient(180deg, rgba(34, 58, 122, .94), rgba(20, 36, 88, .92));
-  --nb-glass-blur: blur(20px) saturate(160%);
-  --nb-line: rgba(170, 205, 255, .22);           /* 1px borders        */
-  --nb-line-strong: rgba(170, 205, 255, .34);
-  --nb-hover: rgba(150, 182, 255, .08);          /* row / item hover   */
+  /* ---- Surfaces: white cards with a light border and a soft navy shadow ---- */
+  --nb-glass: #FFFFFF;
+  --nb-glass-strong: #FFFFFF;
+  --nb-glass-blur: none;
+  --nb-line: rgba(20, 33, 61, .12);           /* 1px borders        */
+  --nb-line-strong: rgba(20, 33, 61, .2);
+  --nb-hover: rgba(30, 58, 110, .05);         /* row / item hover   */
+  --nb-field: #FFFFFF;                        /* inputs             */
 
   /* ---- Lecture / tutorial / lab colours (calendar and details) ---- */
-  --nb-lecture: #2CE5C7;
-  --nb-tutorial: #8E6BFF;
-  --nb-lab: #45C8F5;
+  --nb-lecture: #2F63B8;
+  --nb-tutorial: #B8860B;
+  --nb-lab: #6650C8;
 
   /* ---- Type ---- */
   --nb-font-display: 'Sora Variable', 'Sora', system-ui, sans-serif;
@@ -58,10 +71,11 @@
   --nb-text-lg: 18px; --nb-text-xl: 24px; --nb-text-2xl: 34px; --nb-text-hero: clamp(44px, 6vw, 84px);
 
   /* ---- Shape, depth, spacing (4px grid) ---- */
-  --nb-radius-sm: 8px; --nb-radius-md: 14px; --nb-radius-lg: 22px; --nb-radius-pill: 999px;
-  --nb-shadow: 0 24px 60px -24px rgba(1, 4, 18, .85);
-  --nb-glow-aurora: 0 0 0 1px rgba(44, 229, 199, .45), 0 0 28px -4px rgba(44, 229, 199, .55);
-  --nb-glow-violet: 0 0 0 1px rgba(142, 107, 255, .45), 0 0 28px -4px rgba(142, 107, 255, .55);
+  --nb-radius-sm: 8px; --nb-radius-md: 14px; --nb-radius-lg: 18px; --nb-radius-pill: 999px;
+  --nb-shadow: 0 8px 26px rgba(30, 58, 110, .10);
+  --nb-glow-aurora: 0 0 0 1px rgba(47, 99, 184, .35), 0 6px 18px -6px rgba(47, 99, 184, .45);
+  --nb-glow-violet: 0 0 0 1px rgba(102, 80, 200, .35), 0 6px 18px -6px rgba(102, 80, 200, .45);
+  --nb-glow-gold: 0 0 18px rgba(242, 193, 78, .45);
   --nb-space-1: 4px; --nb-space-2: 8px; --nb-space-3: 12px; --nb-space-4: 16px;
   --nb-space-5: 24px; --nb-space-6: 32px; --nb-space-7: 48px;
 
@@ -70,11 +84,11 @@
   --nb-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
   --nb-fast: 160ms; --nb-base: 280ms; --nb-slow: 520ms;
 
-  /* ---- Old NOVA tokens mapped to Nebula, so existing pages change at once ---- */
+  /* ---- Old NOVA tokens mapped to the theme, so existing pages change at once ---- */
   --nova-ink: var(--nb-starlight);
   --nova-paper: var(--nb-void);
-  --nova-surface: rgba(30, 54, 120, .45);
-  --nova-soft: rgba(150, 182, 255, .06);
+  --nova-surface: #FFFFFF;
+  --nova-soft: rgba(30, 58, 110, .04);
   --nova-border: var(--nb-line);
   --nova-muted: var(--nb-haze);
   --nova-terracotta: var(--nb-aurora);
@@ -84,14 +98,14 @@
 
   font-family: var(--nb-font-ui);
   color: var(--nb-starlight);
-  background: var(--nb-void);
+  background: #E6EEFB;
 }
 
-body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(--nb-font-ui); }
+body { background: #E6EEFB; color: var(--nb-starlight); font-family: var(--nb-font-ui); }
 /* The page background lives on <html>; body stays see-through so the sky (z-index -1) shows. */
 @media screen { html body { background: transparent; } }
-::selection { background: rgba(142, 107, 255, .45); color: #fff; }
-* { scrollbar-width: thin; scrollbar-color: rgba(150, 182, 255, .3) transparent; }
+::selection { background: rgba(242, 193, 78, .45); color: var(--nb-starlight); }
+* { scrollbar-width: thin; scrollbar-color: rgba(30, 58, 110, .28) transparent; }
 
 /* ---- Headings ---- */
 .nova-theme h1, .nova-theme h2, .nova-theme h3, .nova-theme h4 {
@@ -101,19 +115,18 @@ body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(
 .nb-gradient-text { background: var(--nb-text-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* Small labels above headings: sentence case, never ALL CAPS. */
 .nova-theme .eyebrow, .nova-theme .requirement-label {
-  color: var(--nb-aurora); font-size: var(--nb-text-xs); font-weight: 650; letter-spacing: .01em; text-transform: none;
+  color: var(--nb-blue); font-size: var(--nb-text-xs); font-weight: 650; letter-spacing: .01em; text-transform: none;
 }
 
-/* ---- Glass panel (cards, sections, dialogs) ---- */
+/* ---- Card panel (cards, sections, dialogs) ---- */
 .nb-glass, .nova-theme .auth-card, .nova-theme .role-dashboard {
   position: relative; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
-  background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
-  box-shadow: var(--nb-shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
+  background: var(--nb-glass); box-shadow: var(--nb-shadow);
 }
 /* Spotlight: a soft light follows the cursor. Set --mx/--my with the useSpotlight hook. */
 .nb-spotlight::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(69, 200, 245, .12), transparent 60%);
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(47, 99, 184, .06), transparent 60%);
   transition: opacity var(--nb-base) var(--nb-ease);
 }
 .nb-spotlight:hover::after { opacity: 1; }
@@ -121,162 +134,158 @@ body { background: var(--nb-void); color: var(--nb-starlight); font-family: var(
 /* ---- Buttons ---- */
 .nova-theme .primary-button, .nb-button-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
-  border: 0; border-radius: var(--nb-radius-pill); color: #03161A; background: var(--nb-aurora-button);
-  font-weight: 750; box-shadow: 0 8px 24px -10px rgba(44, 229, 199, .7);
+  border: 0; border-radius: var(--nb-radius-pill); color: #FFFFFF; background: var(--nb-aurora-button);
+  font-weight: 750; box-shadow: 0 8px 20px -8px rgba(47, 99, 184, .55);
   transition: transform var(--nb-fast) var(--nb-ease), box-shadow var(--nb-base) var(--nb-ease), filter var(--nb-fast);
 }
 .nova-theme .primary-button:hover:not(:disabled), .nb-button-primary:hover:not(:disabled) {
-  background: var(--nb-aurora-button); filter: brightness(1.08); box-shadow: var(--nb-glow-aurora); transform: translateY(-1px);
+  background: var(--nb-aurora-button); filter: brightness(1.08); box-shadow: 0 10px 24px -8px rgba(47, 99, 184, .65); transform: translateY(-1px);
 }
 .nova-theme .primary-button:active:not(:disabled) { transform: translateY(0) scale(.98); }
 .nova-theme .secondary-button, .nova-theme .action-button, .nb-button-ghost {
   min-height: 42px; padding: 0 18px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill);
-  color: var(--nb-starlight); background: rgba(150, 182, 255, .06); font-weight: 650;
+  color: var(--nb-navy); background: #FFFFFF; font-weight: 650;
   transition: border-color var(--nb-fast), background var(--nb-fast), box-shadow var(--nb-base);
 }
 .nova-theme .secondary-button:hover:not(:disabled), .nova-theme .action-button:hover:not(:disabled) {
-  border-color: var(--nb-glacier); background: rgba(69, 200, 245, .1); box-shadow: 0 0 22px -8px rgba(69, 200, 245, .7);
+  border-color: var(--nb-blue); background: var(--nb-info-bg); box-shadow: none;
 }
 .nova-theme .danger-button {
-  min-height: 42px; border: 1px solid rgba(255, 107, 139, .45); border-radius: var(--nb-radius-pill);
+  min-height: 42px; border: 1px solid rgba(180, 35, 42, .35); border-radius: var(--nb-radius-pill);
   color: var(--nb-danger); background: var(--nb-danger-bg);
 }
-.nova-theme .danger-button:hover:not(:disabled) { color: #1A0710; background: var(--nb-danger); border-color: var(--nb-danger); }
-.nova-theme .text-button { color: var(--nb-glacier); }
-.nova-theme button:disabled { opacity: .45; cursor: not-allowed; }
+.nova-theme .danger-button:hover:not(:disabled) { color: #FFFFFF; background: var(--nb-danger); border-color: var(--nb-danger); }
+.nova-theme .text-button { color: var(--nb-blue); }
+.nova-theme button:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ---- Inputs ---- */
+/* ---- Inputs: white with a light border; blue focus ring ---- */
 .nova-theme input:not([type="checkbox"]):not([type="radio"]), .nova-theme select, .nova-theme textarea {
   min-height: 44px; padding-inline: 14px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-md);
-  color: var(--nb-starlight); background: rgba(5, 10, 28, .55);
+  color: var(--nb-starlight); background: var(--nb-field);
   transition: border-color var(--nb-fast), box-shadow var(--nb-base) var(--nb-ease);
 }
 .nova-theme input::placeholder, .nova-theme textarea::placeholder { color: var(--nb-dim); }
 .nova-theme input:focus, .nova-theme select:focus, .nova-theme textarea:focus {
-  outline: none; border-color: var(--nb-glacier); box-shadow: 0 0 0 4px rgba(69, 200, 245, .16);
+  outline: none; border-color: var(--nb-blue); box-shadow: 0 0 0 4px rgba(47, 99, 184, .18);
 }
-.nova-theme select option { color: var(--nb-starlight); background: var(--nb-deep); }
-.nova-theme input[type="checkbox"], .nova-theme input[type="radio"] { accent-color: var(--nb-aurora); }
+.nova-theme select option { color: var(--nb-starlight); background: #FFFFFF; }
+/* Browser autofill paints its own fill: keep the theme field colour. */
+.nova-theme input:-webkit-autofill, .nova-theme input:-webkit-autofill:hover, .nova-theme input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--nb-starlight); caret-color: var(--nb-starlight); box-shadow: 0 0 0 1000px var(--nb-field) inset; transition: background-color 9999s ease-out 0s;
+}
+.nova-theme input[type="checkbox"], .nova-theme input[type="radio"] { accent-color: var(--nb-blue); }
 .nova-theme label, .nova-theme .field { color: var(--nb-haze); }
-:focus-visible { outline: 2px solid var(--nb-glacier) !important; outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--nb-blue) !important; outline-offset: 2px; }
 
 /* ---- Tables ---- */
 .nova-theme table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .nova-theme thead th {
-  color: var(--nb-haze); background: rgba(150, 182, 255, .05); font-size: var(--nb-text-xs);
+  color: var(--nb-haze); background: #F5F7FC; font-size: var(--nb-text-xs);
   font-weight: 650; letter-spacing: .01em; text-transform: none; border-bottom: 1px solid var(--nb-line);
 }
 .nova-theme tbody td { border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); }
 .nova-theme tbody tr { transition: background var(--nb-fast); }
 .nova-theme tbody tr:hover { background: var(--nb-hover); }
-.nova-theme .table-wrap, .nova-theme .course-table-wrap { border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); overflow: auto; }
+.nova-theme .table-wrap, .nova-theme .course-table-wrap { border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); overflow: auto; background: #FFFFFF; }
 
 /* ---- Pills / badges (always text + tone) ---- */
 .nb-pill, .nova-theme .status-pill, .nova-theme .role-badge, .nova-theme .count-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--nb-line-strong);
-  border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: rgba(150, 182, 255, .08);
+  border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: #FFFFFF;
   font-size: var(--nb-text-xs); font-weight: 650;
 }
-.nb-pill.is-success, .nova-theme .status-pill.is-processed { color: var(--nb-success); border-color: rgba(59, 227, 160, .4); background: var(--nb-success-bg); }
-.nb-pill.is-warning, .nova-theme .status-pill.is-ready_for_student_review { color: var(--nb-warning); border-color: rgba(247, 197, 90, .4); background: var(--nb-warning-bg); }
-.nb-pill.is-danger { color: var(--nb-danger); border-color: rgba(255, 107, 139, .4); background: var(--nb-danger-bg); }
-.nb-pill.is-info { color: var(--nb-glacier); border-color: rgba(69, 200, 245, .4); background: var(--nb-info-bg); }
-.nb-pill.is-violet { color: #C4B5FF; border-color: rgba(142, 107, 255, .45); background: rgba(142, 107, 255, .14); }
+.nb-pill.is-success, .nova-theme .status-pill.is-processed { color: var(--nb-success); border-color: rgba(29, 122, 77, .3); background: var(--nb-success-bg); }
+.nb-pill.is-warning { color: var(--nb-warning); border-color: rgba(138, 90, 0, .3); background: var(--nb-warning-bg); }
+.nova-theme .status-pill.is-ready_for_student_review { color: var(--nb-info); border-color: rgba(47, 99, 184, .3); background: var(--nb-info-bg); }
+.nb-pill.is-danger { color: var(--nb-danger); border-color: rgba(180, 35, 42, .3); background: var(--nb-danger-bg); }
+.nb-pill.is-info { color: var(--nb-info); border-color: rgba(47, 99, 184, .3); background: var(--nb-info-bg); }
+.nb-pill.is-violet { color: var(--nb-violet); border-color: rgba(102, 80, 200, .3); background: #F0ECFB; }
+.nb-pill.is-neutral { color: var(--nb-neutral); border-color: var(--nb-line-strong); background: var(--nb-neutral-bg); }
 
 /* ---- Notices ---- */
 .nova-theme .notice {
-  border: 1px solid var(--nb-line); border-left: 3px solid var(--nb-glacier); border-radius: var(--nb-radius-md);
+  border: 1px solid var(--nb-line); border-left: 3px solid var(--nb-blue); border-radius: var(--nb-radius-md);
   color: var(--nb-starlight); background: var(--nb-info-bg);
 }
 .nova-theme .notice.success { border-left-color: var(--nb-success); color: var(--nb-starlight); background: var(--nb-success-bg); }
-.nova-theme .notice.error { border-left-color: var(--nb-danger); color: var(--nb-starlight); background: var(--nb-danger-bg); }
+.nova-theme .notice.error { border-left-color: var(--nb-danger); color: var(--nb-danger); background: var(--nb-danger-bg); }
 
 /* ---- Tabs ---- */
 .nova-theme .tab-list button, .nova-theme .academic-tabs button {
-  border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: transparent;
+  border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); color: var(--nb-haze); background: #FFFFFF;
 }
 .nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active {
-  border-color: transparent; color: #03161A; background: var(--nb-aurora-button);
+  border-color: transparent; color: #FFFFFF; background: var(--nb-aurora-button);
 }
 
 /* ---- Dialogs ---- */
 .nova-theme dialog {
-  border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight);
-  background: var(--nb-glass-strong); box-shadow: var(--nb-shadow);
+  border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg); color: var(--nb-starlight);
+  background: #FFFFFF; box-shadow: 0 20px 60px rgba(30, 58, 110, .18);
 }
-.nova-theme dialog::backdrop { background: rgba(3, 6, 20, .6); backdrop-filter: blur(6px); }
+.nova-theme dialog::backdrop { background: rgba(20, 33, 61, .35); backdrop-filter: blur(3px); }
 .nova-theme dialog[open] { animation: nb-dialog-in var(--nb-base) var(--nb-ease); }
 @keyframes nb-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
 
 /* ---- Skeleton shimmer ---- */
 .nb-skeleton, .kit-skeleton span {
   border-radius: var(--nb-radius-sm);
-  background: linear-gradient(90deg, rgba(150, 182, 255, .06) 0%, rgba(44, 229, 199, .16) 50%, rgba(150, 182, 255, .06) 100%);
+  background: linear-gradient(90deg, #EEF2FA 0%, #E0E7F5 50%, #EEF2FA 100%);
   background-size: 200% 100%; animation: nb-shimmer 1.4s linear infinite;
 }
 @keyframes nb-shimmer { to { background-position: -200% 0; } }
 
-/* ---- Animated aurora border (primary cards, focused hero blocks) ---- */
+/* ---- Animated aurora border (the one highlighted card): gold, lavender, sky blue ---- */
 @property --nb-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 .nb-aurora-border { position: relative; }
 .nb-aurora-border::before {
-  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
-  background: conic-gradient(from var(--nb-angle), #2CE5C7, #45C8F5, #8E6BFF, #2CE5C7);
+  content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--nb-angle), #F2C14E, #B9A4F2, #8FC6FF, #F7D77F, #F2C14E);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: nb-spin 6s linear infinite;
+  animation: nb-spin 8s linear infinite;
 }
 @keyframes nb-spin { to { --nb-angle: 360deg; } }
 
 /* ---- App shell ---- */
 .app-shell.nova-theme { background: transparent; }
 .nova-theme .topbar {
-  background: rgba(14, 30, 76, .45); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
+  background: rgba(255, 255, 255, .55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight);
 }
 .nova-theme .app-navigation {
-  background: linear-gradient(180deg, rgba(20, 40, 98, .62), rgba(14, 26, 70, .72));
-  backdrop-filter: var(--nb-glass-blur); border-right: 1px solid var(--nb-line); color: var(--nb-starlight);
+  background: linear-gradient(180deg, #1E3A6E 0%, #22437C 60%, #2B3F86 100%);
+  border-right: 0; color: #FFFFFF;
 }
-.nova-theme .nav-item { border-radius: var(--nb-radius-md); color: var(--nb-haze); }
-.nova-theme .nav-item:hover { color: var(--nb-starlight); background: var(--nb-hover); }
+.nova-theme .nav-item { border-radius: 12px; color: #E3E9F7; }
+.nova-theme .nav-item:hover { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
 .nova-theme .nav-item.is-active {
-  color: var(--nb-starlight); background: linear-gradient(90deg, rgba(44, 229, 199, .18), rgba(142, 107, 255, .08));
-  box-shadow: inset 3px 0 0 var(--nb-aurora), 0 0 24px -10px rgba(44, 229, 199, .8);
+  color: #2B2100; background: linear-gradient(90deg, #F2C14E, #F7D77F); box-shadow: var(--nb-glow-gold);
 }
 
-/* ---- Nebula sky (rendered by <NebulaSky />) ---- */
+/* ---- Twilight sky (rendered by <NebulaSky />) ----
+   Light sky blue at the top, lavender, pink and a warm horizon at the bottom, with a soft gold glow
+   in the bottom-right; gold stars, two faint constellations and the golden nova star top-right. */
 .nebula-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background:
-    radial-gradient(900px 480px at 78% 108%, rgba(255, 180, 138, .55), transparent 62%),
-    radial-gradient(1000px 520px at 30% 112%, rgba(255, 122, 190, .45), transparent 64%),
-    radial-gradient(1000px 600px at 86% -10%, rgba(120, 190, 255, .32), transparent 62%),
-    radial-gradient(700px 380px at 12% 0%, rgba(92, 242, 160, .18), transparent 60%),
-    linear-gradient(180deg, #172660 0%, #22296A 30%, #3A2C72 55%, #6A3D7E 78%, #A9577F 100%); }
-.nebula-stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nebula-aurora { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
-/* A thin green-teal aurora high up, and long pink-peach twilight clouds across the sky. */
-.nebula-aurora-one { top: -8vh; left: -6vw; width: 70vw; height: 30vh; filter: blur(55px); opacity: .55; background: linear-gradient(95deg, rgba(92, 242, 160, .7), rgba(44, 229, 199, .5) 40%, rgba(69, 200, 245, .25) 70%, transparent); transform: rotate(-8deg); animation: nb-drift 24s var(--nb-ease) infinite alternate; }
-.nebula-aurora-two { top: 18vh; right: -20vw; width: 95vw; height: 34vh; filter: blur(42px); opacity: .7; background: linear-gradient(250deg, rgba(255, 190, 150, .8), rgba(255, 130, 190, .6) 35%, rgba(170, 120, 230, .35) 65%, transparent 90%); transform: rotate(-18deg); animation: nb-drift 30s var(--nb-ease) infinite alternate-reverse; }
-.nebula-planet { position: absolute; right: -12vw; top: -34vw; width: 56vw; height: 56vw; border-radius: 50%;
-  background: radial-gradient(circle at 30% 74%, rgba(255, 210, 230, .45), rgba(150, 140, 230, .45) 34%, rgba(60, 70, 150, .5) 60%, rgba(30, 36, 96, .2) 76%);
-  box-shadow: inset 22px -22px 70px -18px rgba(255, 200, 190, .8), 0 0 140px -10px rgba(200, 150, 255, .55); opacity: .9; }
-.nebula-planet::after { content: ''; position: absolute; inset: 40% -28%; border: 3px solid rgba(255, 196, 150, .6); border-radius: 50%; transform: rotate(-14deg); box-shadow: 0 0 26px rgba(255, 160, 190, .5); }
-.nebula-clouds { position: absolute; inset: -4%; width: 108%; height: 108%; opacity: .5; mix-blend-mode: screen; filter: blur(2px); will-change: transform; animation: nb-clouds 90s linear infinite alternate; }
-.nebula-trails { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 30vh; opacity: .55; filter: blur(.6px) drop-shadow(0 0 8px rgba(255, 150, 200, .7)); }
-.nebula-trails path { fill: none; stroke: url(#nebula-trail); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 900 300; animation: nb-trail 14s linear infinite; }
-.nebula-trails path:nth-child(3) { stroke-width: 1.4; animation-duration: 19s; }
-.nebula-trails path:nth-child(4) { stroke-width: 1; animation-duration: 25s; animation-direction: reverse; }
-.nebula-shooting-star { position: absolute; top: 12vh; left: 62vw; width: 140px; height: 2px; border-radius: 2px; opacity: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95)); box-shadow: 0 0 10px rgba(200, 230, 255, .9);
-  transform: rotate(-24deg); animation: nb-shoot 9s ease-in 3s infinite; }
-.nebula-shooting-star.is-late { top: 26vh; left: 22vw; width: 100px; animation-delay: 7.5s; animation-duration: 13s; }
-@keyframes nb-clouds { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-3%, 2%, 0) scale(1.04); } }
-@keyframes nb-trail { to { stroke-dashoffset: -2400; } }
-@keyframes nb-shoot { 0%, 88% { opacity: 0; transform: rotate(-24deg) translateX(0); } 90% { opacity: 1; } 100% { opacity: 0; transform: rotate(-24deg) translateX(-460px); } }
-@media (prefers-reduced-motion: reduce) { .nebula-clouds, .nebula-trails path { animation: none !important; } .nebula-shooting-star { display: none; } }
-@keyframes nb-drift { from { transform: translate3d(-4vw, 0, 0) rotate(-4deg); } to { transform: translate3d(6vw, 3vh, 0) rotate(5deg); } }
+    radial-gradient(40% 35% at 92% 100%, rgba(247, 205, 110, .40), transparent 70%),
+    radial-gradient(35% 30% at 30% 0%, rgba(170, 200, 255, .45), transparent 70%),
+    linear-gradient(180deg, #E6EEFB 0%, #ECE8F8 50%, #F5ECF2 78%, #FBEFD9 100%); }
+.nebula-constellations { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nebula-constellations .lines { fill: none; stroke: rgba(200, 150, 40, .35); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.nebula-constellations .stars { fill: #E2A92A; }
+.nebula-twinkle { animation: nb-twinkle 3.5s ease-in-out infinite; }
+.nebula-twinkle.is-late { animation-delay: 1.4s; animation-duration: 4.6s; }
+@keyframes nb-twinkle { 50% { opacity: .35; } }
+/* The nova: the golden star in the top-right (brand identity), about 120px. */
+.nebula-nova { position: absolute; right: 3%; top: 2%; width: 120px; height: 120px; }
+.nebula-nova::before, .nebula-nova::after { content: ''; position: absolute; left: 50%; top: 50%; }
+.nebula-nova::before { width: 120px; height: 1.5px; margin: 0 0 0 -60px; background: linear-gradient(90deg, transparent, rgba(242, 193, 78, .9), transparent);
+  box-shadow: none; }
+.nebula-nova::after { width: 1.5px; height: 120px; margin: -60px 0 0 0; background: linear-gradient(180deg, transparent, rgba(242, 193, 78, .9), transparent); }
+.nebula-nova-core { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #FFF8E1;
+  box-shadow: 0 0 18px 7px rgba(242, 193, 78, .7), 0 0 56px 22px rgba(242, 193, 78, .25); }
 
 /* ---- Respect reduced motion everywhere ---- */
 @media (prefers-reduced-motion: reduce) {
-  .nebula-aurora, .nb-aurora-border::before, .nb-skeleton, .kit-skeleton span { animation: none !important; }
+  .nebula-twinkle, .nb-aurora-border::before, .nb-skeleton, .kit-skeleton span { animation: none !important; }
 }

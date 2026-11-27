@@ -6,8 +6,8 @@
   --nova-sage: var(--nb-success);
   --nova-border: var(--nb-line);
   --nova-muted: var(--nb-haze);
-  --nova-surface: rgba(16, 28, 62, .7);
-  --nova-soft: rgba(150, 182, 255, .06);
+  --nova-surface: #FFFFFF;
+  --nova-soft: rgba(30, 58, 110, .04);
   --nova-danger: var(--nb-danger);
   --nova-sidebar-width: 256px;
   font-family: var(--nb-font-ui);
@@ -163,7 +163,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme .topbar { min-height: 68px; margin-left: 0; padding: 10px 20px; }
   .sidebar-toggle { display: grid; width: 42px; height: 42px; flex: 0 0 42px; align-content: center; justify-items: center; gap: 5px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
   .sidebar-toggle span { width: 17px; height: 2px; border-radius: 2px; background: var(--nova-ink); }
-  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: color-mix(in srgb, var(--nb-void) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: rgba(20, 33, 61, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
   .sidebar-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--nb-starlight) 28%, transparent); border-radius: 7px; color: var(--nb-starlight); background: transparent; font-size: 23px; line-height: 1; }
   .nova-theme .container.has-session { margin-left: 0; padding: 26px 22px 48px; }
 }
@@ -266,7 +266,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-shell [data-sonner-toast] { backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
 
 /* Ctrl+K "Jump to..." palette (cmdk). It is portalled to <body>, outside .nova-theme. */
-.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: color-mix(in srgb, var(--nb-void) 60%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: rgba(20, 33, 61, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 [cmdk-dialog] { position: fixed; z-index: 81; top: 14vh; left: 50%; width: min(100% - 32px, 560px); transform: translateX(-50%); }
 .nb-command { overflow: hidden; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease); }
 .nb-command [cmdk-input] { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); background: transparent; font: 500 var(--nb-text-md) var(--nb-font-ui); outline: none; }
@@ -332,10 +332,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .profile-rows > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
-/* Readability (WCAG AA) of shared elements on the dark glass. */
-/* Links: Glacier instead of the browser's default blue / purple. */
+/* Readability (WCAG AA) of shared elements on white cards. */
+/* Links: the theme blue instead of the browser default blue / purple. */
 .nova-theme a, .nova-theme a:visited { color: var(--nb-glacier); }
-/* Placeholders: Haze (the theme's Dim is too faint to read on the input background). */
+/* Placeholders: secondary text colour (readable on white). */
 .app-shell.nova-theme input::placeholder, .app-shell.nova-theme textarea::placeholder { color: var(--nb-haze); }
 
 /* Printing: white paper and black text. The schedule's own print view (schedule.css) prints
@@ -348,15 +348,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-
-/* ---------- Readability over the sky ----------
-   The bright planet is fixed in the top-right of the screen, behind page headers and hints that
-   sit directly on the background. This scrim darkens only that area, on signed-in pages. It is an
-   ::after of the app shell with z-index -1: painted just above the sky (rendered before the app)
-   and below every page, without creating a new stacking context for the pages. It keeps starlight
-   and haze text at WCAG AA contrast (4.5:1) there. */
-.app-shell.nova-theme:has(main.has-session)::after {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(70vw 48vw at 88vw 0, color-mix(in srgb, var(--nb-void) 94%, transparent) 0%, color-mix(in srgb, var(--nb-void) 94%, transparent) 52%, color-mix(in srgb, var(--nb-void) 70%, transparent) 72%, transparent 100%);
-}
-@media print { .app-shell.nova-theme::after { content: none; } }
