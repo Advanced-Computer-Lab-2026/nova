@@ -4,9 +4,33 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Toaster } from 'sonner';
 import { Command } from 'cmdk';
 import {
-  ArrowLeftRight, BookOpen, Building2, CalendarDays, CalendarRange, CalendarSync, Circle, CirclePlus, FileCheck,
-  GraduationCap, History, House, LayoutGrid, ListX, LogOut, MessageSquareText, Receipt, Repeat, SlidersHorizontal,
-  UserCog, Users, UsersRound, Wallet, X, ChevronsUpDown, UserRound, Search
+  ArrowLeftRight,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  CalendarRange,
+  CalendarSync,
+  Circle,
+  CirclePlus,
+  FileCheck,
+  GraduationCap,
+  History,
+  House,
+  LayoutGrid,
+  ListX,
+  LogOut,
+  MessageSquareText,
+  Receipt,
+  Repeat,
+  SlidersHorizontal,
+  UserCog,
+  Users,
+  UsersRound,
+  Wallet,
+  X,
+  ChevronsUpDown,
+  UserRound,
+  Search
 } from 'lucide-react';
 import { PageTransition } from './theme/nebulaMotion.jsx';
 import { ConfirmDialog, Skeleton } from './pages/pageKit.jsx';
@@ -62,7 +86,8 @@ const NAV_ICONS = {
   'slot-changes': ArrowLeftRight,
   graduation: GraduationCap,
   'extra-hours': CirclePlus,
-  payments: Wallet,
+  payments: Receipt,
+  wallet: Wallet,
   'extra-hours-finance': Receipt,
   accounts: UserCog,
   terms: CalendarRange,
@@ -322,7 +347,7 @@ function App({ onBeforeLogout = liftOff }) {
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'slot-changes', label: 'Slot changes' });
     if (['advisor', 'coordinator'].includes(sessionRole)) items.push({ id: 'graduation', label: 'Graduation plans' });
     if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra hours' });
-    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My payments' });
+    if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My payments' }, { id: 'wallet', label: 'My wallet' });
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-hours finance' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User accounts' },
@@ -736,8 +761,8 @@ function App({ onBeforeLogout = liftOff }) {
         {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
 
-        {/* The wallet belongs with the student's payments, not under every page. */}
-        {session?.user?.role === 'advising_student' && activeSection === 'payments' && (
+        {/* Req 89: the wallet has its own menu item instead of repeating under every page. */}
+        {session?.user?.role === 'advising_student' && activeSection === 'wallet' && (
           <StudentWallet token={session.token} />
         )}
 
