@@ -11,8 +11,9 @@ const EMPTY_FILTERS = { search: '', action: '', from: '', to: '' };
 
 // Turns the chosen filters into query parameters. Dates are whole local days:
 // "from" starts at 00:00 and "to" ends at 23:59:59.999 on the chosen day.
-function filterParams(filters) {
+function filterParams(filters, studentId) {
   const params = new URLSearchParams();
+  if (studentId) params.set('studentId', studentId);
   if (filters.search.trim()) params.set('search', filters.search.trim());
   if (filters.action) params.set('action', filters.action);
   if (filters.from) params.set('from', new Date(`${filters.from}T00:00:00`).toISOString());
@@ -32,7 +33,7 @@ function friendlyError(error) {
   return error.message;
 }
 
-export default function ScheduleActivityHistory({ token }) {
+export default function ScheduleActivityHistory({ token, studentId }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [activities, setActivities] = useState([]);
@@ -51,7 +52,7 @@ export default function ScheduleActivityHistory({ token }) {
   async function exportHistory() {
     setExporting(true); setError(''); setRetry(null);
     try {
-      const blob = await apiRequest(`/schedule-activity/export?${filterParams(appliedFilters).toString()}`, { token, responseType: 'blob' });
+      const blob = await apiRequest(`/schedule-activity/export?${filterParams(appliedFilters, studentId).toString()}`, { token, responseType: 'blob' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -70,7 +71,7 @@ export default function ScheduleActivityHistory({ token }) {
     const requestId = ++latestRequest.current;
     setLoading(true); setError(''); setRetry(null);
     try {
-      const params = filterParams(chosenFilters);
+      const params = filterParams(chosenFilters, studentId);
       params.set('page', String(requestedPage));
       const result = await apiRequest(`/schedule-activity?${params.toString()}`, { token });
       // While typing, an older search can answer after a newer one; only the newest result is shown.
@@ -91,7 +92,7 @@ export default function ScheduleActivityHistory({ token }) {
     finally { if (requestId === latestRequest.current) setLoading(false); }
   }
 
-  useEffect(() => { load(EMPTY_FILTERS); }, [token]);
+  useEffect(() => { load(EMPTY_FILTERS); }, [token, studentId]);
 
   // Live search: results update a moment after the user stops typing, without pressing a button.
   useEffect(() => {
@@ -124,7 +125,7 @@ export default function ScheduleActivityHistory({ token }) {
       <div>
         <p className="eyebrow">Audit history</p>
         <h1 id="schedule-activity-title">Schedule activity history</h1>
-        <p className="kit-hint">Review processing and reopening history across advising schedules.</p>
+        <p className="kit-hint">{studentId ? `Processing and reopening history for ${studentId}.` : 'Review processing and reopening history across advising schedules.'}</p>
       </div>
       <div className="kit-header-actions">
         <MagneticButton type="button" disabled={loading || exporting || !activities.length} title={activities.length ? 'Download the displayed history as a CSV file' : 'There is no history to export'} onClick={exportHistory}>{exporting ? 'Exporting…' : 'Export CSV'}</MagneticButton>

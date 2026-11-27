@@ -21,7 +21,7 @@ export default function AddEligibleCoursePanel({ token, schedule, onAdded }) {
     let cancelled = false;
     setLoading(true);
     setError('');
-    getEligibleCourses(token, schedule.student.studentId, termId)
+    getEligibleCourses(token, schedule.student.studentId, termId, schedule.id)
       .then((result) => { if (!cancelled) setCourses(result.courses); })
       .catch((e) => { if (!cancelled) setError(e.message || 'Eligible courses could not be loaded.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -64,9 +64,10 @@ export default function AddEligibleCoursePanel({ token, schedule, onAdded }) {
           {courses.map((course) => {
             const checked = selectedId === course.courseId;
             return <label key={course.courseId} className={checked ? 'ec-card is-selected' : 'ec-card'}>
-              <input type="radio" name="add-eligible-course" value={course.courseId} checked={checked} onChange={(e) => setSelectedId(e.target.value)} />
+              <input type="radio" name="add-eligible-course" value={course.courseId} checked={checked} disabled={Boolean(course.blockedReason)} onChange={(e) => setSelectedId(e.target.value)} />
               <span className="ec-card-code">{course.code}</span>
               <span className="ec-card-name">{course.name}</span>
+              {course.blockedReason && <small>{course.blockedReason}</small>}
               <span className="ec-card-pills">
                 <span className="ec-pill is-credit">{course.creditHours} hours</span>
                 {course.courseType && <span className="ec-pill">{TYPE_LABELS[course.courseType] ?? course.courseType}</span>}
@@ -74,7 +75,7 @@ export default function AddEligibleCoursePanel({ token, schedule, onAdded }) {
             </label>;
           })}
         </fieldset>
-        <button type="button" className="primary-button ec-add-button" disabled={!selectedId || busy} onClick={addCourse}>{busy ? 'Adding…' : 'Add course'}</button>
+        <button type="button" className="primary-button ec-add-button" disabled={!courses.some(course => course.courseId === selectedId && !course.blockedReason) || busy} onClick={addCourse}>{busy ? 'Adding…' : 'Add course'}</button>
       </div>
     </Expand>
   </section>;

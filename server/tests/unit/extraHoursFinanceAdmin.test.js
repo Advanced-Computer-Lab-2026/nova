@@ -9,7 +9,7 @@ import StudentSchedule from '../../src/models/StudentSchedule.js';
 import User from '../../src/models/User.js';
 import WalletTransaction from '../../src/models/WalletTransaction.js';
 import {
-  exportFinancialRecords, financialRecordsToCsv, findReversalEligibility, getFinancialRecordDetails, reverseFinancialRecord
+  exportFinancialRecords, financialRecordsToCsv, findReversalEligibility, getFinancialRecordDetails, requestFinancialReversal, reverseFinancialRecord
 } from '../../src/services/extraHoursFinanceAdminService.js';
 
 const id = () => new mongoose.Types.ObjectId();
@@ -80,6 +80,22 @@ function mockDatabase({ recordStatus = 'paid', requestStatus, scheduleStatus = '
 describe('Req 101 view an extra-hours financial record', () => {
   afterEach(() => mock.restoreAll());
 
+  it('notifies coordinators at request time without changing the charge or wallet', async () => {
+    const { state, calls } = mockDatabase();
+    const owner = state.record.student;
+    mock.method(ExtraHoursFinancialRecord, 'findOne', filter => {
+      assert.equal(filter.student, owner._id);
+      return query(state.record);
+    });
+    mock.method(Notification, 'insertMany', async entries => calls.notifications.push(...entries));
+    await requestFinancialReversal(String(state.record._id), owner, 'Duplicate charge');
+    assert.equal(state.record.status, 'paid');
+    assert.equal(state.record.reversalRequest.reason, 'Duplicate charge');
+    assert.equal(calls.wallet, null);
+    assert.equal(calls.notifications[0].type, 'financial_reversal_pending');
+    assert.equal(calls.notifications[0].recipient, coordinator._id);
+  });
+
   it('returns the record, the requested courses with prices, and whether it can be refunded', async () => {
     const { state } = mockDatabase();
     const details = await getFinancialRecordDetails(String(state.record._id));
@@ -94,10 +110,10 @@ describe('Req 101 view an extra-hours financial record', () => {
     await assert.rejects(getFinancialRecordDetails('not-an-id'), { statusCode: 400 });
   });
 
-  it('does not display approved but unsettled hours as active', async () => {
+  it('displays approved hours as active while payment is pending', async () => {
     const { state } = mockDatabase({ recordStatus: 'pending', requestStatus: 'awaiting_payment_choice' });
     const details = await getFinancialRecordDetails(String(state.record._id));
-    assert.equal(details.request.hoursActive, false);
+    assert.equal(details.request.hoursActive, true);
   });
 });
 
@@ -122,7 +138,7 @@ describe('Req 102 refund a paid charge or cancel a deferred charge', () => {
     assert.equal(calls.reversal.byName, 'Hany Mostafa');
     assert.deepEqual(calls.reversal.removedCourses, ['CSEN401']);
     assert.equal(details.record.status, 'refunded');
-    assert.ok(calls.notifications.some(({ recipient, type, message }) => String(recipient) === String(coordinator._id) && type === 'financial_reversal_pending' && /refund was processed/i.test(message)));
+    assert.ok(!calls.notifications.some(({ type }) => type === 'financial_reversal_pending'));
     assert.ok(calls.notifications.some(({ recipient, type }) => String(recipient) === String(state.record.student._id) && type === 'refund'));
   });
 
@@ -134,7 +150,7 @@ describe('Req 102 refund a paid charge or cancel a deferred charge', () => {
     assert.equal(calls.requestUpdate.filter.settlementStatus, 'deferred_to_next_installment');
     assert.equal(calls.requestUpdate.update.$set.settlementStatus, 'cancelled');
     assert.equal(calls.requestUpdate.update.$push.history.action, 'deferred_charge_cancelled');
-    assert.ok(calls.notifications.some(({ type, message }) => type === 'financial_reversal_pending' && /deferred charge was cancelled/i.test(message)));
+    assert.ok(!calls.notifications.some(({ type }) => type === 'financial_reversal_pending'));
     assert.ok(calls.notifications.some(({ type }) => type === 'deferred_charge_cancelled'));
   });
 

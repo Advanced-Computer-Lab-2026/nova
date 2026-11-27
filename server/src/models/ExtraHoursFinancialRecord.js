@@ -46,6 +46,7 @@ const schema = new Schema({
   recordDate: { type: Date, required: true, default: Date.now, index: true },
   // Req 102: the reversal history of a refunded payment or cancelled deferred charge. It is
   // kept on the record; nothing about the original payment is deleted.
+  reversalRequest: { at: Date, reason: { type: String, maxlength: 500 } },
   reversal: {
     action: { type: String, enum: ['refunded', 'charge_cancelled'] },
     reason: { type: String, trim: true, maxlength: 500 },

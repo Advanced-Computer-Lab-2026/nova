@@ -1,3 +1,6 @@
+import GraduationPlan from '../../src/models/GraduationPlan.js';
+import ExitExamRequest from '../../src/models/ExitExamRequest.js';
+import ExtraHoursFinancialRecord from '../../src/models/ExtraHoursFinancialRecord.js';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import ExtraHoursRequest from '../../src/models/ExtraHoursRequest.js';
@@ -18,9 +21,12 @@ const query = value => {
   return chain;
 };
 
-async function loadDashboard({ students, swaps = [], slotChanges = [], extraHours = [] }) {
+async function loadDashboard({ students, swaps = [], slotChanges = [], extraHours = [], schedules = [], plans = [], exams = [], reversals = [] }) {
   mock.method(User, 'find', () => query(students));
-  mock.method(StudentSchedule, 'find', () => query([]));
+  mock.method(StudentSchedule, 'find', () => query(schedules));
+  mock.method(GraduationPlan, 'find', () => query(plans));
+  mock.method(ExitExamRequest, 'find', () => query(exams));
+  mock.method(ExtraHoursFinancialRecord, 'find', () => query(reversals));
   mock.method(MandatoryCourseRemoval, 'find', () => query([]));
   mock.method(WholeScheduleSwapRequest, 'find', () => query(swaps));
   mock.method(SlotChangeRequest, 'find', () => query(slotChanges));
@@ -32,6 +38,17 @@ async function loadDashboard({ students, swaps = [], slotChanges = [], extraHour
 
 describe('Req 122 coordinator pending-work dashboard', () => {
   afterEach(() => mock.restoreAll());
+
+  it('distinguishes student review from pending coordinator decisions', async () => {
+    const students = ['review', 'approval'].map(_id => ({ _id, role: 'advising_student', student: { assignedAdvisor: { _id: 'advisor' } } }));
+    const pending = [{ _id: 'request', student: 'approval' }];
+    const result = await loadDashboard({ students, schedules: [{ student: 'review', status: 'ready_for_student_review' }],
+      plans: pending, exams: pending, reversals: pending });
+    assert.equal(result.students[0].status, 'Ready for Student Review');
+    assert.equal(result.students[0].blockingStep, 'Awaiting student review');
+    assert.equal(result.students[1].status, 'Pending Approval');
+    assert.deepEqual(result.students[1].requestTypes, ['Graduation plan', 'Exit exam', 'Financial reversal']);
+  });
 
   it('derives open and completed swap states for both students', async () => {
     const students = [

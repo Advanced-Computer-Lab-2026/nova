@@ -45,7 +45,7 @@ describe('Member 1 requirement logic', () => {
     assert.ok(coordinatorEventCopy.mandatory_course_removal_pending);
     assert.ok(coordinatorEventCopy.extra_hours_pending);
     assert.ok(coordinatorEventCopy.financial_reversal_pending);
-    assert.match(coordinatorEventCopy.financial_reversal_pending[1], /processed and needs your review/i);
+    assert.match(coordinatorEventCopy.financial_reversal_pending[1], /requested a financial reversal and needs your decision/i);
   });
 
   it('creates a weekly calendar event within the term using the university timezone', () => {

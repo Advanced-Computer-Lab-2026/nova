@@ -2,12 +2,19 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateMandatorySelection, validateRemovalReason } from '../../src/services/mandatorySelectionService.js';
 import { calculateAllowance } from '../../src/services/advisingOverviewService.js';
+import { optionalCourseBlockReason } from '../../src/services/eligibleCourseService.js';
 import { buildMandatoryCourseCandidates } from '../../src/services/mandatoryCourseCandidates.js';
 import MandatoryCourseRemoval from '../../src/models/MandatoryCourseRemoval.js';
 
 const course = (id, hours = 6) => ({ _id: id, code: id, creditHours: hours, courseType: 'core' });
 const base = { selected: ['A'], candidates: [course('A')], existing: [], allowance: 30 };
 describe('Requirements 63 and 64', () => {
+  it('requires outstanding mandatory courses first, then permits optional courses within remaining hours', () => {
+    assert.match(optionalCourseBlockReason([{ course: course('MATH') }], 6, 3, true), /MATH/);
+    assert.match(optionalCourseBlockReason([], 0, 3, true), /exceeds/);
+    assert.match(optionalCourseBlockReason([], 2, 3, true), /exceeds/);
+    assert.equal(optionalCourseBlockReason([], 3, 3, true), null);
+  });
   it('counts existing courses and accepts the exact allowance', () => {
     assert.equal(validateMandatorySelection({ ...base, existing: [course('B', 24)] }).hours, 30);
   });

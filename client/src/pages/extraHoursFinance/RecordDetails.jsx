@@ -85,6 +85,7 @@ export default function RecordDetails({ token, recordId, onChanged }) {
       </dl>
     </section>
 
+    {record.reversalRequest && <p role="status">Student requested a reversal on {dateTime(record.reversalRequest.at)}. Reason: {record.reversalRequest.reason}</p>}
     {record.reversal && <section className="ehf-notice is-warning" aria-label="Refund or cancellation">
       <div>
         <strong>{record.reversal.action === 'refunded' ? 'Refunded to the student\'s wallet' : 'Deferred charge cancelled'}</strong>

@@ -76,7 +76,7 @@ describe('Reqs 87, 95, 96: decisions and withdrawal', () => {
     assert.equal('courses' in result, false);
     assert.equal('approvedExtraHours' in result, false);
   });
-  it('activates extra hours only after paid or confirmed deferral settlement states', async () => {
+  it('activates approved extra hours independently of settlement', async () => {
     let query;
     mock.method(ExtraHoursRequest, 'find', value => {
       query = value;
@@ -84,13 +84,13 @@ describe('Reqs 87, 95, 96: decisions and withdrawal', () => {
     });
     const total = await getActivatedExtraHours(id(), id());
     assert.equal(total, 5);
-    assert.deepEqual(query.settlementStatus, { $in: ['paid', 'deferred_to_next_installment'] });
+    assert.equal('settlementStatus' in query, false);
     assert.equal(query.active, true);
     assert.equal(query.decision, 'approved');
-    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'awaiting_payment_choice' }), false);
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'awaiting_payment_choice' }), true);
     assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'paid' }), true);
     assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'deferred_to_next_installment' }), true);
-    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'failed' }), false);
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'failed' }), true);
   });
   it('requires response notes for both approval and rejection', () => {
     for (const decision of ['approved', 'rejected']) {

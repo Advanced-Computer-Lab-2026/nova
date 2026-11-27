@@ -26,18 +26,20 @@ export async function addEligibleStudentScheduleCourse(req, res, next) {
     const schedule = await StudentSchedule.findOne({ _id: scheduleId, student: student._id });
     if (!schedule) throw notFound('Student schedule not found.');
     if (schedule.status !== 'draft') throw conflict('A course can only be added to a draft schedule.');
-    const eligibility = await findEligibleCourses({ studentIdentifier: student.student.studentId, termId: String(schedule.term) });
+    const eligibility = await findEligibleCourses({ studentIdentifier: student.student.studentId, termId: String(schedule.term), draftId: scheduleId });
     const eligible = eligibility.courses.find((course) => course.courseId === courseId);
     if (!eligible) throw conflict('This course is not eligible for the selected student and term, or is mandatory.');
+
+    if (eligible.blockedReason) throw conflict(eligible.blockedReason);
 
     // MongoDB applies this conditional push atomically on the schedule document. Concurrent
     // requests for the same course cannot both append an entry.
     const updated = await StudentSchedule.findOneAndUpdate(
-      { _id: schedule._id, student: student._id, status: 'draft', 'courses.course': { $ne: courseId } },
+      { _id: schedule._id, student: student._id, status: 'draft', updatedAt: schedule.updatedAt, 'courses.course': { $ne: courseId } },
       { $push: { courses: { course: courseId, offering: eligible.offeringId, slots: [], reservedSlots: [] } } },
       { returnDocument: 'after', runValidators: true }
     );
-    if (!updated) throw conflict('The course is already in the schedule or the schedule is no longer a draft.');
+    if (!updated) throw conflict('The draft changed. Refresh and try again.');
     await updated.populate([
       { path: 'term', select: 'academicYear season' },
       { path: 'courses.course', select: 'code name creditHours courseType' },

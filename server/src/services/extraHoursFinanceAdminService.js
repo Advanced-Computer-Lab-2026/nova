@@ -152,6 +152,26 @@ async function removeRequestCoursesFromSchedule(request, session) {
   return entries.map((entry) => requested.get(String(entry.course)));
 }
 
+export async function requestFinancialReversal(recordId, user, reason) {
+  assertRecordId(recordId);
+  const note = typeof reason === 'string' ? reason.trim() : '';
+  if (!note || note.length > MAX_REVERSAL_REASON) throw new PaymentError(400, 'Enter a reason of 1–500 characters.');
+  await withTransaction(async session => {
+    const record = await ExtraHoursFinancialRecord.findOne({ _id: recordId, student: user._id }).session(session).lean();
+    if (!record) throw new PaymentError(404, 'Record not found.');
+    const eligibility = await findReversalEligibility(record, session);
+    if (!eligibility.allowed) throw new PaymentError(409, eligibility.reason);
+    const requested = await ExtraHoursFinancialRecord.findOneAndUpdate(
+      { _id: recordId, student: user._id, status: record.status, 'reversalRequest.at': { $exists: false } },
+      { $set: { reversalRequest: { reason: note, at: new Date() } } }, { session, returnDocument: 'after' }
+    ).lean();
+    if (!requested) throw new PaymentError(409, 'A reversal was already requested or the record changed.');
+    await notifyCoordinatorEvent({ studentId: user._id, event: 'financial_reversal_pending', session,
+      details: `Review the requested ${eligibility.action === 'refund' ? 'refund' : 'deferred-charge cancellation'} for student ${record.studentNumber}. Reason: ${note}`,
+      relatedEntity: { model: 'ExtraHoursFinancialRecord', id: record._id } });
+  });
+}
+
 // Req 102: refund a paid charge to the student's wallet, or cancel an outstanding deferred charge.
 // Both revoke the extra hours (the request stops being active, so its hours no longer count) and
 // take the request's courses out of a not-yet-processed schedule. Everything happens in one
@@ -216,18 +236,6 @@ export async function reverseFinancialRecord(recordId, user, { reason } = {}) {
     return { record: reversed, refund };
   });
 
-  try {
-    await notifyCoordinatorEvent({
-      studentId: result.record.student,
-      event: 'financial_reversal_pending',
-      relatedEntity: { model: 'ExtraHoursFinancialRecord', id: result.record._id },
-      details: result.refund
-        ? 'A refund was processed. Review the financial record history for its reason and audit details.'
-        : 'A deferred charge was cancelled. Review the financial record history for its reason and audit details.'
-    });
-  } catch (error) {
-    console.error('Coordinator financial-reversal notification failed:', error.message);
-  }
   try {
     await notifyStudentEvent({
       studentId: result.record.student,

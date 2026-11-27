@@ -67,18 +67,22 @@ export const coordinatorEventCopy = {
   exit_exam_pending: ['Exit-exam request needs review', 'An exit-exam request is awaiting your decision.'],
   mandatory_course_removal_pending: ['Mandatory-course removal needs review', 'A request to remove a mandatory course is awaiting your decision.'],
   extra_hours_pending: ['Extra-hours request needs review', 'An extra-hours request is awaiting your decision.'],
-  financial_reversal_pending: ['Financial reversal needs review', 'A financial reversal was processed and needs your review.']
+  financial_reversal_pending: ['Financial reversal needs review', 'A student requested a financial reversal and needs your decision.']
 };
 
-export async function notifyCoordinatorEvent({ studentId, event, relatedEntity, details }) {
+export async function notifyCoordinatorEvent({ studentId, event, relatedEntity, details, session }) {
   const copy = coordinatorEventCopy[event];
   if (!copy) return [];
-  const student = await User.findById(studentId).select('fullName');
+  const student = await User.findById(studentId).select('fullName').session(session ?? null);
   if (!student) return [];
-  return notifyCoordinators({
+  const notice = {
     title: copy[0],
     message: `${student.fullName}: ${details || copy[1]}`,
     type: event,
     relatedEntity
-  });
+  };
+  if (!session) return notifyCoordinators(notice);
+  const recipients = await User.find({ role: Role.COORDINATOR, isActive: true }).select('_id').session(session).lean();
+  if (!recipients.length) throw new Error('No active coordinator is available to review the request.');
+  return Notification.insertMany(recipients.map(({ _id }) => ({ ...notice, recipient: _id })), { session });
 }

@@ -4,7 +4,7 @@ import {
 } from '../services/extraHoursPaymentService.js';
 import { renderSettlementDocumentPdf, settlementDocumentFileName } from '../services/extraHoursReceiptPdfService.js';
 import ExtraHoursFinancialRecord from '../models/ExtraHoursFinancialRecord.js';
-import { exportFinancialRecords, getFinancialRecordDetails, reverseFinancialRecord } from '../services/extraHoursFinanceAdminService.js';
+import { exportFinancialRecords, getFinancialRecordDetails, requestFinancialReversal, reverseFinancialRecord } from '../services/extraHoursFinanceAdminService.js';
 
 const handle = fn => async (req, res, next) => {
   try { await fn(req, res); } catch (error) { next(error); }
@@ -68,6 +68,11 @@ export const financialRecordDetails = handle(async (req, res) => {
 });
 
 // Req 102: refund a paid charge to the wallet, or cancel an outstanding deferred charge.
+export const requestReversal = handle(async (req, res) => {
+  await requestFinancialReversal(req.params.recordId, req.user, req.body?.reason);
+  res.status(201).json({ message: 'Reversal request sent to the coordinator.' });
+});
+
 export const reverseRecord = handle(async (req, res) => {
   res.json(await reverseFinancialRecord(req.params.recordId, req.user, req.body ?? {}));
 });
