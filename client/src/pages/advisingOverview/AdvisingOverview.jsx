@@ -141,6 +141,10 @@ function StatusStepper({ workflowStatus, blockingStep, lastUpdatedAt }) {
 // ---- Allowed hours / bachelor project: two identical columns ----
 
 function allowanceSummary(allowance, probation) {
+  // Semesters 1-2: the fixed first-year curriculum load (no probation reduction or increase).
+  if (allowance.firstYearLoad) {
+    return { value: `${allowance.firstYearLoad.totalHours} h`, line: `Fixed first-year curriculum (semester ${allowance.firstYearLoad.semester})` };
+  }
   if (allowance.allowedHours === null) {
     return allowance.semester === null
       ? { value: '—', line: 'Current semester not recorded' }
@@ -153,7 +157,7 @@ function allowanceSummary(allowance, probation) {
 }
 
 function bachelorSummary({ eligible, missingCourses, missingEnglishCourses }) {
-  if (eligible === null) return { value: 'Unknown', line: 'No academic records' };
+  if (eligible === null) return { value: 'Not available', line: 'No academic records yet' };
   if (eligible) {
     return {
       value: 'Eligible',
@@ -194,7 +198,8 @@ function InfoIcon() {
 // calculation uses), so the numbers are never written twice.
 function HoursRule({ allowance, probation, titleId }) {
   const { bands = [], probationReductionPercent: percent, semester } = allowance;
-  const firstYear = Number.isInteger(semester) && allowance.allowedHours === null;
+  const load = allowance.firstYearLoad;
+  const firstYear = Number.isInteger(semester) && semester <= 2;
   const keptPercent = 100 - percent;
   // e.g. 30 × 75 / 100 = 22.5 (integer maths first, so no floating-point noise).
   const exact = allowance.reducedForProbation ? (allowance.standardHours * keptPercent) / 100 : null;
@@ -207,6 +212,13 @@ function HoursRule({ allowance, probation, titleId }) {
           <tr><th scope="col">Semester</th><th scope="col">Standard hours</th></tr>
         </thead>
         <tbody>
+          <tr className={firstYear ? 'is-current' : undefined}>
+            <td>1–2</td>
+            <td>
+              Fixed curriculum load
+              {firstYear && <span className="hours-marker"> ← this student (semester {semester})</span>}
+            </td>
+          </tr>
           {bands.map((band) => {
             const current = isInBand(semester, band);
             return (
@@ -229,7 +241,14 @@ function HoursRule({ allowance, probation, titleId }) {
           {Number.isInteger(exact) ? '' : ` → ${allowance.allowedHours}`} h. Cannot be increased.
         </p>
       )}
-      {firstYear && <p className="hours-pop-text">First-year students follow the fixed curriculum load.</p>}
+      {firstYear && load && (
+        <p className="hours-pop-text">
+          Semester {load.semester} {load.major} curriculum courses in the course catalogue (electives excluded):{' '}
+          {load.courses.map((course) => `${course.code} ${course.creditHours}`).join(' + ')} = {load.totalHours} h.
+          No probation reduction or increase in the first year.
+        </p>
+      )}
+      {firstYear && !load && <p className="hours-pop-text">First-year students follow the fixed curriculum load (no curriculum courses found for this major and semester).</p>}
       {semester === null && <p className="hours-pop-text">The current semester is not recorded.</p>}
     </>
   );
