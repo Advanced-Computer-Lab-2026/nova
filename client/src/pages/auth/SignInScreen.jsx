@@ -1,14 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { KeyRound, Lock, Mail } from 'lucide-react';
 import { prefersReducedMotion } from '../../theme/intro/introSupport.js';
-import MagneticTiles from './MagneticTiles.jsx';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
-// state and the handlers; this component only displays them. Split screen (my-notes/signin-preview.html):
-// the campus photo on the left, the white sign-in card on the twilight sky on the right; phones show
-// only the card. (The space intro that used to play before this screen was removed.)
+// state and the handlers; this component only displays them. The campus photo fills the page and moves
+// slightly with the mouse (depth); the glass sign-in card sits on the right; phones show only the card.
 
 // The logout "lift-off": the workspace pulls away into the stars before the sign-in screen returns.
 // App.jsx awaits it at the start of handleLogout.
@@ -46,16 +44,37 @@ export default function SignInScreen({
   view, email, setEmail, password, setPassword, otp, setOtp, newPassword, setNewPassword,
   message, error, busy, onSubmit, moveTo
 }) {
+  // Depth: the photo, the text and the card shift slightly (by different amounts) as the mouse moves.
+  const stageRef = useRef(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || prefersReducedMotion() || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return undefined;
+    let frame = 0;
+    function onMove(event) {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        stage.style.setProperty('--px', ((event.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+        stage.style.setProperty('--py', ((event.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+      });
+    }
+    function onLeave() { stage.style.setProperty('--px', '0'); stage.style.setProperty('--py', '0'); }
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerleave', onLeave);
+    return () => { cancelAnimationFrame(frame); stage.removeEventListener('pointermove', onMove); stage.removeEventListener('pointerleave', onLeave); };
+  }, []);
+  // The card's star turns 15 degrees for every character typed.
+  const typed = (email?.length || 0) + (password?.length || 0) + (otp?.length || 0) + (newPassword?.length || 0);
+
   return (
-    <div className="signin-stage">
-      {/* Left: the real campus photo with a navy overlay, a few stars, the logo and one line (hidden on phones). */}
+    <div className="signin-stage" ref={stageRef}>
+      {/* The campus photo across the whole page, with the logo and one line (hidden on phones). */}
       <aside className="signin-photo-side" role="img" aria-label="Students walking on the GUC campus">
-        <MagneticTiles />
+        <div className="signin-photo" />
         <div className="signin-brand"><StarMark /><div><b>NOVA</b></div></div>
         <p className="signin-tag">Your schedule,<br /><em>all in one place.</em></p>
       </aside>
 
-      {/* Right: the white sign-in card on the app's twilight sky (its gold stars and nova star show here). */}
+      {/* Right: the glass sign-in card over the photo. */}
       <div className="signin-form-side">
         <motion.section
           className="signin-card"
@@ -64,6 +83,7 @@ export default function SignInScreen({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         >
+          <span className={`signin-card-star${busy ? ' is-busy' : ''}`} style={{ '--turn': `${typed * 15}deg` }} aria-hidden="true"><StarMark size={22} /></span>
           <div className="signin-mobile-brand"><StarMark size={20} /><span>NOVA</span></div>
           <h1 id="signin-title">{view === 'login' ? 'Sign in' : view === 'request' ? 'Reset your password' : 'Enter your code'}</h1>
           <p className="signin-lead">
