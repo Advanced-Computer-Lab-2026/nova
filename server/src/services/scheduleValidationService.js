@@ -1,4 +1,4 @@
-import { SLOT_TYPES, toMinutes } from './scheduleViewService.js';
+import { SLOT_TYPES, findPartlyAssignedGroups, toMinutes } from './scheduleViewService.js';
 import { summarizeScheduleCreditHours } from './scheduleCreditHoursService.js';
 
 // Req 79: every problem that stops a draft advising schedule from being processed.
@@ -107,6 +107,10 @@ export function findDraftValidationIssues({
         issues.push(issue(IssueCategory.SLOT, `${course.code}: no ${type} slot is assigned.`, course.code));
       }
     });
+
+    // A group that meets several times a week needs all of its weekly sessions.
+    findPartlyAssignedGroups(course.code, offering.slots, assigned)
+      .forEach((message) => issues.push(issue(IssueCategory.SLOT, message, course.code)));
   });
 
   sessions.forEach((a, index) => {

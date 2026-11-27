@@ -74,6 +74,26 @@ describe('Req 79 validation issues', () => {
     assert.ok(result.issues.some((item) => /more than one tutorial group/.test(item.message)));
   });
 
+  it('reports a group that meets twice a week when only one of its sessions is assigned', () => {
+    const labFirst = slot('lab', 'Sunday', '10:00', '11:30');
+    const labSecond = slot('lab', 'Sunday', '11:45', '13:15');
+    const lecture = slot('lecture', 'Monday', '08:30', '10:00');
+    const course = validCourse('CSEN 903', [lecture, labFirst]);
+    course.offering.slots = [lecture, labFirst, labSecond, slot('lab', 'Tuesday', '08:30', '10:00', { groupNumber: '2' })];
+    const result = findDraftValidationIssues({ ...base, courses: [course] });
+    assert.deepEqual(result.issues.map((item) => item.message), ['CSEN 903: lab group 1 meets 2 times a week, but only 1 of its sessions is assigned. Also assign Sunday 11:45.']);
+    assert.deepEqual(categories(result), [IssueCategory.SLOT]);
+    assert.equal(result.issues[0].severity, 'blocking');
+  });
+
+  it('accepts a group that meets twice a week when both sessions are assigned', () => {
+    const labFirst = slot('lab', 'Sunday', '10:00', '11:30');
+    const labSecond = slot('lab', 'Sunday', '11:45', '13:15');
+    const course = validCourse('CSEN 903', [labFirst, labSecond]);
+    course.offering.slots = [labFirst, labSecond, slot('lab', 'Tuesday', '08:30', '10:00', { groupNumber: '2' })];
+    assert.deepEqual(findDraftValidationIssues({ ...base, courses: [course] }).issues, []);
+  });
+
   it('reports timetable clashes between courses', () => {
     const a = validCourse('A 101', [slot('lecture', 'Sunday', '08:30', '10:00')]);
     const b = validCourse('B 101', [slot('lecture', 'Sunday', '09:00', '10:30')]);
