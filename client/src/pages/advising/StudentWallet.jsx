@@ -11,6 +11,9 @@ const amountFormat = new Intl.NumberFormat('en', {
   maximumFractionDigits: 2
 });
 
+// "+12.00" / "−12.00", but just "0.00" when nothing moved.
+const signed = (sign, value) => `${value > 0 ? sign : ''}${amountFormat.format(value)}`;
+
 export default function StudentWallet({ token }) {
   const [wallet, setWallet] = useState(null);
   const [error, setError] = useState('');
@@ -42,6 +45,9 @@ export default function StudentWallet({ token }) {
     return () => { cancelled = true; };
   }, [token, refreshVersion]);
 
+  const credits = wallet ? wallet.transactions.filter(item => item.type === 'credit').reduce((sum, item) => sum + item.amount, 0) : 0;
+  const debits = wallet ? wallet.transactions.filter(item => item.type !== 'credit').reduce((sum, item) => sum + item.amount, 0) : 0;
+
   return (
     <section className="role-dashboard wallet-page" aria-label="My wallet">
       {/* Heading row: "Refresh wallet" on the right (same button and handler as before). */}
@@ -71,8 +77,8 @@ export default function StudentWallet({ token }) {
           </article>
           <dl className="wallet-summary">
             <div><dt>Transactions</dt><dd>{wallet.transactions.length}</dd></div>
-            <div><dt>Money in</dt><dd className="is-credit">+{amountFormat.format(wallet.transactions.filter(item => item.type === 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
-            <div><dt>Money out</dt><dd className="is-debit">−{amountFormat.format(wallet.transactions.filter(item => item.type !== 'credit').reduce((sum, item) => sum + item.amount, 0))}</dd></div>
+            <div><dt>Money in</dt><dd className={credits > 0 ? 'is-credit' : undefined}>{signed('+', credits)}</dd></div>
+            <div><dt>Money out</dt><dd className={debits > 0 ? 'is-debit' : undefined}>{signed('−', debits)}</dd></div>
           </dl>
           </div>
 

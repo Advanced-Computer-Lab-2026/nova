@@ -95,3 +95,7 @@
   .nova-theme .eh-page .eh-row-actions button { flex: 1 1 auto; }
   .eh-pager { justify-content: space-between; }
 }
+
+/* UI rules pass (Farah): the list uses the full width, and the payment action is the one main button in its row. */
+.nova-theme .eh-page .eh-list-wrap, .nova-theme .eh-page .eh-list-table { width: 100%; }
+.nova-theme .eh-page .eh-row-actions .eh-pay-button { min-height: 34px; padding: 0 14px; font-size: var(--nb-text-sm); }

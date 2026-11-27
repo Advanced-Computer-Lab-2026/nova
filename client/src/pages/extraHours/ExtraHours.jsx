@@ -6,6 +6,7 @@ import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import './extraHours.css';
 import SettlementPanel from '../extraHoursFinance/SettlementPanel.jsx';
+import { dateTime } from '../extraHoursFinance/financeFormat.jsx';
 
 const labels = {
   pending: 'Pending approval', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn',
@@ -22,7 +23,8 @@ const FILTER_FIELDS = [
   ['settlementStatus', 'Settlement status', ['not_available', 'awaiting_payment_choice', 'paid', 'deferred_to_next_installment', 'failed', 'cancelled', 'refunded']]
 ];
 const money = value => new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(value);
-const date = value => value ? new Date(value).toLocaleString() : '—';
+// Same date format as My payments and the receipts (e.g. "Nov 27, 2026, 11:44 AM").
+const date = dateTime;
 function ItemTable({ request }) {
   return <div className="kit-table-wrap"><table className="kit-table"><caption className="eh-caption">Requested courses and itemized cost</caption>
     <thead><tr><th>Course</th><th>Type</th><th>Credit hours</th><th>Price / hour</th><th>Subtotal</th></tr></thead>
@@ -244,7 +246,7 @@ export default function ExtraHours({ session }) {
   return <div className="kit-page eh-page"><header><h1>Extra-hours requests</h1><p>{user.role === 'advising_student' ? 'Review your requested courses, Coordinator decisions and settlement history.' : 'Manage extra-hours requests and track their decisions and settlement status.'}</p></header>
     <div className="eh-list-view" hidden={showDetails}>
     {user.role === 'advisor' && <CreateRequest token={token} onCreated={() => { setMessage('Request submitted to the Coordinator.'); setRevision(value => value + 1); }} />}
-    <section className="kit-panel eh-panel"><h2>{user.role === 'advising_student' ? 'My requests' : 'Requests'}</h2>
+    <section className="kit-panel eh-panel" aria-label="Requests">{/* The page title already names the list; no second heading. */}
       {/* One "Filters (n)" button with the same filters (same state, same filter() calls, same
           request params); active filters as removable chips with "Clear all". */}
       <FilterBar
@@ -261,7 +263,7 @@ export default function ExtraHours({ session }) {
         {FILTER_FIELDS.map(([key, label, values]) => <FilterField key={key} id={`${id}-${key}`} label={label} active={Boolean(filters[key])}><select id={`${id}-${key}`} value={filters[key]} onChange={event => filter(key, event.target.value)}><option value="">All</option>{values.map(value => <option key={value} value={value}>{labels[value]}</option>)}</select></FilterField>)}
       </FilterBar>
       {loading ? <Skeleton rows lines={5} label="Loading requests…" /> : data && <><p className="eh-count">{data.total} request{data.total === 1 ? '' : 's'}</p>{!data.requests.length ? <EmptyState title={emptyCopy.title} action={filterActive ? <button type="button" disabled={busy} onClick={clearFilters}>Clear filters</button> : null}>{emptyCopy.text}</EmptyState> : <div className="kit-table-wrap eh-list-wrap"><table className="kit-table eh-list-table"><thead><tr><th>Student</th><th>Advisor</th><th>Submitted</th><th>Hours / cost</th><th>Decision</th><th>Settlement</th><th>Details</th></tr></thead><tbody>
-        {data.requests.map(request => <tr key={request._id}><td data-label="Student">{request.studentNumber}<small>{request.student?.fullName}</small></td><td data-label="Advisor">{request.requestedBy?.fullName}</td><td data-label="Submitted">{date(request.createdAt)}</td><td data-label="Hours / cost">{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td data-label="Decision">{labels[request.decision]}</td><td data-label="Settlement">{labels[request.settlementStatus]}</td><td data-label="Details" className="eh-actions-cell"><div className="kit-row-actions eh-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="ehf-primary" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
+        {data.requests.map(request => <tr key={request._id}><td data-label="Student">{request.studentNumber}<small>{request.student?.fullName}</small></td><td data-label="Advisor">{request.requestedBy?.fullName}</td><td data-label="Submitted">{date(request.createdAt)}</td><td data-label="Hours / cost">{request.requestedHours} hours<small>{money(request.totalCost)}</small></td><td data-label="Decision">{labels[request.decision]}</td><td data-label="Settlement">{labels[request.settlementStatus]}</td><td data-label="Details" className="eh-actions-cell"><div className="kit-row-actions eh-row-actions" style={{ justifyContent: 'flex-start' }}>{user.role === 'advising_student' && request.decision === 'approved' && ['awaiting_payment_choice', 'failed', 'cancelled'].includes(request.settlementStatus) && <button className="primary-button eh-pay-button" disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(true); setSelected(request); }}>{request.settlementStatus === 'awaiting_payment_choice' ? 'Pay or defer' : 'Retry payment'}</button>}<button disabled={busy} onClick={event => { returnFocusTo.current = event.currentTarget; setError(''); setMessage(''); setFocusSettlement(false); setSelected(request); }}>View request</button></div></td></tr>)}
       </tbody></table></div>}{(totalPages > 1 || filters.page > 1) && <div className="eh-pager"><button type="button" disabled={filters.page <= 1 || busy} onClick={() => filter('page', filters.page - 1)}>Previous</button><span>Page {filters.page} of {totalPages}</span><button type="button" disabled={filters.page * data.limit >= data.total || busy} onClick={() => filter('page', filters.page + 1)}>Next</button></div>}</>}
     </section>
     {!selected && <>{message && <p role="status">{message}</p>}{error && <p className="eh-error" role="alert">{error}</p>}</>}

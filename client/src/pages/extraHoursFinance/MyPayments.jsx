@@ -100,7 +100,7 @@ export default function MyPayments({ session, onNavigate }) {
         <p className="kit-hint">Payments and installment deferrals for your approved extra credit hours. Open a receipt or confirmation to view or download it.</p>
       </div>
       <div className="kit-header-actions">
-        <button type="button" onClick={() => onNavigate?.('extra-hours')}>Go to my extra-hours requests</button>
+        {records?.length > 0 && <button type="button" onClick={() => onNavigate?.('extra-hours')}>Go to my extra-hours requests</button>}
         <button type="button" onClick={refresh} disabled={!records && !error}>Refresh</button>
       </div>
     </header>
