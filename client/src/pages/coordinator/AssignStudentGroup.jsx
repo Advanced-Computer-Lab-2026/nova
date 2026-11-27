@@ -8,6 +8,8 @@ import {
 import { defaultTermId, MAJORS, SEMESTERS, slotTimes, TYPE_LABELS } from './scheduleTemplateShared.js';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import MiniWeek from './MiniWeek.jsx';
+import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
+import '../schedule/draftWorkflow.css';
 import './scheduleTemplates.css';
 
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
@@ -213,33 +215,40 @@ function AssignStudentGroup({ session }) {
         </div>
       )}
 
-      <form className="tpl-toolbar" onSubmit={(event) => { event.preventDefault(); setFilter('search', searchDraft.trim()); }}>
-        <label className="tpl-field">
-          Term
-          <select value={termId} onChange={(event) => setTermId(event.target.value)} disabled={!terms.length}>
+      {/* UI rule 7: search stays visible; term, major and semester sit behind one "Filters" button
+          (same pattern as the other pages); active filters show as removable chips with "Clear all".
+          Same state and the same request parameters as before. */}
+      <FilterBar
+        id={`${ids}-filters`} label="Search and filters" panelTitle="Filter students"
+        searchLabel="Search students" searchValue={searchDraft} onSearchChange={setSearchDraft}
+        searchPlaceholder="Student ID, name or email" onSearchSubmit={() => setFilter('search', searchDraft.trim())}
+        activeCount={[filters.major, filters.semester].filter(Boolean).length}
+        chips={[
+          ...(filters.search ? [{ name: 'search', text: `Search: ${filters.search}` }] : []),
+          ...(filters.major ? [{ name: 'major', text: `Major: ${filters.major}` }] : []),
+          ...(filters.semester ? [{ name: 'semester', text: `Semester ${filters.semester}` }] : [])
+        ]}
+        onRemoveChip={(name) => { if (name === 'search') setSearchDraft(''); setFilter(name, ''); }}
+        onClearAll={clearFilters} canClear={filtersActive || Boolean(searchDraft)}
+      >
+        <FilterField id={`${ids}-term`} label="Term" active={false}>
+          <select id={`${ids}-term`} value={termId} onChange={(event) => setTermId(event.target.value)} disabled={!terms.length}>
             {terms.map((term) => <option key={term.id} value={term.id}>{term.label}</option>)}
           </select>
-        </label>
-        <label className="tpl-field">
-          Major
-          <select value={filters.major} onChange={(event) => setFilter('major', event.target.value)}>
+        </FilterField>
+        <FilterField id={`${ids}-major`} label="Major" active={Boolean(filters.major)}>
+          <select id={`${ids}-major`} value={filters.major} onChange={(event) => setFilter('major', event.target.value)}>
             <option value="">All majors</option>
             {MAJORS.map((major) => <option key={major} value={major}>{major}</option>)}
           </select>
-        </label>
-        <label className="tpl-field">
-          Semester
-          <select value={filters.semester} onChange={(event) => setFilter('semester', event.target.value)}>
+        </FilterField>
+        <FilterField id={`${ids}-semester`} label="Semester" active={Boolean(filters.semester)}>
+          <select id={`${ids}-semester`} value={filters.semester} onChange={(event) => setFilter('semester', event.target.value)}>
             <option value="">All semesters</option>
             {SEMESTERS.map((semester) => <option key={semester} value={semester}>{semester}</option>)}
           </select>
-        </label>
-        <label className="tpl-field tpl-search">
-          Search
-          <input type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Student ID, name or email" />
-        </label>
-        <button className="secondary-button tpl-search-button" type="submit" disabled={!termId}>Search</button>
-      </form>
+        </FilterField>
+      </FilterBar>
 
       {termHasGroups && !loadingStudents && (
         <p className="tpl-summary">

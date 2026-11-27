@@ -92,6 +92,8 @@ function ScheduleTemplates({ session }) {
   const [templates, setTemplates] = useState([]);
   const [templatesLoading, setTemplatesLoading] = useState(true);
   const [editing, setEditing] = useState(null); // the template being edited, or null when creating
+  // The form is shown only after "New template" or "Edit" (no empty form under the list).
+  const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm());
   const [offerings, setOfferings] = useState([]);
   const [offeringsLoading, setOfferingsLoading] = useState(false);
@@ -165,8 +167,9 @@ function ScheduleTemplates({ session }) {
 
   const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  function startCreate({ focus = true } = {}) {
+  function startCreate({ focus = true, open = true } = {}) {
     setEditing(null);
+    setFormOpen(open);
     setForm(emptyForm(filterTerm || options.terms[0]?.id || ''));
     setPicks({});
     setFormNotice(null);
@@ -175,6 +178,7 @@ function ScheduleTemplates({ session }) {
 
   function startEdit(template) {
     setEditing(template);
+    setFormOpen(true);
     setForm({
       termId: template.term?.id ?? '',
       major: template.major,
@@ -188,7 +192,7 @@ function ScheduleTemplates({ session }) {
 
   // "← Back to templates": leave the editor and return to the list.
   function backToList() {
-    startCreate({ focus: false });
+    startCreate({ focus: false, open: false });
     scrollToElement(listHeadingRef.current);
     listHeadingRef.current?.focus({ preventScroll: true });
   }
@@ -358,7 +362,7 @@ function ScheduleTemplates({ session }) {
                   <td data-label="Major">{template.major}</td>
                   <td data-label="Semester">{template.semester}</td>
                   <td data-label="Courses">
-                    <span className="tpl-chip-list">{template.courses.map((course) => <span key={course.offeringId ?? course.courseCode} className="tpl-chip">{course.courseCode}</span>)}</span>
+                    <span className="tpl-chip-list">{[...template.courses].sort((a, b) => a.courseCode.localeCompare(b.courseCode)).map((course) => <span key={course.offeringId ?? course.courseCode} className="tpl-chip">{course.courseCode}</span>)}</span>
                   </td>
                   <td data-label="Students"><span className="tpl-count"><Users size={14} aria-hidden="true" /> {template.assignedStudentCount}</span></td>
                   <td data-label="Actions" className="tpl-cell-action">
@@ -378,8 +382,8 @@ function ScheduleTemplates({ session }) {
         </div>
       )}
 
-      <form className="tpl-form" onSubmit={handleSubmit} ref={formRef} aria-labelledby={`${ids}-form-title`} noValidate>
-        {editing && (
+      {formOpen && <form className="tpl-form" onSubmit={handleSubmit} ref={formRef} aria-labelledby={`${ids}-form-title`} noValidate>
+        {(
           <button type="button" className="text-button tpl-back" onClick={backToList}>
             <ArrowLeft size={15} aria-hidden="true" /> Back to templates
           </button>
@@ -493,10 +497,10 @@ function ScheduleTemplates({ session }) {
           <button className="primary-button" type="submit" disabled={busy || !canSubmit} aria-describedby={reason ? `${ids}-reason` : undefined}>
             {busy ? 'Saving…' : editing ? 'Save changes' : 'Create template'}
           </button>
-          {editing && <button type="button" className="secondary-button" onClick={backToList} disabled={busy}>Cancel</button>}
+          <button type="button" className="secondary-button" onClick={backToList} disabled={busy}>Cancel</button>
           {reason && !busy && <p className="tpl-reason" id={`${ids}-reason`}>{reason}</p>}
         </div>
-      </form>
+      </form>}
     </section>
   );
 }

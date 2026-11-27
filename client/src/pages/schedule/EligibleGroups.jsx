@@ -73,7 +73,7 @@ function EligibleGroups({ token }) {
                       )}
                     </span>
                   </header>
-                  {group.courses.map((course, index) => (
+                  {[...group.courses].sort((a, b) => String(a.courseCode).localeCompare(String(b.courseCode))).map((course, index) => (
                     <div className="eg-course" key={`${group.templateId}-${course.courseCode}-${index}`}>
                       <strong>{course.courseCode}</strong>
                       <span>{course.courseName}</span>

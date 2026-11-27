@@ -40,7 +40,8 @@ const sessionKeys = (courses) => new Set((courses ?? []).flatMap((course) => cou
 // With `compareTo` (the keys of another group), sessions at the same time glow teal and moved ones violet.
 function GroupCourses({ courses, compareTo }) {
   if (!courses?.length) return <p className="swap-muted">No courses to show.</p>;
-  return courses.map((course) => (
+  // Same order (by course code) in every group, so two schedules line up when compared.
+  return [...courses].sort((a, b) => String(a.courseCode).localeCompare(String(b.courseCode))).map((course) => (
     <div className="swap-course" key={course.courseCode}>
       <strong>{course.courseCode} <span className="swap-muted">{course.courseName}</span></strong>
       <div className="swap-slots">
