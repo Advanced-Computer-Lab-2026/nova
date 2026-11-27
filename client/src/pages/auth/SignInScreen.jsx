@@ -1,16 +1,14 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
-import CampusIllustration from '../dashboard/CampusIllustration.jsx';
-import { hasWebGL, markIntroSeen, prefersReducedMotion, shouldPlayIntro } from '../../theme/intro/introSupport.js';
+import { KeyRound, Lock, Mail } from 'lucide-react';
+import { markIntroSeen, prefersReducedMotion, shouldPlayIntro } from '../../theme/intro/introSupport.js';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
-// state and the handlers; this component only displays them. The 3D intro is loaded lazily, so
-// three.js is only downloaded here, and only when the intro actually plays.
+// state and the handlers; this component only displays them. Split screen (my-notes/signin-preview.html):
+// the campus photo on the left, the white sign-in card on the twilight sky on the right; phones show
+// only the card. The 3D intro is loaded lazily, so three.js is only downloaded when it actually plays.
 const NovaIntro = lazy(() => import('../../theme/intro/NovaIntro.jsx'));
-// The campus at dusk in real-time 3D; the flat drawing stays as the fallback without WebGL.
-const CampusScene = lazy(() => import('./CampusScene.jsx'));
 
 // The logout "lift-off": the workspace pulls away into the stars before the sign-in screen returns.
 // App.jsx awaits it at the start of handleLogout.
@@ -35,12 +33,11 @@ export async function liftOff() {
   }, 60);
 }
 
-function PlanetMark() {
+// The gold 4-point "nova" star (the app logo).
+function StarMark({ size = 28 }) {
   return (
-    <svg className="signin-planet-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <defs><linearGradient id="signin-mark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9EF5E6" /><stop offset="1" stopColor="#B9A6FF" /></linearGradient></defs>
-      <circle cx="20" cy="20" r="10" fill="url(#signin-mark)" />
-      <ellipse cx="20" cy="20" rx="18" ry="5.5" fill="none" stroke="#FFB48A" strokeWidth="2" transform="rotate(-20 20 20)" />
+    <svg className="signin-star-mark" width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" />
     </svg>
   );
 }
@@ -50,53 +47,33 @@ export default function SignInScreen({
   message, error, busy, onSubmit, moveTo
 }) {
   const [introPlaying, setIntroPlaying] = useState(shouldPlayIntro);
-  const [webgl] = useState(hasWebGL);
-  // The campus is prepared (shaders compiled, one frame drawn) at the start, so nothing freezes later,
-  // but it only animates once the intro descends into the atmosphere: one moving 3D scene at a time.
-  const [campusReady, setCampusReady] = useState(() => !shouldPlayIntro());
 
   function introDone() {
     markIntroSeen();
-    setCampusReady(true);
     setIntroPlaying(false);
   }
 
   return (
     <div className="signin-stage">
-      <div className="signin-backdrop" aria-hidden="true">
-        {webgl ? (
-          <Suspense fallback={null}><CampusScene active={campusReady} /></Suspense>
-        ) : (
-          <CampusIllustration />
-        )}
-        <div className="signin-shade" />
-      </div>
+      {/* Left: the real campus photo with a navy overlay, a few stars, the logo and one line (hidden on phones). */}
+      <aside className="signin-photo-side" role="img" aria-label="Students walking on the GUC campus">
+        <div className="signin-brand"><StarMark /><div><b>NOVA</b><small>University</small></div></div>
+        <p className="signin-tag">Your schedule,<br /><em>all in one place.</em></p>
+      </aside>
 
-      <div className="signin-layout">
-        <motion.div
-          className="signin-hero"
-          initial={{ opacity: 0, x: -24 }}
-          animate={introPlaying ? { opacity: 0, x: -24 } : { opacity: 1, x: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-        >
-          <p className="signin-kicker">Welcome to Nova Prime</p>
-          <p className="signin-wordmark">NOVA</p>
-          <p className="signin-university">University</p>
-          <p className="signin-tagline">Your next chapter awaits.</p>
-          <p className="signin-sub">Learn. Connect. Make an impact.</p>
-        </motion.div>
-
+      {/* Right: the white sign-in card on the app's twilight sky (its gold stars and nova star show here). */}
+      <div className="signin-form-side">
         <motion.section
-          className="auth-card signin-card nb-aurora-border"
+          className="signin-card"
+          aria-labelledby="signin-title"
           initial={{ opacity: 0, y: 24 }}
           animate={introPlaying ? { opacity: 0, y: 24 } : { opacity: 1, y: 0 }}
-          transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
+          transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         >
-          <div className="signin-card-brand"><PlanetMark /><span>Nova University</span></div>
-          <p className="eyebrow">Nova · University Schedule Management</p>
-          <h1>{view === 'login' ? 'Welcome back' : view === 'request' ? 'Reset your password' : 'Enter your code'}</h1>
-          <p className="subheading">
-            {view === 'login' && 'Sign in with your GUC account to continue.'}
+          <div className="signin-mobile-brand"><StarMark size={20} /><span>NOVA</span></div>
+          <h1 id="signin-title">{view === 'login' ? 'Sign in' : view === 'request' ? 'Reset your password' : 'Enter your code'}</h1>
+          <p className="signin-lead">
+            {view === 'login' && 'Use your GUC account.'}
             {view === 'request' && 'We’ll email a one-time password to your GUC email address.'}
             {view === 'reset' && <>Enter the six-digit code sent to <strong>{email}</strong>.</>}
           </p>
@@ -106,8 +83,9 @@ export default function SignInScreen({
             {(view === 'login' || view === 'request') && <label className="field signin-field">
               <span>GUC email</span>
               <span className="signin-input"><Mail size={16} strokeWidth={1.75} aria-hidden="true" />
-                <input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@guc.edu.eg" required />
+                <input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@guc.edu.eg" aria-describedby="signin-email-hint" required />
               </span>
+              <small id="signin-email-hint">e.g. name@student.guc.edu.eg</small>
             </label>}
             {view === 'login' && <label className="field signin-field">
               <span>Password</span>
@@ -133,7 +111,6 @@ export default function SignInScreen({
             <button className="primary-button signin-submit" type="submit" disabled={busy}>
               {busy && <span className="signin-spinner" aria-hidden="true" />}
               {busy ? 'Please wait…' : view === 'login' ? 'Sign in' : view === 'request' ? 'Send one-time password' : 'Reset password'}
-              {!busy && <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />}
             </button>
           </form>
           <div className="secondary-actions">
@@ -144,14 +121,13 @@ export default function SignInScreen({
               <button className="text-button muted-link" onClick={() => moveTo('login')}>Back to sign in</button>
             </>}
           </div>
-          <p className="no-signup">Accounts are provided by the university. Sign-up is not available.</p>
-          <footer><ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" /> Secure access for GUC students and staff</footer>
+          <p className="no-signup">Accounts are provided by the university.</p>
         </motion.section>
       </div>
 
       {introPlaying && (
         <Suspense fallback={<div className="nova-intro is-loading" aria-hidden="true" />}>
-          <NovaIntro onDone={introDone} onLanding={() => setCampusReady(true)} />
+          <NovaIntro onDone={introDone} />
         </Suspense>
       )}
     </div>
