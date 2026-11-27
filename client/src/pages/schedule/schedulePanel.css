@@ -37,8 +37,11 @@
   margin-top: var(--nb-space-5); padding: var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg);
   background: var(--nb-glass); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur);
 }
-.nova-theme .schedule-slot-assignment.sp-tool > h3 { margin: 0 0 var(--nb-space-1); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
-.nova-theme .schedule-slot-assignment.sp-tool > .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.nova-theme .schedule-slot-assignment.sp-tool .ec-add-head { margin-bottom: var(--nb-space-4); }
+.nova-theme .schedule-slot-assignment.sp-tool .ec-add-head h3 { margin: 0 0 var(--nb-space-1); color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
+.nova-theme .schedule-slot-assignment.sp-tool .ec-add-head .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.nova-theme .schedule-slot-assignment.sp-tool .ec-add-toggle { display: inline-flex; align-items: center; min-height: 40px; margin: 0; border-radius: var(--nb-radius-pill); }
+.nova-theme .schedule-slot-assignment.sp-tool .ec-add-toggle[aria-expanded="true"] { border-color: var(--nb-aurora); color: var(--nb-aurora); }
 
 /* ---- Course rows (one radio row per course in the draft) ---- */
 .nova-theme .schedule-slot-assignment .sp-course-rows { display: grid; gap: var(--nb-space-2); min-width: 0; margin: var(--nb-space-4) 0; padding: 0; border: 0; }

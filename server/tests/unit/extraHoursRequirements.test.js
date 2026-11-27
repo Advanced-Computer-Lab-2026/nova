@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 import mongoose from 'mongoose';
-import { quoteExtraHours, transitionExtraHours } from '../../src/services/extraHoursRules.js';
+import { isExtraHoursActivated, quoteExtraHours, transitionExtraHours } from '../../src/services/extraHoursRules.js';
 import { buildExtraHoursQuote, findVisibleRequest, graduationEvidence, scopeFor } from '../../src/services/extraHoursService.js';
 import { decideExtraHours, listExtraHours, withdrawExtraHours } from '../../src/controllers/extraHoursController.js';
 import ExtraHoursRequest from '../../src/models/ExtraHoursRequest.js';
@@ -12,6 +12,7 @@ import AcademicRecord from '../../src/models/AcademicRecord.js';
 import GraduationPlan from '../../src/models/GraduationPlan.js';
 import StudentSchedule from '../../src/models/StudentSchedule.js';
 import ExitExamRequest from '../../src/models/ExitExamRequest.js';
+import { getActivatedExtraHours } from '../../src/services/scheduleCreditHoursService.js';
 import router from '../../src/routes/extraHoursRoutes.js';
 
 const id = () => String(new mongoose.Types.ObjectId());
@@ -68,11 +69,28 @@ describe('Reqs 87, 95, 96: decisions and withdrawal', () => {
   it('approval awaits payment choice and records the response without activating a schedule', () => {
     const result = transitionExtraHours({ decision: 'pending' }, 'approved', 'coordinator', ' Confirmed ');
     assert.equal(result.settlementStatus, 'awaiting_payment_choice');
+    assert.equal(result.active, true);
     assert.equal(result.responseNote, 'Confirmed');
     assert.equal(result.event.decision, 'approved');
     assert.equal(result.event.actor, 'coordinator');
     assert.equal('courses' in result, false);
     assert.equal('approvedExtraHours' in result, false);
+  });
+  it('activates extra hours only after paid or confirmed deferral settlement states', async () => {
+    let query;
+    mock.method(ExtraHoursRequest, 'find', value => {
+      query = value;
+      return { select() { return this; }, lean: async () => [{ requestedHours: 2 }, { requestedHours: 3 }] };
+    });
+    const total = await getActivatedExtraHours(id(), id());
+    assert.equal(total, 5);
+    assert.deepEqual(query.settlementStatus, { $in: ['paid', 'deferred_to_next_installment'] });
+    assert.equal(query.active, true);
+    assert.equal(query.decision, 'approved');
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'awaiting_payment_choice' }), false);
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'paid' }), true);
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'deferred_to_next_installment' }), true);
+    assert.equal(isExtraHoursActivated({ active: true, decision: 'approved', settlementStatus: 'failed' }), false);
   });
   it('requires response notes for both approval and rejection', () => {
     for (const decision of ['approved', 'rejected']) {

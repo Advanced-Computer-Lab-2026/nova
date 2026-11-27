@@ -41,7 +41,7 @@ export const assignDraftCourseSlots = (token, studentId, scheduleId, courseId, s
     { method: 'POST', body: { slotIds }, token }
   );
 
-// Req 77: replace one already assigned lecture, tutorial or lab slot.
+// Req 77: change an assigned component by replacing all weekly sessions in its group.
 export const changeStudentScheduleSlot = (token, studentId, scheduleId, courseId, slotId, replacementSlotId) =>
   apiRequest(
     `/schedules/students/${encodeURIComponent(studentId)}/${encodeURIComponent(scheduleId)}/courses/${encodeURIComponent(courseId)}/slots/${encodeURIComponent(slotId)}`,

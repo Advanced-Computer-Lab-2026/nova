@@ -13,6 +13,7 @@ import SlotChangeRequest, {
 } from '../models/SlotChangeRequest.js';
 import User from '../models/User.js';
 import { notifyAssignedAdvisor } from '../services/notificationService.js';
+import { assertOneGroupPerType } from '../services/scheduleSlotAssignmentService.js';
 import {
   buildScheduleView,
   findCurrentSchedule,
@@ -633,6 +634,11 @@ export async function getSlotChangeAlternatives(req, res, next) {
 
     const entry = schedule?.courses.find((item) => item.offering.equals(request.offering));
     const assignedToStudent = new Set((entry?.slots ?? []).map(String));
+    const remainingComponentGroups = new Set((entry?.slots ?? [])
+      .filter((id) => !id.equals(request.currentSlot.slotId))
+      .map((id) => offering.slots.id(id))
+      .filter((slot) => slot?.type === request.componentType)
+      .map((slot) => String(slot.groupNumber).trim().toLocaleLowerCase()));
     const others = schedule ? await otherSessionsOf(schedule, request, null) : [];
     const currentLive = offering.slots.id(request.currentSlot.slotId);
 
@@ -648,11 +654,15 @@ export async function getSlotChangeAlternatives(req, res, next) {
         const view = offeringSlotView(slot);
         const clashes = others.filter((other) => overlaps(view, other)).map(clashLabel);
         const isFull = view.remainingSeats <= 0;
+        const groupKey = String(slot.groupNumber).trim().toLocaleLowerCase();
+        const groupConflict = remainingComponentGroups.size > 1
+          || (remainingComponentGroups.size === 1 && !remainingComponentGroups.has(groupKey));
         return {
           ...view,
           isFull,
           clashes,
-          canChoose: !isFull && clashes.length === 0
+          groupConflict,
+          canChoose: !isFull && clashes.length === 0 && !groupConflict
         };
       })
       .sort((a, b) => dayIndex(a.day) - dayIndex(b.day) || toMinutes(a.startTime) - toMinutes(b.startTime));
@@ -771,6 +781,11 @@ export async function decideSlotChangeRequest(req, res, next) {
           if (newSlot._id.equals(request.currentSlot.slotId) || entry.slots.some((slotId) => slotId.equals(newSlot._id))) {
             throw httpError(400, 'Choose a slot the student is not already in.');
           }
+          assertOneGroupPerType(
+            entry.slots.map(String).filter((id) => id !== String(request.currentSlot.slotId)),
+            [newSlot],
+            offering
+          );
 
           const newView = offeringSlotView(newSlot);
           const clashes = (await otherSessionsOf(schedule, request, session)).filter((other) => overlaps(newView, other));

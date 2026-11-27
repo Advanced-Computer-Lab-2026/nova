@@ -93,6 +93,12 @@ describe('Req 101 view an extra-hours financial record', () => {
   it('refuses an invalid record ID', async () => {
     await assert.rejects(getFinancialRecordDetails('not-an-id'), { statusCode: 400 });
   });
+
+  it('does not display approved but unsettled hours as active', async () => {
+    const { state } = mockDatabase({ recordStatus: 'pending', requestStatus: 'awaiting_payment_choice' });
+    const details = await getFinancialRecordDetails(String(state.record._id));
+    assert.equal(details.request.hoursActive, false);
+  });
 });
 
 describe('Req 102 refund a paid charge or cancel a deferred charge', () => {

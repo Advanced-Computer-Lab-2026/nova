@@ -9,6 +9,8 @@
 }
 .nova-theme .eligible-courses-panel h2 { margin: 0 0 var(--nb-space-1); color: var(--nb-starlight); font: 650 var(--nb-text-lg)/1.3 var(--nb-font-display); }
 .nova-theme .eligible-courses-panel .section-hint { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.nova-theme .eligible-courses-panel .ec-add-toggle { display: inline-flex; align-items: center; min-height: 40px; margin: 0; border-radius: var(--nb-radius-pill); }
+.nova-theme .eligible-courses-panel .ec-add-toggle[aria-expanded="true"] { border-color: var(--nb-aurora); color: var(--nb-aurora); }
 
 .eligible-courses-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 1fr) auto; align-items: end; gap: var(--nb-space-3); margin-top: var(--nb-space-4); }
 .eligible-courses-form label { display: grid; gap: 6px; color: var(--nb-haze); font-size: var(--nb-text-xs); font-weight: 650; }
@@ -72,7 +74,7 @@
   .eligible-courses-form { grid-template-columns: 1fr; }
   .nova-theme .eligible-courses-form button { width: 100%; }
   .nova-theme .eligible-courses-panel.ec-panel, .nova-theme .ec-add-panel { padding: var(--nb-space-4); }
-  .nova-theme .ec-add-panel .ec-add-toggle, .nova-theme .ec-add-body .ec-add-button { width: 100%; justify-content: center; }
+  .nova-theme .ec-add-panel .ec-add-toggle, .nova-theme .eligible-courses-panel .ec-add-toggle, .nova-theme .ec-add-body .ec-add-button { width: 100%; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
