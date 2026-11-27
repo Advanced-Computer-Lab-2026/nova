@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
 import { prefersReducedMotion } from '../../theme/intro/introSupport.js';
+import CampusDepthPhoto from './CampusDepthPhoto.jsx';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
 // state and the handlers; this component only displays them. The campus photo fills the page and moves
-// slightly with the mouse (depth); the glass sign-in card sits on the right; phones show only the card.
+// with real depth as the mouse moves (CampusDepthPhoto); the glass card sits in the middle; phones show only the card.
 
 // The logout "lift-off": the workspace pulls away into the stars before the sign-in screen returns.
 // App.jsx awaits it at the start of handleLogout.
@@ -44,7 +45,7 @@ export default function SignInScreen({
   view, email, setEmail, password, setPassword, otp, setOtp, newPassword, setNewPassword,
   message, error, busy, onSubmit, moveTo
 }) {
-  // Depth: the photo, the text and the card shift slightly (by different amounts) as the mouse moves.
+  // The logo and line drift very slightly with the mouse (the photo's depth is in CampusDepthPhoto).
   const stageRef = useRef(null);
   useEffect(() => {
     const stage = stageRef.current;
@@ -81,12 +82,12 @@ export default function SignInScreen({
     <div className="signin-stage" ref={stageRef}>
       {/* The campus photo across the whole page, with the logo and one line (hidden on phones). */}
       <aside className="signin-photo-side" role="img" aria-label="Students walking on the GUC campus">
-        <div className="signin-photo" />
+        <CampusDepthPhoto />
         <div className="signin-brand"><StarMark /><div><b>NOVA</b></div></div>
-        <p className="signin-tag">Your schedule,<br /><em>all in one place.</em></p>
+        <p className="signin-tag">Everything your <em>semester</em> needs.</p>
       </aside>
 
-      {/* Right: the glass sign-in card over the photo. */}
+      {/* The glass sign-in card, centered over the photo. */}
       <div className="signin-form-side">
         <motion.section
           className="signin-card"
