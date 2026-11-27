@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import CalendarOAuthState from '../models/CalendarOAuthState.js';
 import User from '../models/User.js';
 import StudentSchedule from '../models/StudentSchedule.js';
-import { buildGoogleAuthorizationUrl, encryptCalendarTokens, exchangeGoogleCode, getGoogleAccessToken, googleCalendarConfigured, googleCalendarRequest } from '../services/googleCalendarService.js';
+import { buildGoogleAuthorizationUrl, encryptCalendarTokens, exchangeGoogleCode, getGoogleAccessToken, googleCalendarConfigured, googleCalendarRequest, saveCalendarSlot } from '../services/googleCalendarService.js';
 
 const UNIVERSITY_TIMEZONE = process.env.UNIVERSITY_TIMEZONE || 'Africa/Cairo';
 
@@ -32,6 +32,7 @@ export async function connectGoogleCalendar(req, res, next) {
 export async function googleCalendarCallback(req, res) {
   try {
     const { code, state, error } = req.query;
+    if (error === 'access_denied') return res.redirect(frontendUrl('cancelled'));
     if (error || typeof code !== 'string' || typeof state !== 'string') return res.redirect(frontendUrl('failed'));
     const claims = jwt.verify(state, process.env.JWT_SECRET, { issuer: 'nova-calendar' });
     if (claims.purpose !== 'google-calendar-oauth') return res.redirect(frontendUrl('failed'));
@@ -40,7 +41,8 @@ export async function googleCalendarCallback(req, res) {
     if (!stateRecord) return res.redirect(frontendUrl('failed'));
     const tokens = await exchangeGoogleCode(code);
     if (!tokens.refreshToken) throw new Error('Google did not return a refresh token. Disconnect and reconnect with consent.');
-    await User.findByIdAndUpdate(claims.userId, { $set: { 'calendarConnections.google.encryptedTokens': encryptCalendarTokens(tokens), 'calendarConnections.google.connectedAt': new Date(), 'calendarConnections.google.calendarId': 'primary' } });
+    const user = await User.findByIdAndUpdate(claims.userId, { $set: { 'calendarConnections.google.encryptedTokens': encryptCalendarTokens(tokens), 'calendarConnections.google.connectedAt': new Date(), 'calendarConnections.google.calendarId': 'primary' } });
+    if (!user) return res.redirect(frontendUrl('failed'));
     return res.redirect(frontendUrl('connected'));
   } catch (error) {
     console.error('Google Calendar callback failed:', error.message);
@@ -123,8 +125,7 @@ export async function syncProcessedSchedule(req, res, next) {
         const slotKey = `${scheduleId}:${String(slot._id)}`;
         retained.add(slotKey);
         const prior = existing.get(slotKey);
-        if (prior) await googleCalendarRequest(auth.accessToken, `/calendars/${calendarId}/events/${encodeURIComponent(prior.id)}`, { method: 'PUT', body: JSON.stringify(event) });
-        else await googleCalendarRequest(auth.accessToken, `/calendars/${calendarId}/events`, { method: 'POST', body: JSON.stringify(event) });
+        await saveCalendarSlot(auth.accessToken, `/calendars/${calendarId}/events`, event, prior?.id);
         synchronized += 1;
       }
     }

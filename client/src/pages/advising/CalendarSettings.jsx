@@ -10,8 +10,6 @@ export default function CalendarSettings({ token }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   useEffect(() => {
-    const result = new URLSearchParams(window.location.search).get('calendar');
-    if (result) { setMessage(result === 'connected' ? 'Google Calendar connected.' : 'Google Calendar could not be connected.'); window.history.replaceState({}, '', window.location.pathname); }
     apiRequest('/calendar/status', { token }).then(setStatus).catch(e => setError(e.message));
   }, [token]);
   async function connect() {
