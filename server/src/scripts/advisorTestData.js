@@ -12,18 +12,20 @@ export const advisors = [
 // The workflow status and blocking step are calculated from the student's schedule and advisor
 // (see services/workflowStatusService.js), so each test student gets a schedule in that status,
 // or none (null) to show "Not Started".
+// Advising reasons use the same wording as the main seed (src/data/seed.js), so the filter shows one list.
+// Pending requests are read live from the real requests (Req 52), so the stored pendingRequestType column is left empty.
 // [studentId, fullName, major, semester, standing, advisingReason, schedule status, pendingRequestType, advisor index or null]
 export const students = [
-  ['98-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'probation', 'draft', 'extra_hours', 0],
-  ['98-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'failed_courses', 'ready_for_student_review', null, 0],
-  ['98-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'probation', null, null, 0],
-  ['98-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'transfer', 'processed', null, 1],
-  ['98-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'bachelor_project', 'draft', 'course_removal', 1],
-  ['98-1006', 'Laila Hany', 'CS', 6, 'Probation', 'probation', null, 'extra_hours', 1],
-  ['98-2007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'failed_courses', 'processed', null, 0],
-  ['98-2008', 'Hana Sherif', 'CS', 4, 'Probation', 'probation', 'ready_for_student_review', null, 1],
-  ['98-2009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'transfer', null, null, null],
-  ['98-2010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'failed_courses', null, 'exit_exam', null]
+  ['98-1001', 'Ali Hassan', 'CS', 5, 'Probation', 'Academic probation', 'draft', null, 0],
+  ['98-1002', 'Sara Mahmoud', 'CS', 7, 'Good Academic Standing', 'Failed a core course', 'ready_for_student_review', null, 0],
+  ['98-1003', 'Youssef Ibrahim', 'DMET', 5, 'Probation', 'Academic probation', null, null, 0],
+  ['98-1004', 'Nour Samy', 'DMET', 3, 'Good Academic Standing', 'Transfer student', 'processed', null, 1],
+  ['98-1005', 'Karim Tarek', 'CS', 8, 'Good Academic Standing', 'Bachelor project', 'draft', null, 1],
+  ['98-1006', 'Laila Hany', 'CS', 6, 'Probation', 'Academic probation', null, null, 1],
+  ['98-2007', 'Mostafa Ehab', 'DMET', 4, 'Good Academic Standing', 'Failed a core course', 'processed', null, 0],
+  ['98-2008', 'Hana Sherif', 'CS', 4, 'Probation', 'Academic probation', 'ready_for_student_review', null, 1],
+  ['98-2009', 'Adham Walid', 'DMET', 2, 'Good Academic Standing', 'Transfer student', null, null, null],
+  ['98-2010', 'Farida Nabil', 'CS', 6, 'Good Academic Standing', 'Failed a core course', null, null, null]
 ];
 
 export const coordinator = { fullName: 'Test Coordinator', email: 'test.coordinator@guc.edu.eg' };
