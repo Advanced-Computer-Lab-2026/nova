@@ -199,7 +199,7 @@ function ProjectForm({ token, studentId, draft, onSaved, onRemoved, onCancel, on
 // overview shows; nothing is changed here): the project can only be added to a draft.
 const NO_DRAFT_HINTS = {
   Processed: 'Schedule is processed. Reopen it to add the project.',
-  'Ready for Student Review': 'Schedule is with the student for review. Return it to draft to add the project.'
+  'Ready for Student Review': 'Schedule is with the student for review. The project can be added once it is a draft again.'
 };
 
 function BachelorProjectFact({ token, studentId, summary, workflowStatus }) {

@@ -53,8 +53,15 @@ export default function MyExitExams({ token }) {
     );
   }
 
-  // No request for this student: the section is not shown at all.
-  if (!requests.length) return null;
+  // No request yet: say so, and what would lead to one (empty state instead of a missing section).
+  if (!requests.length) {
+    return (
+      <section className="my-exit" aria-labelledby={`${ids}-title`}>
+        <h3 className="my-exit-label" id={`${ids}-title`}>Exit exam</h3>
+        <p className="section-hint">No exit-exam requests. Your advisor can request one if exactly one failed course remains.</p>
+      </section>
+    );
+  }
 
   return (
     <section className="my-exit" aria-labelledby={`${ids}-title`}>
