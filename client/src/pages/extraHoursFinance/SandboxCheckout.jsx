@@ -6,7 +6,8 @@ import './extraHoursFinance.css';
 
 // Reqs 91 and 93: hosted checkout page of the sandbox payment gateway. It plays the role of a
 // third-party site (its own look, no Nova login). Card fields live only in this page's memory and
-// are sent once to the gateway; nothing is saved in the browser.
+// are sent once to the gateway; nothing is saved in the browser (autocomplete is off, so browsers do
+// not offer to save the test card).
 const TEST_CARDS = [
   ['4242 4242 4242 4242', 'Payment succeeds'],
   ['4000 0000 0000 0002', 'Card declined'],
@@ -144,21 +145,21 @@ export default function SandboxCheckout({ sessionId }) {
     <p className="sbx-test-banner">Test mode. Use a test card below; no real money is moved.</p>
     <div className="sbx-shell">
       {summary}
-      <form className="sbx-form" onSubmit={pay} noValidate={false}>
+      <form className="sbx-form" onSubmit={pay} noValidate={false} autoComplete="off">
         <h1>Pay with card</h1>
         <CardPreview card={card} flipped={cvcFocused} />
         <label className="sbx-field">Name on card
-          <input ref={firstField} name="cc-name" autoComplete="cc-name" required maxLength="100" value={card.holderName} onChange={change('holderName')} />
+          <input ref={firstField} name="sbx-holder" autoComplete="off" data-lpignore="true" data-1p-ignore required maxLength="100" value={card.holderName} onChange={change('holderName')} />
         </label>
         <label className="sbx-field">Card number
-          <input name="cc-number" autoComplete="cc-number" inputMode="numeric" required placeholder="1234 1234 1234 1234" value={card.cardNumber} onChange={change('cardNumber')} />
+          <input name="sbx-card" autoComplete="off" data-lpignore="true" data-1p-ignore inputMode="numeric" required placeholder="1234 1234 1234 1234" value={card.cardNumber} onChange={change('cardNumber')} />
         </label>
         <div className="sbx-row">
           <label className="sbx-field">Expiry
-            <input name="cc-exp" autoComplete="cc-exp" inputMode="numeric" required placeholder="MM/YY" value={card.expiry} onChange={change('expiry')} />
+            <input name="sbx-expiry" autoComplete="off" data-lpignore="true" data-1p-ignore inputMode="numeric" required placeholder="MM/YY" value={card.expiry} onChange={change('expiry')} />
           </label>
           <label className="sbx-field">Security code
-            <input name="cc-csc" autoComplete="cc-csc" inputMode="numeric" required placeholder="CVC" value={card.cvc} onChange={change('cvc')} onFocus={() => setCvcFocused(true)} onBlur={() => setCvcFocused(false)} />
+            <input name="sbx-code" autoComplete="off" data-lpignore="true" data-1p-ignore inputMode="numeric" required placeholder="CVC" value={card.cvc} onChange={change('cvc')} onFocus={() => setCvcFocused(true)} onBlur={() => setCvcFocused(false)} />
           </label>
         </div>
         {error && <p className="sbx-error" role="alert">{error}</p>}
