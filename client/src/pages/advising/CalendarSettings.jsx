@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarSync } from 'lucide-react';
 import { apiRequest } from '../../api/apiClient.js';
+import { openCalendarAuthorization } from '../../api/calendarNavigation.js';
 import '../dashboard/dashboard.css';
 
 export default function CalendarSettings({ token }) {
@@ -15,7 +16,10 @@ export default function CalendarSettings({ token }) {
   }, [token]);
   async function connect() {
     setLoading(true); setError('');
-    try { const result = await apiRequest('/calendar/google/connect', { method: 'POST', body: {}, token }); window.location.assign(result.authorizationUrl); }
+    try {
+      const result = await apiRequest('/calendar/google/connect', { method: 'POST', body: {}, token });
+      openCalendarAuthorization(result.authorizationUrl, () => setLoading(false));
+    }
     catch (e) { setError(e.message); setLoading(false); }
   }
   async function sync() {

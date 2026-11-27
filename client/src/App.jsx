@@ -55,6 +55,7 @@ import StudentWallet from './pages/advising/StudentWallet.jsx';
 import ScheduleTemplates from './pages/coordinator/ScheduleTemplates.jsx';
 import AssignStudentGroup from './pages/coordinator/AssignStudentGroup.jsx';
 import ScheduleActivityHistory from './pages/advising/ScheduleActivityHistory.jsx';
+import { openCalendarAuthorization } from './api/calendarNavigation.js';
 import CalendarSettings from './pages/advising/CalendarSettings.jsx';
 import WorkspaceDashboard from './pages/dashboard/WorkspaceDashboard.jsx';
 import MemberOnePanels from './pages/dashboard/MemberOnePanels.jsx';
@@ -568,7 +569,7 @@ function App({ onBeforeLogout = liftOff }) {
     setCalendarBusy(true); setCalendarError('');
     try {
       const result = await post('/calendar/google/connect', {}, session.token);
-      window.location.assign(result.authorizationUrl);
+      openCalendarAuthorization(result.authorizationUrl, () => setCalendarBusy(false));
     } catch (fetchError) { setCalendarError(fetchError.message); setCalendarBusy(false); }
   }
 
