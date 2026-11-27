@@ -64,6 +64,29 @@ export async function findCurrentSchedule(studentUserId) {
   return current;
 }
 
+// A lecture, tutorial or lab group may meet more than once a week (for example lab group 1 on
+// Sunday 10:00 and 11:45). A student in that group attends every one of its weekly sessions, so
+// assigning only some of them leaves the schedule incomplete (Reqs 79/80: every lecture, tutorial
+// and lab slot must be assigned). Returns one message per partly assigned group.
+// offeringSlots and assignedSlots are plain slots with an id (or _id / slotId), type and groupNumber.
+export function findPartlyAssignedGroups(code, offeringSlots, assignedSlots) {
+  const key = (slot) => String(slot.id ?? slot._id ?? slot.slotId);
+  const group = (slot) => String(slot.groupNumber).trim().toLocaleLowerCase();
+  const assignedIds = new Set(assignedSlots.map(key));
+  const messages = [];
+  SLOT_TYPES.forEach((type) => {
+    const chosen = [...new Set(assignedSlots.filter((slot) => slot.type === type).map(group))];
+    if (chosen.length !== 1) return; // none chosen, or several groups (reported separately)
+    const inGroup = offeringSlots.filter((slot) => slot.type === type && group(slot) === chosen[0]);
+    const missing = inGroup.filter((slot) => !assignedIds.has(key(slot)));
+    if (missing.length === 0) return;
+    const label = inGroup.find((slot) => assignedIds.has(key(slot)))?.groupNumber ?? chosen[0];
+    const when = missing.map((slot) => `${normalizeDay(slot.day)} ${slot.startTime}`).join(', ');
+    messages.push(`${code}: ${type} group ${label} meets ${inGroup.length} times a week, but only ${inGroup.length - missing.length} of its sessions ${inGroup.length - missing.length === 1 ? 'is' : 'are'} assigned. Also assign ${when}.`);
+  });
+  return messages;
+}
+
 // Resolves the slot IDs saved on each scheduled course into the offering's slot details.
 function resolveCourses(schedule) {
   return schedule.courses.map((entry) => {
@@ -100,6 +123,7 @@ function resolveCourses(schedule) {
       // Used only for the completeness check below; removed before sending the response.
       offeringExists: Boolean(entry.offering),
       offeredTypes: SLOT_TYPES.filter((type) => offeringSlots.some((slot) => slot.type === type)),
+      partlyAssigned: findPartlyAssignedGroups(entry.course?.code ?? 'N/A', offeringSlots, slots),
       missingSlots
     };
   });
@@ -129,6 +153,7 @@ function findScheduleIssues(courses) {
         issues.push(`${course.code}: no ${type} slot is assigned.`);
       }
     });
+    issues.push(...course.partlyAssigned);
     course.slots.forEach((slot) => sessions.push({ ...slot, code: course.code }));
   });
 
@@ -196,7 +221,7 @@ export function buildScheduleView(schedule, student) {
       major: student.student?.major ?? null,
       currentSemester: student.student?.currentSemester ?? null
     },
-    courses: resolvedCourses.map(({ offeringExists, offeredTypes, missingSlots, ...course }) => course),
+    courses: resolvedCourses.map(({ offeringExists, offeredTypes, missingSlots, partlyAssigned, ...course }) => course),
     days,
     daysOff
   };
