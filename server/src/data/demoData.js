@@ -16,11 +16,13 @@ export const DEMO_ADVISING_STUDENTS = [
   { fullName: 'Demo Draft Issues', email: 'demo.draftissues@student.guc.edu.eg', studentId: '95-1005', major: 'DMET', semester: 5, standing: 'Probation', gpa: 3.9, reason: 'Academic probation', schedule: 'draft', wallet: 0, history: { failed: [{ code: 'MATH203', retake: null }], unattended: ['ELCT301'] } }
 ];
 
-// Normal students for whole-schedule swaps: two with exactly the same CS semester 3 courses in
-// groups 1 and 2, and one DMET student with different courses (must not see their requests).
+// Normal students for whole-schedule swaps: two with exactly the same CS semester 3 courses, one in
+// group 1 and one in the demo's own group 9 (tutorial and lab group 2, every weekly session, so the
+// swap really changes the timetable and does not depend on teammates' templates), and one DMET
+// student with different courses (must not see their requests). slotGroup: the tutorial/lab group.
 export const DEMO_NORMAL_STUDENTS = [
   { fullName: 'Demo Swap Requester', email: 'demo.swap1@student.guc.edu.eg', studentId: '95-2001', major: 'CS', semester: 3, gpa: 2.0, group: '1' },
-  { fullName: 'Demo Swap Partner', email: 'demo.swap2@student.guc.edu.eg', studentId: '95-2002', major: 'CS', semester: 3, gpa: 2.1, group: '2' },
+  { fullName: 'Demo Swap Partner', email: 'demo.swap2@student.guc.edu.eg', studentId: '95-2002', major: 'CS', semester: 3, gpa: 2.1, group: '9', slotGroup: '2' },
   { fullName: 'Demo Other Courses', email: 'demo.swap3@student.guc.edu.eg', studentId: '95-2003', major: 'DMET', semester: 5, gpa: 2.4, group: '1' }
 ];
 
