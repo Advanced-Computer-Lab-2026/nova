@@ -25,6 +25,8 @@
  */
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import { requestContext, setCurrentActor } from '../services/requestContext.js';
+import { DEMO_ADVISING_STUDENTS, DEMO_ADVISOR_EMAIL, DEMO_NORMAL_STUDENTS } from './demoData.js';
 import bcrypt from 'bcryptjs';
 import Role from './enums/role.enum.js';
 import {
@@ -656,6 +658,9 @@ async function seedUsersAndWorkflow(term, idByCode, offeringByCode, templateByKe
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
 
   const coordinator = await findOrCreateUser({ ...COORDINATOR, passwordHash, role: ROLES.COORDINATOR });
+  // Processing a schedule must be done by staff (StudentSchedule rule), so the seeded processed
+  // schedules are recorded as processed by the seeded Coordinator.
+  setCurrentActor(coordinator);
   await findOrCreateUser({ ...ADMINISTRATOR, passwordHash, role: ROLES.ADMINISTRATOR });
 
   const advisorByKey = new Map();
@@ -833,11 +838,79 @@ async function seedExtras(term) {
  * 5. RUN
  * ========================================================================== */
 
+/* Optional demo accounts (only with --demo); see demoData.js. Built with the same steps as the
+ * seeded students above, so every rule (hours, schedules, seats) applies to them in the same way. */
+async function seedDemo(term, idByCode, offeringByCode, templateByKey) {
+  const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
+  const coordinator = await User.findOne({ email: COORDINATOR.email });
+  const advisor = await User.findOne({ email: DEMO_ADVISOR_EMAIL });
+  if (!coordinator || !advisor) throw new Error('Run the normal seed first: the Coordinator and the demo advisor are missing.');
+  setCurrentActor(coordinator);
+
+  for (const [index, def] of DEMO_ADVISING_STUDENTS.entries()) {
+    const onProbation = def.standing === 'Probation';
+    const { years, completedHours } = buildAcademicHistory(50 + index, def.major, def.semester, onProbation, def.history, idByCode);
+    const student = await findOrCreateUser({
+      fullName: def.fullName, email: def.email, passwordHash, role: ROLES.ADVISING_STUDENT, isActive: true,
+      student: {
+        studentId: def.studentId, major: def.major, currentSemester: def.semester, academicStanding: def.standing,
+        advisingReason: def.reason, gpa: def.gpa, completedHours, assignedAdvisor: advisor._id
+      }
+    });
+    if (!student || student.role !== ROLES.ADVISING_STUDENT) continue;
+    const active = await AdvisorAssignment.findOne({ student: student._id, unassignedAt: null });
+    count('AdvisorAssignment', !active);
+    if (!active) await AdvisorAssignment.create({ student: student._id, advisor: advisor._id, assignedBy: coordinator._id, assignedAt: new Date() });
+    if (def.schedule !== 'none') {
+      const group = index % 2 === 0 ? '1' : '2';
+      await seedSchedule({
+        student, term, status: def.schedule, groupNumber: group,
+        courses: offeringsFor(offeringByCode, def.major, def.semester).map((offering) => ({ course: offering.course, offering: offering._id, slots: slotIdsForGroup(offering, group) }))
+      });
+    }
+    for (const [academicYear, courses] of years) {
+      const existing = await AcademicRecord.findOne({ student: student._id, academicYear });
+      count('AcademicRecord', !existing);
+      if (!existing) await AcademicRecord.create({ student: student._id, academicYear, courses });
+    }
+    if (def.wallet > 0) {
+      const existing = await WalletTransaction.findOne({ student: student._id, description: 'Demo wallet top-up' });
+      count('WalletTransaction', !existing);
+      if (!existing) await WalletTransaction.create({ student: student._id, type: 'credit', amount: def.wallet, balanceAfter: def.wallet, description: 'Demo wallet top-up' });
+    }
+  }
+
+  for (const def of DEMO_NORMAL_STUDENTS) {
+    // Use the cohort's template for this group; create group 2 the same way as group 1 if missing.
+    const query = { term: term._id, major: def.major, semester: def.semester, groupNumber: def.group };
+    let template = def.group === '1' ? templateByKey.get(`${def.major}|${def.semester}`) ?? await ScheduleTemplate.findOne(query) : await ScheduleTemplate.findOne(query);
+    count('ScheduleTemplate', !template);
+    if (!template) {
+      template = await ScheduleTemplate.create({
+        ...query,
+        courses: offeringsFor(offeringByCode, def.major, def.semester).map((offering) => ({ offering: offering._id, selectedSlots: slotIdsForGroup(offering, def.group) }))
+      });
+    }
+    const student = await findOrCreateUser({
+      fullName: def.fullName, email: def.email, passwordHash, role: ROLES.NORMAL_STUDENT, isActive: true,
+      student: {
+        studentId: def.studentId, major: def.major, currentSemester: def.semester, academicStanding: 'Good Academic Standing',
+        gpa: def.gpa, completedHours: completedHoursUpTo(def.major, def.semester), standardScheduleTemplate: template._id
+      }
+    });
+    if (!student || student.role !== ROLES.NORMAL_STUDENT) continue;
+    await seedSchedule({
+      student, term, status: 'processed', sourceTemplate: template._id, groupNumber: template.groupNumber,
+      courses: template.courses.map((entry) => ({ course: offeringByCodeById(offeringByCode, entry.offering)?.course, offering: entry.offering, slots: entry.selectedSlots })).filter((entry) => entry.course)
+    });
+  }
+}
+
 async function main() {
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI is missing. Run this from the server folder so server/.env is loaded.');
   }
-  await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.MONGO_DB_NAME || 'nova' });
+  await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.MONGO_DB_NAME || process.env.DB_NAME || 'nova' });
   console.log(`Connected to database "${mongoose.connection.name}". Synchronizing seeded catalogue data...\n`);
 
   await removeObsoleteImportedCourses();
@@ -845,7 +918,12 @@ async function main() {
   const term = await seedTerm();
   const offeringByCode = await seedOfferings(term, idByCode);
   const templateByKey = await seedTemplates(term, offeringByCode);
-  await seedUsersAndWorkflow(term, idByCode, offeringByCode, templateByKey);
+  // Run inside a request context so the Coordinator can be set as the acting staff member.
+  await new Promise((resolve, reject) => {
+    requestContext(null, null, () => seedUsersAndWorkflow(term, idByCode, offeringByCode, templateByKey)
+      .then(() => (process.argv.includes('--demo') ? seedDemo(term, idByCode, offeringByCode, templateByKey) : null))
+      .then(resolve, reject));
+  });
   await seedExtras(term);
 
   const capacityReconciliation = await reconcileScheduleCapacity();
@@ -855,6 +933,10 @@ async function main() {
   console.table(stats);
 
   console.log(`\nAll seeded accounts use the password: ${SEED_PASSWORD}`);
+  if (process.argv.includes('--demo')) {
+    console.log('Demo accounts (same password):');
+    console.table([...DEMO_ADVISING_STUDENTS, ...DEMO_NORMAL_STUDENTS].map((s) => ({ name: s.fullName, email: s.email, id: s.studentId })));
+  }
   console.table([
     { role: 'coordinator', name: COORDINATOR.fullName, email: COORDINATOR.email },
     { role: 'administrator', name: ADMINISTRATOR.fullName, email: ADMINISTRATOR.email },
