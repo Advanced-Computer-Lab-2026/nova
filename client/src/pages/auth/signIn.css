@@ -78,3 +78,34 @@
 @media (prefers-reduced-motion: reduce) {
   .signin-spinner { animation-duration: 1.6s; }
 }
+
+/* ---------- Left: the magnetic NOVA tiles (MagneticTiles.jsx) ---------- */
+.signin-photo-side > .mt-field { position: absolute; inset: 0; z-index: 1; --tile-scale: 1; --light-x: 50%; --light-y: 45%; }
+.signin-photo-side > .signin-brand, .signin-photo-side > .signin-tag { z-index: 2; pointer-events: none; }
+/* Soft light that follows the cursor. */
+.mt-field::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s var(--nb-ease);
+  background: radial-gradient(260px circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--nb-gold-2) 20%, transparent), color-mix(in srgb, var(--nb-void) 6%, transparent) 45%, transparent 70%); }
+.mt-field.is-lit::before { opacity: 1; }
+.mt-tile { --px: calc(var(--size) * var(--tile-scale) * 1px); --shadow-x: 0px; --shadow-y: 10px; --gloss-x: 30%; --gloss-y: 20%;
+  position: absolute; display: grid; place-items: center; width: var(--px); height: var(--px); margin: calc(var(--px) / -2) 0 0 calc(var(--px) / -2);
+  overflow: hidden; border-radius: calc(var(--px) * .2); cursor: default; user-select: none; will-change: transform; touch-action: manipulation;
+  box-shadow: var(--shadow-x) var(--shadow-y) calc(var(--px) * .45) color-mix(in srgb, var(--nb-starlight) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--nb-void) 55%, transparent); }
+/* Gloss highlight that turns toward the light. */
+.mt-tile::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(circle at var(--gloss-x) var(--gloss-y), color-mix(in srgb, var(--nb-void) 45%, transparent), transparent 60%); }
+.mt-tile svg { position: relative; z-index: 1; width: 46%; height: 46%; fill: currentColor; stroke: currentColor; }
+.mt-letter { position: relative; z-index: 1; font-family: var(--nb-font-display); font-size: calc(var(--px) * .5); font-weight: 700; line-height: 1; letter-spacing: 0; }
+.mt-tile.mt-kind-letter, .mt-tile.mt-kind-glass { color: var(--nb-navy); border: 1px solid color-mix(in srgb, var(--nb-void) 70%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--nb-void) 96%, transparent), color-mix(in srgb, var(--nb-deep) 82%, transparent));
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mt-kind-letter:nth-child(2) .mt-letter, .mt-kind-letter:nth-child(4) .mt-letter { color: var(--nb-blue); }
+.mt-tile.mt-kind-gold { color: var(--nb-navy); background: linear-gradient(150deg, var(--nb-gold-2), var(--nb-gold)); }
+.mt-tile.mt-kind-navy { color: var(--nb-gold); background: linear-gradient(150deg, color-mix(in srgb, var(--nb-navy) 80%, var(--nb-blue)), var(--nb-navy)); }
+.mt-tile.mt-kind-blue { color: var(--nb-void); background: linear-gradient(150deg, color-mix(in srgb, var(--nb-blue) 85%, var(--nb-void)), var(--nb-blue)); }
+.mt-tile.mt-kind-lavender { color: var(--nb-void); background: linear-gradient(150deg, color-mix(in srgb, var(--nb-violet) 45%, var(--nb-void)), color-mix(in srgb, var(--nb-violet) 75%, var(--nb-void))); }
+/* Click: a small light pulse. */
+.mt-pulse { position: absolute; z-index: 2; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--nb-void) 90%, transparent), color-mix(in srgb, var(--nb-gold-2) 60%, transparent) 55%, transparent 72%);
+  animation: mt-pulse .7s var(--nb-ease) forwards; }
+@keyframes mt-pulse { from { transform: scale(1); opacity: .95; } to { transform: scale(18); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mt-pulse { display: none; } .mt-field::before { display: none; } }
