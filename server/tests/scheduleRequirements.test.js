@@ -5,17 +5,16 @@
 //   2. npm run dev                  (in another terminal, server on PORT from .env)
 //   3. npm run test:schedule
 //
-// The test creates one template and moves one student, then puts everything back.
+// The test creates and cleans up its own student, templates, courses and offerings.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { applyMongoDnsServers } from '../src/config/db.js';
-import ScheduleTemplate from '../src/models/ScheduleTemplate.js';
+import { createScheduleFixture } from './scheduleFixture.js';
 
 const API = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 5000}/api`;
 const PASSWORD = process.env.SEED_PASSWORD ?? 'Nova@2026';
 const COORDINATOR = 'coordinator.nova@guc.edu.eg';
-const CS3_STUDENT = { email: 'student11.nova@student.guc.edu.eg', studentId: '61-2001' }; // CS, semester 3
 const DMET5_STUDENT = { studentId: '61-2003' }; // DMET, semester 5
 const TEST_GROUP = `T${Date.now().toString().slice(-6)}`;
 
@@ -34,7 +33,7 @@ const login = async (email) => {
   return data.token;
 };
 
-// First slot of every type for each offering (the seed gives each cohort a clash-free grid).
+// The fixture provides one lecture per offering on different days.
 const coursesFrom = (offerings) =>
   offerings.map((offering) => ({
     offering: offering.id,
@@ -50,50 +49,22 @@ describe('Requirements 28, 29, 30 and 34', () => {
   let offerings;
   let templateId;
   let originalTemplateId;
+  let owned;
 
   before(async () => {
     coordinator = await login(COORDINATOR);
-    student = await login(CS3_STUDENT.email);
-
-    const options = await call('GET', '/coordinator/schedule-templates/form-options', { token: coordinator });
-    assert.equal(options.status, 200);
-    // The database can hold several terms (teammates add their own), so use the first one
-    // that really has published CS semester 3 offerings, which is the seeded term.
-    for (const term of options.data.terms) {
-      const result = await call('GET', `/coordinator/schedule-templates/offerings?term=${term.id}&major=CS&semester=3`, {
-        token: coordinator
-      });
-      assert.equal(result.status, 200);
-      if (result.data.offerings.length > 0) {
-        termId = term.id;
-        offerings = result.data.offerings;
-        break;
-      }
-    }
-    assert.ok(offerings?.length > 0, 'No term has published CS semester 3 offerings. Run the seed.');
-
-    const students = await call('GET', `/coordinator/schedule-students?term=${termId}&search=${CS3_STUDENT.studentId}`, {
-      token: coordinator
-    });
-    originalTemplateId = students.data.students[0]?.currentTemplateId;
+    applyMongoDnsServers();
+    await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.DB_NAME || 'nova' });
+    owned = await createScheduleFixture('normal_student', PASSWORD);
+    student = await login(owned.student.email);
+    termId = owned.term.id;
+    originalTemplateId = owned.template.id;
+    offerings = owned.offerings;
   });
 
   after(async () => {
-    // Put the student back in their original group, then delete the test template.
-    if (originalTemplateId) {
-      await call('PUT', `/coordinator/students/${CS3_STUDENT.studentId}/schedule`, {
-        token: coordinator,
-        body: { templateId: originalTemplateId }
-      });
-    }
-    if (templateId && process.env.MONGO_URI) {
-      applyMongoDnsServers();
-      await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.DB_NAME || 'nova' });
-      await ScheduleTemplate.deleteOne({ _id: templateId });
-      await mongoose.disconnect();
-    } else if (templateId) {
-      console.warn(`MONGO_URI not set: delete the test template (group ${TEST_GROUP}) by hand.`);
-    }
+    try { await owned?.cleanup(); }
+    finally { await mongoose.disconnect(); }
   });
 
   it('rejects calls without a login (401) and with the wrong role (403)', async () => {
@@ -155,18 +126,18 @@ describe('Requirements 28, 29, 30 and 34', () => {
   });
 
   it('30: assigns a CS semester 3 student to the new group', async () => {
-    const { status, data } = await call('PUT', `/coordinator/students/${CS3_STUDENT.studentId}/schedule`, {
+    const { status, data } = await call('PUT', `/coordinator/students/${owned.studentId}/schedule`, {
       token: coordinator,
       body: { templateId }
     });
     assert.equal(status, 200, JSON.stringify(data));
 
-    const list = await call('GET', `/coordinator/schedule-students?term=${termId}&search=${CS3_STUDENT.studentId}`, { token: coordinator });
+    const list = await call('GET', `/coordinator/schedule-students?term=${termId}&search=${owned.studentId}`, { token: coordinator });
     assert.equal(list.data.students[0].currentTemplateId, templateId);
   });
 
   it('30: assigning the same group again is a 409, a wrong cohort is a 400', async () => {
-    const same = await call('PUT', `/coordinator/students/${CS3_STUDENT.studentId}/schedule`, { token: coordinator, body: { templateId } });
+    const same = await call('PUT', `/coordinator/students/${owned.studentId}/schedule`, { token: coordinator, body: { templateId } });
     assert.equal(same.status, 409);
 
     const wrongCohort = await call('PUT', `/coordinator/students/${DMET5_STUDENT.studentId}/schedule`, { token: coordinator, body: { templateId } });

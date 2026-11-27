@@ -9,6 +9,8 @@ import AcademicRecord from '../src/models/AcademicRecord.js';
 import MandatoryCourseRemoval from '../src/models/MandatoryCourseRemoval.js';
 import CourseOffering from '../src/models/CourseOffering.js';
 import StudentSchedule from '../src/models/StudentSchedule.js';
+import { createScheduleFixture } from './scheduleFixture.js';
+import Notification from '../src/models/Notification.js';
 import User from '../src/models/User.js';
 
 const API = process.env.API_URL ?? `http://localhost:${process.env.PORT ?? 5000}/api`;
@@ -35,6 +37,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   let normalStudent;
   let administrator;
   let fixture;
+  let owned;
   let temporaryRecordId;
   let temporaryRemovalId;
   let scheduleSnapshots = [];
@@ -43,56 +46,23 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   before(async () => {
     advisor = await login('advisor2.nova@guc.edu.eg');
     coordinator = await login('coordinator.nova@guc.edu.eg');
-    normalStudent = await login('student02.nova@student.guc.edu.eg');
+    normalStudent = await login('student11.nova@student.guc.edu.eg');
     administrator = await login('admin.nova@guc.edu.eg');
 
     if (!process.env.MONGO_URI) throw new Error('MONGO_URI is required to run Req 72 integration tests.');
     applyMongoDnsServers();
     await mongoose.connect(process.env.MONGO_URI, { dbName: process.env.DB_NAME || 'nova' });
 
-    const students = await User.find({ role: 'advising_student', isActive: true })
-      .select('student.studentId')
-      .lean();
-    for (const candidate of students) {
-      const studentId = candidate.student?.studentId;
-      if (!studentId) continue;
-
-      const scheduleResult = await call('GET', `/schedules/students/${encodeURIComponent(studentId)}`, { token: advisor });
-      const schedule = scheduleResult.data.schedule;
-      if (scheduleResult.status !== 200 || schedule?.status !== 'draft') continue;
-
-      const historyResult = await call('GET', `/academic-history/students/${encodeURIComponent(studentId)}`, { token: advisor });
-      if (historyResult.status !== 200) continue;
-      const mandatoryIds = new Set((historyResult.data.remaining || [])
-        .filter((course) => ['failed', 'unattended'].includes(course.status))
-        .map((course) => String(course.courseId)));
-      const course = schedule.courses.find((item) =>
-        !mandatoryIds.has(String(item.courseId)) && item.slots?.length > 0
-      );
-      if (!course) continue;
-
-      const mongoSchedule = await StudentSchedule.findById(schedule.id).lean();
-      const scheduledCourse = mongoSchedule?.courses.find((entry) => String(entry.course) === String(course.courseId));
-      if (!scheduledCourse) continue;
-      const offering = await CourseOffering.findById(scheduledCourse.offering).lean();
-      if (!offering || course.slots.some((viewSlot) => !offering.slots.some((slot) => String(slot._id) === String(viewSlot.slotId)))) continue;
-
-      fixture = {
-        studentId,
-        schedule,
-        mongoSchedule,
-        course,
-        slotIds: scheduledCourse.slots.map(String),
-        offeringId: String(scheduledCourse.offering),
-        capacitySnapshots: course.slots.map((viewSlot) => {
-          const slot = offering.slots.find((entry) => String(entry._id) === String(viewSlot.slotId));
-          return { offeringId: String(offering._id), slotId: String(slot._id), assignedStudentCount: slot.assignedStudentCount };
-        })
-      };
-      break;
-    }
-
-    assert.ok(fixture, 'Seed data must include an advising draft with a scheduled non-mandatory course.');
+    owned = await createScheduleFixture('advising_student', PASSWORD);
+    const { studentId } = owned;
+    const result = await call('GET', `/schedules/students/${studentId}`, { token: advisor });
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    const schedule = result.data.schedule;
+    const mongoSchedule = await StudentSchedule.findById(schedule.id).lean();
+    const offering = owned.offerings[0];
+    fixture = { studentId, schedule, mongoSchedule, course: schedule.courses[0],
+      slotIds: offering.slots.map(slot => slot.id), offeringId: offering.id,
+      capacitySnapshots: offering.slots.map(slot => ({ offeringId: offering.id, slotId: slot.id, assignedStudentCount: slot.assignedStudentCount })) };
   });
 
   beforeEach(async () => {
@@ -111,6 +81,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
 
   afterEach(async () => {
     if (temporaryRemovalId) {
+      await Notification.deleteMany({ 'relatedEntity.id': temporaryRemovalId });
       await MandatoryCourseRemoval.deleteOne({ _id: temporaryRemovalId });
       temporaryRemovalId = null;
     }
@@ -141,7 +112,8 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
   });
 
   after(async () => {
-    if (mongoose.connection.readyState) await mongoose.disconnect();
+    try { await owned?.cleanup(); }
+    finally { await mongoose.disconnect(); }
   });
 
   const path = () => `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses/${fixture.course.courseId}`;
@@ -151,7 +123,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
     const termId = fixture.schedule.term?.id ?? fixture.schedule.term?._id;
     const eligibility = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
     assert.equal(eligibility.status, 200, JSON.stringify(eligibility.data));
-    const candidate = eligibility.data.courses.find((item) => !fixture.mongoSchedule.courses.some((entry) => String(entry.course) === item.courseId));
+    const candidate = eligibility.data.courses.find((item) => item.courseId === owned.courses[1].id);
     assert.ok(candidate, 'Seed data must include an eligible non-mandatory course not already selected.');
     const beforeOffering = await CourseOffering.findById(candidate.offeringId).lean();
     const target = `/schedules/students/${encodeURIComponent(fixture.studentId)}/${fixture.schedule.id}/courses`;
@@ -192,7 +164,7 @@ describe('Requirement 72: remove a non-mandatory course from an advising draft',
     const records = await AcademicRecord.find({ student: profile._id }).lean();
     const previouslyReviewed = new Set((await MandatoryCourseRemoval.distinct('course', { student: profile._id })).map(String));
     const initial = await call('GET', `/advising-course-eligibility/students/${encodeURIComponent(fixture.studentId)}/courses?termId=${encodeURIComponent(termId)}`, { token: advisor });
-    const candidate = initial.data.courses.find((course) => !previouslyReviewed.has(course.courseId));
+    const candidate = initial.data.courses.find((course) => course.courseId === owned.courses[1].id && !previouslyReviewed.has(course.courseId));
     assert.ok(candidate, 'Seed data must include an otherwise-eligible course without a prior Req69 review.');
 
     for (const record of records.filter((item) => item.courses.some((attempt) => String(attempt.course) === candidate.courseId))) {
