@@ -57,7 +57,7 @@ export default function SignInScreen({
     <div className="signin-stage">
       {/* Left: the real campus photo with a navy overlay, a few stars, the logo and one line (hidden on phones). */}
       <aside className="signin-photo-side" role="img" aria-label="Students walking on the GUC campus">
-        <div className="signin-brand"><StarMark /><div><b>NOVA</b><small>University</small></div></div>
+        <div className="signin-brand"><StarMark /><div><b>NOVA</b></div></div>
         <p className="signin-tag">Your schedule,<br /><em>all in one place.</em></p>
       </aside>
 
