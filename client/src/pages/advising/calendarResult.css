@@ -1,0 +1,14 @@
+.calendar-result {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.calendar-result > section {
+  width: min(100%, 30rem);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.calendar-result p { margin-bottom: 1.5rem; }

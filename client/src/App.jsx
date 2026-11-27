@@ -462,11 +462,6 @@ function App({ onBeforeLogout = liftOff }) {
 
   useEffect(() => {
     if (!session?.token || !['normal_student', 'advising_student'].includes(session.user.role)) return;
-    const callbackStatus = new URLSearchParams(window.location.search).get('calendar');
-    if (callbackStatus) {
-      setCalendarMessage(callbackStatus === 'connected' ? 'Google Calendar connected. Sync your processed schedule when you are ready.' : 'Google Calendar could not be connected. Please try again.');
-      window.history.replaceState({}, '', window.location.pathname);
-    }
     request('/calendar/status', session.token).then(setCalendarStatus).catch(fetchError => setCalendarError(fetchError.message));
   }, [session?.token]);
 

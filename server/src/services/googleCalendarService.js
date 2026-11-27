@@ -101,8 +101,41 @@ export async function googleCalendarRequest(accessToken, path, options = {}) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(result.error?.message || 'Google Calendar request failed.');
+    error.googleStatus = response.status;
+    error.googleReason = result.error?.errors?.[0]?.reason;
     error.statusCode = response.status === 401 ? 401 : 502;
     throw error;
   }
   return result;
+}
+
+export async function saveCalendarSlot(accessToken, eventsPath, event, listedId) {
+  const update = id => googleCalendarRequest(accessToken, eventsPath + '/' + encodeURIComponent(id), {
+    method: 'PUT', body: JSON.stringify({ ...event, id })
+  });
+  if (listedId) {
+    try { return await update(listedId); }
+    catch (error) { if (![404, 410].includes(error.googleStatus)) throw error; }
+  }
+
+  let id = event.id;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    try {
+      return await googleCalendarRequest(accessToken, eventsPath, { method: 'POST', body: JSON.stringify({ ...event, id }) });
+    } catch (error) {
+      if (error.googleStatus !== 409 || error.googleReason !== 'duplicate') throw error;
+    }
+    let existing;
+    try { existing = await googleCalendarRequest(accessToken, eventsPath + '/' + id); }
+    catch (error) { if (![404, 410].includes(error.googleStatus)) throw error; }
+    const tags = existing?.extendedProperties?.private;
+    const target = event.extendedProperties.private;
+    if (existing && existing.status !== 'cancelled' && tags?.novaManagedBy === 'nova' &&
+        tags.novaScheduleId === target.novaScheduleId && tags.novaSlotId === target.novaSlotId) {
+      return update(id);
+    }
+    // Google can reserve deleted IDs. Concurrent retries must choose the same replacement.
+    id = crypto.createHash('sha256').update(id + ':replacement').digest('hex').slice(0, 32);
+  }
+  throw new Error('Could not assign a Google Calendar event ID to this schedule slot.');
 }
