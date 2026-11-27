@@ -66,8 +66,13 @@ describe('Requirement 76: assign course slots to an advising draft', () => {
         { type: 'lecture', groupNumber: 'L2', day: 'Sunday', startTime: '09:30', endTime: '10:30', room: 'R76-L2', maximumCapacity: 2, assignedStudentCount: 0 },
         { type: 'lecture', groupNumber: 'L3', day: 'Tuesday', startTime: '09:00', endTime: '10:00', room: 'R76-L3', maximumCapacity: 2, assignedStudentCount: 0 },
         { type: 'tutorial', groupNumber: 'T1', day: 'Sunday', startTime: '10:00', endTime: '11:00', room: 'R76-T', maximumCapacity: 2, assignedStudentCount: 0 },
+        { type: 'tutorial', groupNumber: 'T1', day: 'Tuesday', startTime: '12:00', endTime: '13:00', room: 'R76-T2', maximumCapacity: 2, assignedStudentCount: 0 },
+        { type: 'tutorial', groupNumber: 'T2', day: 'Monday', startTime: '10:00', endTime: '11:00', room: 'R76-T2', maximumCapacity: 2, assignedStudentCount: 0 },
+        { type: 'tutorial', groupNumber: 'T2', day: 'Wednesday', startTime: '10:00', endTime: '11:00', room: 'R76-T3', maximumCapacity: 2, assignedStudentCount: 0 },
         { type: 'lab', groupNumber: 'B1', day: 'Monday', startTime: '09:00', endTime: '10:00', room: 'R76-B', maximumCapacity: 2, assignedStudentCount: 0 },
-        { type: 'lab', groupNumber: 'B2', day: 'Sunday', startTime: '09:30', endTime: '10:30', room: 'R76-B2', maximumCapacity: 2, assignedStudentCount: 0 }
+        { type: 'lab', groupNumber: 'B1', day: 'Tuesday', startTime: '09:00', endTime: '10:00', room: 'R76-B3', maximumCapacity: 2, assignedStudentCount: 0 },
+        { type: 'lab', groupNumber: 'B2', day: 'Sunday', startTime: '09:30', endTime: '10:30', room: 'R76-B2', maximumCapacity: 2, assignedStudentCount: 0 },
+        { type: 'lab', groupNumber: 'B2', day: 'Wednesday', startTime: '09:00', endTime: '10:00', room: 'R76-B4', maximumCapacity: 2, assignedStudentCount: 0 }
       ]
     });
 
@@ -114,8 +119,13 @@ describe('Requirement 76: assign course slots to an advising draft', () => {
       overlappingLectureId: String(offering.slots.find((slot) => slot.groupNumber === 'L2')._id),
       replacementLectureId: String(offering.slots.find((slot) => slot.groupNumber === 'L3')._id),
       tutorialId: String(offering.slots.find((slot) => slot.type === 'tutorial')._id),
+      tutorialSecondSessionId: String(offering.slots.find((slot) => slot.type === 'tutorial' && slot.day === 'Tuesday')._id),
+      secondTutorialId: String(offering.slots.find((slot) => slot.groupNumber === 'T2')._id),
+      secondTutorialSessionId: String(offering.slots.find((slot) => slot.groupNumber === 'T2' && slot.day === 'Wednesday')._id),
       nonOverlappingLabId: String(offering.slots.find((slot) => slot.groupNumber === 'B1')._id),
+      nonOverlappingLabSecondSessionId: String(offering.slots.find((slot) => slot.groupNumber === 'B1' && slot.day === 'Tuesday')._id),
       overlappingLabId: String(offering.slots.find((slot) => slot.groupNumber === 'B2')._id),
+      overlappingLabSecondSessionId: String(offering.slots.find((slot) => slot.groupNumber === 'B2' && slot.day === 'Wednesday')._id),
       baseline: Object.fromEntries(offering.slots.map((slot) => [String(slot._id), slot.assignedStudentCount]))
     };
   });
@@ -155,7 +165,7 @@ describe('Requirement 76: assign course slots to an advising draft', () => {
   it('provides published slot options and assigns multiple selected slots atomically', async () => {
     const listed = await options(fixture.studentA, fixture.scheduleA);
     assert.equal(listed.status, 200, JSON.stringify(listed.data));
-    assert.equal(listed.data.slots.length, 6);
+    assert.equal(listed.data.slots.length, 11);
     assert.equal(listed.data.slots.find((slot) => slot.slotId === fixture.lectureId).remainingCapacity, 1);
 
     const result = await assign(fixture.studentA, fixture.scheduleA, [fixture.lectureId, fixture.tutorialId]);
@@ -166,6 +176,61 @@ describe('Requirement 76: assign course slots to an advising draft', () => {
     const offering = await CourseOffering.findById(fixture.offeringId).lean();
     assert.equal(offering.slots.find((slot) => String(slot._id) === fixture.lectureId).assignedStudentCount, 1);
     assert.equal(offering.slots.find((slot) => String(slot._id) === fixture.tutorialId).assignedStudentCount, 1);
+  });
+
+  it('rejects a second tutorial group, including concurrent assignments to one schedule', async () => {
+    const results = await Promise.all([
+      assign(fixture.studentA, fixture.scheduleA, [fixture.tutorialId], advisor),
+      assign(fixture.studentA, fixture.scheduleA, [fixture.secondTutorialId], coordinator)
+    ]);
+    assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+    const schedule = await StudentSchedule.findById(fixture.scheduleA).lean();
+    const offering = await CourseOffering.findById(fixture.offeringId);
+    const slots = schedule.courses[0].slots.map(id => offering.slots.id(id)).filter(Boolean);
+    assert.equal(new Set(slots.filter(Boolean).filter(slot => slot.type === 'tutorial').map(slot => slot.groupNumber)).size, 1);
+  });
+
+  it('replaces all weekly tutorial sessions with the selected group atomically', async () => {
+    const assigned = await assign(fixture.studentA, fixture.scheduleA, [fixture.tutorialId, fixture.tutorialSecondSessionId]);
+    assert.equal(assigned.status, 200, JSON.stringify(assigned.data));
+    const result = await change(fixture.studentA, fixture.scheduleA, fixture.tutorialId, fixture.secondTutorialId);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    assert.equal(result.data.changed.fromSlots.length, 2);
+    assert.equal(result.data.changed.toSlots.length, 2);
+    const schedule = await StudentSchedule.findById(fixture.scheduleA).lean();
+    assert.deepEqual(schedule.courses[0].slots.map(String).sort(), [fixture.secondTutorialId, fixture.secondTutorialSessionId].sort());
+    assert.deepEqual(schedule.courses[0].reservedSlots.map(String).sort(), [fixture.secondTutorialId, fixture.secondTutorialSessionId].sort());
+    const offering = await CourseOffering.findById(fixture.offeringId).lean();
+    for (const id of [fixture.tutorialId, fixture.tutorialSecondSessionId]) assert.equal(offering.slots.find((item) => String(item._id) === id).assignedStudentCount, 0);
+    for (const id of [fixture.secondTutorialId, fixture.secondTutorialSessionId]) assert.equal(offering.slots.find((item) => String(item._id) === id).assignedStudentCount, 1);
+  });
+
+  it('replaces all weekly lab sessions and rolls back if any replacement session has no capacity', async () => {
+    const assigned = await assign(fixture.studentA, fixture.scheduleA, [fixture.nonOverlappingLabId, fixture.nonOverlappingLabSecondSessionId]);
+    assert.equal(assigned.status, 200, JSON.stringify(assigned.data));
+    await CourseOffering.updateOne(
+      { _id: fixture.offeringId, 'slots._id': fixture.overlappingLabSecondSessionId },
+      { $set: { 'slots.$.assignedStudentCount': 2 } }
+    );
+    const failed = await change(fixture.studentA, fixture.scheduleA, fixture.nonOverlappingLabId, fixture.overlappingLabId);
+    assert.equal(failed.status, 409);
+    let schedule = await StudentSchedule.findById(fixture.scheduleA).lean();
+    assert.deepEqual(schedule.courses[0].slots.map(String).sort(), [fixture.nonOverlappingLabId, fixture.nonOverlappingLabSecondSessionId].sort());
+    let offering = await CourseOffering.findById(fixture.offeringId).lean();
+    assert.equal(offering.slots.find((item) => String(item._id) === fixture.nonOverlappingLabId).assignedStudentCount, 1);
+    assert.equal(offering.slots.find((item) => String(item._id) === fixture.overlappingLabId).assignedStudentCount, 0);
+
+    await CourseOffering.updateOne(
+      { _id: fixture.offeringId, 'slots._id': fixture.overlappingLabSecondSessionId },
+      { $set: { 'slots.$.assignedStudentCount': 0 } }
+    );
+    const result = await change(fixture.studentA, fixture.scheduleA, fixture.nonOverlappingLabId, fixture.overlappingLabId);
+    assert.equal(result.status, 200, JSON.stringify(result.data));
+    schedule = await StudentSchedule.findById(fixture.scheduleA).lean();
+    assert.deepEqual(schedule.courses[0].slots.map(String).sort(), [fixture.overlappingLabId, fixture.overlappingLabSecondSessionId].sort());
+    offering = await CourseOffering.findById(fixture.offeringId).lean();
+    for (const id of [fixture.nonOverlappingLabId, fixture.nonOverlappingLabSecondSessionId]) assert.equal(offering.slots.find((item) => String(item._id) === id).assignedStudentCount, 0);
+    for (const id of [fixture.overlappingLabId, fixture.overlappingLabSecondSessionId]) assert.equal(offering.slots.find((item) => String(item._id) === id).assignedStudentCount, 1);
   });
 
   it('reconciles unmarked Draft and review-ready assignments idempotently', async () => {

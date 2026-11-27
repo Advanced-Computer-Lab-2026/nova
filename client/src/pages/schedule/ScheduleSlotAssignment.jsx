@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { assignDraftCourseSlots, getDraftCourseSlotOptions, getStudentSchedule } from '../../api/schedules.js';
+import { Expand } from '../../theme/nebulaMotion.jsx';
 
 const SLOT_TYPES = ['lecture', 'tutorial', 'lab'];
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
@@ -90,16 +91,18 @@ export function SeatBar({ remaining, maximum }) {
 }
 
 // Every slot already assigned in the schedule, as mini-week sessions.
-export function scheduleSessions(schedule, { except } = {}) {
-  return (schedule.courses ?? []).flatMap((course) => (course.slots ?? []).map((slot) => ({
+export function scheduleSessions(schedule, { except, omit = false } = {}) {
+  return (schedule.courses ?? []).flatMap((course) => (course.slots ?? [])
+    .filter((slot) => !(omit && (except instanceof Set ? except.has(slot.slotId) : except === slot.slotId)))
+    .map((slot) => ({
     key: slot.slotId,
     code: course.code,
     type: slot.type,
     day: slot.day,
     startTime: slot.startTime,
     endTime: slot.endTime,
-    state: except === slot.slotId ? 'current' : 'assigned'
-  })));
+    state: except instanceof Set ? (except.has(slot.slotId) ? 'current' : 'assigned') : except === slot.slotId ? 'current' : 'assigned'
+    })));
 }
 
 export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) {
@@ -111,6 +114,7 @@ export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) 
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reload, setReload] = useState(0);
+  const [open, setOpen] = useState(true);
 
   const courses = schedule.courses ?? [];
   const selectedCourse = courses.find((course) => String(course.courseId) === courseId);
@@ -199,8 +203,15 @@ export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) 
 
   return (
     <section className="schedule-slot-assignment sp-tool" aria-labelledby="schedule-slot-assignment-title">
-      <h3 id="schedule-slot-assignment-title">Assign course slots</h3>
-      <p className="section-hint">Choose a course already in this schedule, then select one or more available slots.</p>
+      <header className="ec-add-head">
+        <div>
+          <h3 id="schedule-slot-assignment-title">Assign course slots</h3>
+          <p className="section-hint">Choose a course already in this schedule, then select one or more available slots.</p>
+        </div>
+        {courses.length > 0 && <button type="button" className="secondary-button ec-add-toggle" aria-expanded={open} aria-controls="assign-course-slots-body" onClick={() => setOpen((value) => !value)}>{open ? 'Hide slots' : 'Show slots'}</button>}
+      </header>
+      <Expand open={open}>
+      <div id="assign-course-slots-body">
       {!courses.length ? <p className="empty-state">Add a course to the schedule before assigning its slots.</p> : (
         <>
           {/* Course rows (one radio each); picking one does exactly what the old dropdown did. */}
@@ -235,12 +246,21 @@ export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) 
               {!options.slots.length ? <p className="empty-state">No lecture, tutorial or lab slots are listed for this offering.</p> : <div className="eligible-slot-results sp-slot-columns">
                 {SLOT_TYPES.map((type) => {
                   const slots = options.slots.filter((slot) => slot.type === type);
+                  const assignedGroups = new Set((selectedCourse?.slots ?? [])
+                    .filter((slot) => slot.type === type)
+                    .map((slot) => String(slot.groupNumber)));
+                  const pickedGroups = new Set(options.slots
+                    .filter((slot) => slot.type === type && selectedSlotIds.includes(slot.slotId))
+                    .map((slot) => String(slot.groupNumber)));
+                  const activeGroups = new Set([...assignedGroups, ...pickedGroups]);
                   return <section className={`eligible-slot-type sp-slot-type is-${type}`} key={type} aria-labelledby={`assignment-slots-${type}`}>
                     <h4 id={`assignment-slots-${type}`}>{TYPE_LABELS[type]}</h4>
+                    {slots.length > 0 && <p className="eligible-slot-empty">Choose one {type} group. All weekly sessions in that group can be selected.</p>}
                     {!slots.length ? <p className="eligible-slot-empty">No {type} groups are listed.</p> : <ul className="eligible-slot-list">
                       {slots.map((slot) => {
                         const full = slot.remainingCapacity <= 0;
-                        const disabled = slot.isAssigned || full;
+                        const groupConflict = activeGroups.size > 0 && !activeGroups.has(String(slot.groupNumber));
+                        const disabled = slot.isAssigned || full || groupConflict;
                         const picked = selectedSlotIds.includes(slot.slotId);
                         return <li key={slot.slotId}>
                           <label className={`schedule-slot-option sp-slot-card${picked ? ' is-picked' : ''}${slot.isAssigned ? ' is-assigned' : ''}${full ? ' is-full' : ''}`}>
@@ -273,6 +293,8 @@ export default function ScheduleSlotAssignment({ token, schedule, onAssigned }) 
           </form>}
         </>
       )}
+      </div>
+      </Expand>
     </section>
   );
 }

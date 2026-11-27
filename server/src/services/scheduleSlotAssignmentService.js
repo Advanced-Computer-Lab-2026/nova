@@ -10,6 +10,20 @@ import { assertNoSlotOverlaps } from './scheduleSlotValidationService.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const assignableStatuses = ['draft', 'ready_for_student_review'];
 
+export function assertOneGroupPerType(assignedIds, selectedSlots, offering) {
+  const groups = new Map();
+  for (const slotId of [...assignedIds, ...selectedSlots.map(slot => String(slot._id))]) {
+    const slot = offering.slots.id(slotId);
+    if (!slot) throw fail(409, 'An assigned slot no longer exists in its offering. Reconcile the schedule before changing it.');
+    const group = groups.get(slot.type) ?? new Set();
+    group.add(String(slot.groupNumber).trim().toLocaleLowerCase());
+    groups.set(slot.type, group);
+  }
+  for (const [type, numbers] of groups) {
+    if (numbers.size > 1) throw fail(409, `A course can have only one ${type} group assigned for this term.`);
+  }
+}
+
 function assertIds({ studentId, scheduleId, courseId }) {
   if (![scheduleId, courseId].every(mongoose.isValidObjectId)) {
     throw fail(400, 'Invalid schedule or course ID.');
@@ -112,6 +126,10 @@ export async function assignDraftCourseSlots({ studentId, scheduleId, courseId, 
         if (!slot) throw fail(400, 'A selected slot does not belong to this course’s published offering.');
         return { ...slot.toObject(), courseCode: offering.course.code };
       });
+
+      // A group may meet multiple times in the week, so several sessions are valid;
+      // mixing group numbers for the same component is not.
+      assertOneGroupPerType(assignedSlotIds, selectedSlots, offering);
 
       await assertNoSlotOverlaps({
         schedule,

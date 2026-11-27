@@ -92,6 +92,15 @@ export function findDraftValidationIssues({
       }
     });
 
+    for (const type of SLOT_TYPES) {
+      const groups = new Set(assigned
+        .filter((slot) => slot.type === type)
+        .map((slot) => String(slot.groupNumber).trim().toLocaleLowerCase()));
+      if (groups.size > 1) {
+        issues.push(issue(IssueCategory.SLOT, `${course.code}: more than one ${type} group is assigned (${[...groups].join(', ')}). Remove the conflicting assignments until one group remains.`, course.code));
+      }
+    }
+
     // A course needs one slot of every type its offering has (it may meet more than once a week).
     SLOT_TYPES.filter((type) => offering.slots.some((slot) => slot.type === type)).forEach((type) => {
       if (!assigned.some((slot) => slot.type === type)) {

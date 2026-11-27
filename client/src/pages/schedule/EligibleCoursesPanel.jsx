@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getEligibleCourses, getEligibleOfferingSlots, getEligibilityTerms } from '../../api/eligibleCourses.js';
 import { SeatBar } from './ScheduleSlotAssignment.jsx';
+import { Expand } from '../../theme/nebulaMotion.jsx';
 import './eligibleCourses.css';
 
 const TYPE_LABELS = { core: 'Core', elective: 'Elective', huma: 'HUMA' };
@@ -13,6 +14,7 @@ export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
  const [result, setResult] = useState(null), [selectedOfferingId, setSelectedOfferingId] = useState('');
  const [slotResult, setSlotResult] = useState(null), [loadingTerms, setLoadingTerms] = useState(true), [busy, setBusy] = useState(false);
  const [loadingSlots, setLoadingSlots] = useState(false), [error, setError] = useState(''), [slotError, setSlotError] = useState('');
+ const [open, setOpen] = useState(true);
 
  useEffect(() => {
   let cancelled = false;
@@ -70,8 +72,15 @@ export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
  const selectedCourse = result?.courses.find((course) => course.offeringId === selectedOfferingId);
 
  return <section className="eligible-courses-panel ec-panel" aria-labelledby="eligible-courses-title">
-  <h2 id="eligible-courses-title">Other eligible courses</h2>
-  <p className="section-hint">View an advising student’s eligible courses and the lecture, tutorial and lab groups available in the selected term. This is read-only.</p>
+  <header className="ec-add-head">
+   <div>
+    <h2 id="eligible-courses-title">Other eligible courses</h2>
+    <p className="section-hint">View an advising student’s eligible courses and the lecture, tutorial and lab groups available in the selected term. This is read-only.</p>
+   </div>
+   <button type="button" className="secondary-button ec-add-toggle" aria-expanded={open} aria-controls="other-eligible-courses-body" onClick={() => setOpen((value) => !value)}>{open ? 'Hide courses' : 'Show courses'}</button>
+  </header>
+  <Expand open={open}>
+  <div id="other-eligible-courses-body">
   <form className="eligible-courses-form" onSubmit={submit}>
    <label>Student ID<input value={studentId} onChange={(e) => changeStudent(e.target.value)} placeholder="e.g. 61-1001" required /></label>
    <label>Academic term<select value={termId} onChange={(e) => changeTerm(e.target.value)} disabled={loadingTerms || !terms.length} required>{terms.map((term) => <option key={term._id} value={term._id}>{termName(term)}</option>)}</select></label>
@@ -120,5 +129,7 @@ export default function EligibleCoursesPanel({ token, refreshKey = 0 }) {
     </div>}
    </>}
   </div>}
+  </div>
+  </Expand>
  </section>;
 }

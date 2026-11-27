@@ -3,6 +3,11 @@ export class ExtraHoursError extends Error {
   constructor(statusCode, message) { super(message); this.statusCode = statusCode; }
 }
 
+export function isExtraHoursActivated(request) {
+  return Boolean(request?.active && request.decision === 'approved'
+    && ['paid', 'deferred_to_next_installment'].includes(request.settlementStatus));
+}
+
 export function quoteExtraHours({ courses, repeatedCourseIds, scheduledCourses, requestedHours, standardHours, onProbation, graduatingWithinOneYear }) {
   const fail = (message) => { throw new ExtraHoursError(409, message); };
   if (onProbation !== false) fail(onProbation ? 'Probation students cannot receive extra hours.' : 'Record the student GPA before requesting extra hours.');
@@ -39,6 +44,8 @@ export function transitionExtraHours(current, action, actor, note = '', now = ne
   if (action !== 'withdrawn' && (typeof note !== 'string' || !note.trim() || note.trim().length > 2000)) throw new ExtraHoursError(400, 'A response note of 1–2000 characters is required.');
   const settlementStatus = action === 'approved' ? 'awaiting_payment_choice' : 'not_available';
   return {
+    // active keeps the request open for settlement; credit-hour availability is
+    // independently gated by its settlementStatus.
     decision: action, active: action === 'approved', settlementStatus,
     ...(action !== 'withdrawn' ? { responseNote: note.trim(), decidedBy: actor, decidedAt: now } : {}),
     event: { action, actor, note: note.trim(), occurredAt: now, decision: action, settlementStatus }

@@ -8,7 +8,8 @@ export async function getActivatedExtraHours(studentId, termId) {
     student: studentId,
     term: termId,
     active: true,
-    decision: 'approved'
+    decision: 'approved',
+    settlementStatus: { $in: ['paid', 'deferred_to_next_installment'] }
   }).select('requestedHours').lean();
   return approved.reduce((sum, request) => sum + (Number.isFinite(request.requestedHours) ? request.requestedHours : 0), 0);
 }

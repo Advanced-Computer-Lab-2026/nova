@@ -8,6 +8,7 @@ import { formatCsvDate, toCsv } from '../utils/csv.js';
 import { buildFinancialRecordFilter, formatRecord, PaymentError, termLabel } from './extraHoursPaymentService.js';
 import { notifyCoordinatorEvent, notifyStudentEvent } from './notificationService.js';
 import { releaseReservedSlots } from './scheduleCapacityService.js';
+import { isExtraHoursActivated } from './extraHoursRules.js';
 
 // Reqs 101, 102 and 127: the Coordinator and Administrator side of extra-hours financial records.
 
@@ -114,7 +115,7 @@ export async function getFinancialRecordDetails(recordId) {
       responseNote: request.responseNote || null,
       settlementOption: request.settlementOption,
       settlementStatus: request.settlementStatus,
-      hoursActive: request.active && request.decision === 'approved',
+      hoursActive: isExtraHoursActivated(request),
       history: (request.history ?? []).map((event) => ({
         action: event.action,
         actor: event.actor?.fullName ?? null,

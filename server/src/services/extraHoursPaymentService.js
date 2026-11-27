@@ -68,7 +68,12 @@ async function setRequestSettlement(request, { option, status, action, actor, no
   const updated = await ExtraHoursRequest.findOneAndUpdate(
     { _id: request._id, decision: 'approved', active: true, settlementStatus: { $in: SETTLEABLE_STATUSES } },
     {
-      $set: { settlementOption: option, settlementStatus: status },
+      $set: {
+        settlementOption: option,
+        settlementStatus: status,
+        // Hours activate only after successful payment or confirmed deferral.
+        active: ['paid', 'deferred_to_next_installment'].includes(status) ? true : request.active
+      },
       $push: { history: { action, actor, note, occurredAt: new Date(), decision: 'approved', settlementStatus: status } }
     },
     { returnDocument: 'after', runValidators: true, session }

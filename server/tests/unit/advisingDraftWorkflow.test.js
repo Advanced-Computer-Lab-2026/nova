@@ -66,6 +66,14 @@ describe('Req 79 validation issues', () => {
     assert.deepEqual(messages, ['CSEN 701: no tutorial slot is assigned.', 'CSEN 701: no lab slot is assigned.']);
   });
 
+  it('blocks a draft that mixes groups for the same course component', () => {
+    const tutorialA = slot('tutorial', 'Monday', '08:30', '09:30', { groupNumber: 'T1' });
+    const tutorialB = slot('tutorial', 'Tuesday', '08:30', '09:30', { groupNumber: 'T2' });
+    const course = validCourse('CSEN 701', [tutorialA, tutorialB]);
+    const result = findDraftValidationIssues({ ...base, courses: [course] });
+    assert.ok(result.issues.some((item) => /more than one tutorial group/.test(item.message)));
+  });
+
   it('reports timetable clashes between courses', () => {
     const a = validCourse('A 101', [slot('lecture', 'Sunday', '08:30', '10:00')]);
     const b = validCourse('B 101', [slot('lecture', 'Sunday', '09:00', '10:30')]);

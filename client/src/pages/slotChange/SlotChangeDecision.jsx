@@ -153,6 +153,7 @@ function SlotChangeDecision({ token, request, onDecided }) {
                           {slot.clashes.length === 0
                             ? <span className="sc-good">No clash</span>
                             : <span className="sc-bad">Clashes with {slot.clashes.join('; ')}</span>}
+                          {slot.groupConflict && <span className="sc-bad">Would assign a second {slot.type} group</span>}
                         </span>
                       </label>
                     </li>
