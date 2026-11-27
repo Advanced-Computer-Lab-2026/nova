@@ -615,7 +615,7 @@ function App({ onBeforeLogout = liftOff }) {
       {session && <aside className={`app-navigation ${navigationOpen ? 'is-open' : ''}`} aria-label="Workspace sidebar">
         <div className="sidebar-brand">
           <PlanetLogo />
-          <span><strong className="nova-wordmark">NOVA</strong><small>University</small></span>
+          <span><strong className="nova-wordmark">NOVA</strong></span>
           <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <p className="nav-section-label">Workspace</p>
