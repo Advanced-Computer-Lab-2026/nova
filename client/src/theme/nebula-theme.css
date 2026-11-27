@@ -264,28 +264,23 @@ body { background: #E6EEFB; color: var(--nb-starlight); font-family: var(--nb-fo
 
 /* ---- Twilight sky (rendered by <NebulaSky />) ----
    Light sky blue at the top, lavender, pink and a warm horizon at the bottom, with a soft gold glow
-   in the bottom-right; gold stars, two faint constellations and the golden nova star top-right. */
+   in the bottom-right; a few gold sparkle stars at the edges and one faint constellation. */
 .nebula-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background:
     radial-gradient(40% 35% at 92% 100%, rgba(247, 205, 110, .40), transparent 70%),
     radial-gradient(35% 30% at 30% 0%, rgba(170, 200, 255, .45), transparent 70%),
     linear-gradient(180deg, #E6EEFB 0%, #ECE8F8 50%, #F5ECF2 78%, #FBEFD9 100%); }
-.nebula-constellations { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nebula-constellations .lines { fill: none; stroke: rgba(200, 150, 40, .35); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.nebula-constellations .stars { fill: #E2A92A; filter: drop-shadow(0 0 3px rgba(242, 193, 78, .85)); }
-/* Signed in, the nova star lives in the top bar (App.jsx), where no card can cover it. */
-body:has(.app-shell.is-authenticated) .nebula-sky .nebula-nova { display: none; }
-.nebula-twinkle { animation: nb-twinkle 3.5s ease-in-out infinite; }
-.nebula-twinkle.is-late { animation-delay: 1.4s; animation-duration: 4.6s; }
-@keyframes nb-twinkle { 50% { opacity: .35; } }
-/* The nova: the golden star in the top-right (brand identity), about 120px. */
-.nebula-nova { position: absolute; right: 3%; top: 2%; width: 120px; height: 120px; }
-.nebula-nova::before, .nebula-nova::after { content: ''; position: absolute; left: 50%; top: 50%; }
-.nebula-nova::before { width: 120px; height: 1.5px; margin: 0 0 0 -60px; background: linear-gradient(90deg, transparent, rgba(242, 193, 78, .9), transparent);
-  box-shadow: none; }
-.nebula-nova::after { width: 1.5px; height: 120px; margin: -60px 0 0 0; background: linear-gradient(180deg, transparent, rgba(242, 193, 78, .9), transparent); }
-.nebula-nova-core { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #FFF8E1;
-  box-shadow: 0 0 18px 7px rgba(242, 193, 78, .7), 0 0 56px 22px rgba(242, 193, 78, .25); }
+/* Sparkle stars: small 4-point stars in three sizes, gold and a few soft white, each with a tiny glow. */
+.nebula-sparkle { position: absolute; fill: #E2A92A; filter: drop-shadow(0 0 2px rgba(242, 193, 78, .9)); }
+.nebula-sparkle.is-white { fill: #FFFDF6; filter: drop-shadow(0 0 2px rgba(200, 150, 40, .75)) drop-shadow(0 0 4px rgba(255, 255, 255, .9)); }
+/* Phones and tablets have no sidebar margin: those stars would sit behind the page. */
+@media (max-width: 920px) { .nebula-sparkle.is-side { display: none; } }
+/* One faint constellation in the bottom-right corner. */
+.nebula-constellation { position: absolute; right: 5%; bottom: 4%; width: 150px; height: 56px; overflow: visible; fill: #E2A92A; filter: drop-shadow(0 0 2px rgba(242, 193, 78, .9)); }
+.nebula-constellation .lines { fill: none; stroke: rgba(200, 150, 40, .35); stroke-width: 1; }
+.nebula-twinkle { animation: nb-twinkle 4.5s ease-in-out infinite; }
+.nebula-sparkle.nebula-twinkle:nth-of-type(3n), .nebula-constellation .nebula-twinkle { animation-delay: 1.6s; animation-duration: 5.5s; }
+@keyframes nb-twinkle { 50% { opacity: .4; } }
 
 /* ---- Respect reduced motion everywhere ---- */
 @media (prefers-reduced-motion: reduce) {

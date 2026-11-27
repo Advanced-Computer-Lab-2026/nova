@@ -21,6 +21,16 @@
 .greeting-wave-edge { fill: var(--nb-void); }
 .greeting-wave-line { fill: none; stroke: var(--nb-gold); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .greeting-wave-line.is-soft { stroke: color-mix(in srgb, var(--nb-gold) 35%, transparent); stroke-width: 4; }
+/* The nova star (about 70px): a soft gold core, 4 thin rays and a gentle glow in the photo's sky,
+   above the people. A very slow pulse (still for reduced motion). */
+.greeting-nova { position: absolute; z-index: 1; top: 6px; right: 12px; width: 70px; height: 70px; pointer-events: none;
+  background:
+    radial-gradient(circle, var(--nb-void) 0 2px, color-mix(in srgb, var(--nb-gold-2) 85%, transparent) 3.5px, color-mix(in srgb, var(--nb-gold) 35%, transparent) 9px, transparent 18px),
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--nb-gold) 85%, transparent), transparent) center / 100% 1.5px no-repeat,
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--nb-gold) 85%, transparent), transparent) center / 1.5px 100% no-repeat;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nb-gold) 60%, transparent));
+  animation: greeting-nova-pulse 8s ease-in-out infinite alternate; }
+@keyframes greeting-nova-pulse { from { opacity: .78; } to { opacity: 1; } }
 @media (max-width: 640px) { .greeting-photo { display: none; } }
 .hero-chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-top: 4px; }
 
@@ -321,7 +331,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
   .stat-tile { transform: none !important; }
-  .stat-tile.is-highlight::before { animation: none !important; }
+  .stat-tile.is-highlight::before, .greeting-nova { animation: none !important; }
 }
 
 /* ---------- My wallet: heading row, balance card beside a summary (stacks on phones) ---------- */

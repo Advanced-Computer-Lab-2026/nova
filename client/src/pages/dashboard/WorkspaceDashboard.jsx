@@ -49,6 +49,8 @@ function GreetingCard({ now, name, line, children }) {
           <path className="greeting-wave-line" d="M 90 0 C 40 40, 40 110, 0 165" />
           <path className="greeting-wave-line is-soft" d="M 112 0 C 62 40, 62 110, 22 165" />
         </svg>
+        {/* The nova star, small and soft, in the sky of the photo's top-right corner. */}
+        <span className="greeting-nova" aria-hidden="true" />
       </div>
     </section>
   );

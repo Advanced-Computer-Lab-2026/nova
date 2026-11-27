@@ -663,8 +663,6 @@ function App({ onBeforeLogout = liftOff }) {
         ) : (
           <div className="topbar-brand"><PlanetLogo size={30} /><div><strong className="nova-wordmark">NOVA</strong><small>University Schedule Management</small></div></div>
         )}
-        {/* The golden nova star, in the top bar's empty space (never hidden behind a card). */}
-        {session && <span className="topbar-nova" aria-hidden="true"><span className="nebula-nova"><span className="nebula-nova-core" /></span></span>}
         <div className="topbar-actions">
           {session && <span className="nb-pill is-gold topbar-term" title="Current term">{currentTermLabel()}</span>}
           {/* The connection as a small star plus a word (never colour alone): green "Connected",

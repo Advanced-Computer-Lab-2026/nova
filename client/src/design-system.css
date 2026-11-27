@@ -425,14 +425,3 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (min-width: 921px) {
   .app-shell.nova-theme.is-sidebar-collapsed .app-navigation, .app-shell.nova-theme.is-sidebar-collapsed .app-navigation .nav-items { overflow: visible; }
 }
-
-/* The golden nova star sits in the top bar's empty space, left of the term pill: above the bar's
-   background and never behind a card. Its rays reach into the gap above the page. Hidden on phones. */
-.topbar-nova { position: relative; flex: 0 0 100px; align-self: stretch; pointer-events: none; }
-/* Lowered so the whole star (100px rays) shows: from 10px below the top of the screen down to where
-   the page content starts, never over a card. */
-.topbar-nova .nebula-nova { top: calc(50% + 22px); right: auto; left: 50%; width: 100px; height: 100px; transform: translate(-50%, -50%); }
-.topbar-nova .nebula-nova::before { width: 100px; margin-left: -50px; }
-.topbar-nova .nebula-nova::after { height: 100px; margin-top: -50px; }
-@media (max-width: 920px) { .topbar-nova .nebula-nova { top: calc(50% + 14px); } }
-@media (max-width: 760px) { .topbar-nova { display: none; } }
