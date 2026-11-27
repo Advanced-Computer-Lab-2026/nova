@@ -81,7 +81,7 @@ These screenshots use development/demo data and show representative user journey
 
 The following feature groups cover the system requirements in `acl project data.xlsx` (Req1-Req128). Availability depends on the user's role and, for external services, their local configuration.
 
-### Accounts, access and notifications (Req1-16)
+### Accounts, access and notifications 
 
 - Sign in, one-time-password password reset, sign out, and view a role-specific profile.
 - In-app notifications, read status, and notifications for advising, schedules, requests, payments, and decisions.
@@ -89,7 +89,7 @@ The following feature groups cover the system requirements in `acl project data.
 - Coordinator management of advisors and student-advisor assignments. Students can view their assigned advisor.
 - Advisor assignment and removal email notifications.
 
-### Academic terms, courses and standard groups (Req17-31)
+### Academic terms, courses and standard groups 
 
 - Create and update academic terms, registration dates, advising deadlines, teaching windows, and whole-schedule swap deadlines.
 - Create, view, update, delete, search, filter, and CSV-import courses in the catalogue.
@@ -98,26 +98,26 @@ The following feature groups cover the system requirements in `acl project data.
 - Create and update standard schedule templates. Assign or reassign normal students to a study group.
 - Build a processed normal-student schedule from the assigned published template.
 
-### Student schedules and whole-schedule swaps (Req32-39, Req49)
+### Student schedules and whole-schedule swaps 
 
 - View a weekly schedule, days off, registered courses, credit hours, and a selected course's lecture, tutorial, and lab details.
 - Download or print the processed schedule.
 - Browse eligible destination groups with complete weekly schedules, request a whole-schedule swap, view open and personal requests, complete an eligible request, and withdraw an open request.
 - Swap completion rechecks eligibility and deadlines and exchanges the students' group assignments and slots atomically without changing their course sets.
 
-### Slot-change requests (Req40-48)
+### Slot-change requests 
 
 - Advising students can request a change to an assigned slot, provide a preference note, view request status and staff responses, and withdraw a pending request.
 - Advisors and Coordinators can search, filter, and review requests, compare alternatives, capacity and clashes, then approve or reject with a response note.
 
-### Advising and academic records (Req50-69)
+### Advising and academic records 
 
 - Advisor student directory with search and filters; academic history, remaining and completed courses, transcript views and transcript PDF downloads.
 - View advising preferences, advising reason, credit-hour allowance, schedule status, and bachelor-project eligibility.
 - Create and save draft schedules, select mandatory courses, and add an eligible bachelor project for Winter or Spring when the student qualifies.
 - Review failed/unattended mandatory-course candidates and submit, search, filter, inspect, approve, or reject mandatory-course removal requests.
 
-### Draft course selection and schedule lifecycle (Req70-82)
+### Draft course selection and schedule lifecycle 
 
 - View eligible courses for a student and term, including published offering, major/semester, season, completion, and prerequisite rules; add or remove eligible non-mandatory courses.
 - View selected, allowed, extra, and remaining credit hours. Approved extra hours affect the schedule allowance only when payment is complete or the student confirms deferral.
@@ -126,20 +126,20 @@ The following feature groups cover the system requirements in `acl project data.
 - Component assignment and replacement preserve one group per course component, check timetable clashes and capacity, and make seat-counter changes transactionally.
 - Review validation issues, mark only a valid schedule Ready for Student Review, process a valid schedule, or reopen a processed schedule with a reason.
 
-### Extra credit hours and payments (Req83-102)
+### Extra credit hours and payments
 
 - Advisors and Coordinators can create, search, filter, and review extra-hours requests, requested courses, hours, pricing, decisions, and settlement status.
 - Students can view an approved request, pay using their wallet or the sandbox card gateway, choose to defer the amount to the next installment, retry a failed/cancelled sandbox payment, and download a receipt or deferral confirmation.
 - Students can view wallet balance and transaction history, payment/deferred-charge history, and request status/decision history. Eligible requests can be withdrawn before approval.
 - Coordinators and Administrators can search/filter financial records, view details, export filtered results, and refund an eligible paid charge or cancel an eligible unpaid deferred charge.
 
-### Graduation and exit exams (Req103-115)
+### Graduation and exit exams
 
 - Advising students can create, update, save, delete, and submit a graduation plan that assigns remaining courses to upcoming terms.
 - Advisors and Coordinators can search, filter, review, accept, or reject submitted graduation plans with a response. Students can view an accepted plan.
 - Advisors can request an exit exam for an eligible student. Coordinators can approve or reject it, and students can view its status and response.
 
-### Calendar, reminders and system history (Req116-128)
+### Calendar, reminders and system history 
 
 - Connect a supported Google account with OAuth and synchronize a processed schedule to Google Calendar.
 - Send workflow notifications and email reminders, including consecutive-probation warnings and advising-deadline reminders.
