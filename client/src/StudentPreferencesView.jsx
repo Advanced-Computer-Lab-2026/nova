@@ -23,7 +23,7 @@ function SearchIcon() {
 }
 
 // Req 58: an Advisor or Coordinator views a student's latest submitted preferences while preparing the draft schedule.
-function StudentPreferencesView({ studentId, token, request, showStudent = false }) {
+function StudentPreferencesView({ studentId, token, request, showStudent = false, onLoaded }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -31,8 +31,9 @@ function StudentPreferencesView({ studentId, token, request, showStudent = false
     setData(null);
     setError('');
     request(`/scheduling-preferences/students/${encodeURIComponent(studentId)}`, token)
-      .then(setData)
-      .catch(fetchError => setError(fetchError.message));
+      .then(result => { setData(result); onLoaded?.(true); })
+      .catch(fetchError => { setError(fetchError.message); onLoaded?.(false); });
+    // onLoaded only reports the result; it does not need to re-run the request.
   }, [studentId, token, request]);
 
   if (error) return <div className="notice error" role="alert">{error}</div>;
@@ -105,6 +106,9 @@ export function CreateAdvisingDraft({ studentId, token, request, onChanged, exis
 export function CoordinatorPreferenceLookup({ token, request }) {
   const [input, setInput] = useState('');
   const [studentId, setStudentId] = useState('');
+  // Whether the looked-up student exists; the draft tools only appear for a real student,
+  // so an unknown ID shows one clear message instead of two errors.
+  const [found, setFound] = useState(null);
 
   return (
     <div className="kit-page">
@@ -115,11 +119,13 @@ export function CoordinatorPreferenceLookup({ token, request }) {
         </div>
       </header>
       <section className="kit-card" aria-label="Look up a student">
-        <form className="adv-lookup-form" role="search" onSubmit={e => { e.preventDefault(); setStudentId(input.trim()); }}>
+        <form className="adv-lookup-form" role="search" onSubmit={e => { e.preventDefault(); setFound(null); setStudentId(input.trim()); }}>
           <span className="adv-search"><SearchIcon /><input className="adv-search-input" aria-label="Student ID" value={input} onChange={e => setInput(e.target.value)} placeholder="e.g. 61-1001" required /></span>
           <button className="primary-button" type="submit">View preferences</button>
         </form>
-        {studentId ? <div className="candidate-results adv-results"><StudentPreferencesView studentId={studentId} token={token} request={request} showStudent /><CreateAdvisingDraft key={studentId} studentId={studentId} token={token} request={request} /></div>
+        {studentId ? <div className="candidate-results adv-results"><StudentPreferencesView key={`prefs-${studentId}`} studentId={studentId} token={token} request={request} showStudent onLoaded={setFound} />
+          {found === false && <p className="section-hint">Check the student ID (for example 61-1001) and try again.</p>}
+          {found && <CreateAdvisingDraft key={`draft-${studentId}`} studentId={studentId} token={token} request={request} />}</div>
           : <EmptyState title="Look up a student">Enter a student ID above to see their ranked preferences and start a draft.</EmptyState>}
       </section>
     </div>

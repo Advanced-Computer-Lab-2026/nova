@@ -120,8 +120,6 @@ function SchedulingPreferences({ token, request }) {
         </div>
       </header>
       {locked && data.term && <div className="notice sh-warning" role="alert">The advising deadline has passed. Your preferences can no longer be changed.</div>}
-      {error && <div className="notice error" role="alert">{error}</div>}
-
       <form className="kit-card" onSubmit={save} aria-labelledby="pref-title">
         <div className="kit-card-heading">
           <div className="sh-heading"><h2 id="pref-title">Your preferences</h2><span className="sh-count" aria-label={`${rows.length} preferences`}>{rows.length}</span></div>
@@ -172,6 +170,8 @@ function SchedulingPreferences({ token, request }) {
           <textarea value={note} maxLength={1000} rows={3} disabled={locked} onChange={e => setNote(e.target.value)} placeholder="Anything your advisor should know" />
         </label>
 
+        {/* Save errors appear next to the button the student just pressed, not at the top of a long page. */}
+        {error && <div className="notice error pref-error" role="alert">{error}</div>}
         <div className="pref-footer">
           <p className={message ? 'kit-save-state is-saved' : 'kit-save-state'} role="status">
             {message || (data.updatedAt ? `Last updated ${formatDateTime(data.updatedAt)}` : 'You have not submitted preferences yet.')}

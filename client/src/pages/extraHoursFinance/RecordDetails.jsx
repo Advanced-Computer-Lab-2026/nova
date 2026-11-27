@@ -1,7 +1,10 @@
 import React, { useEffect, useId, useState } from 'react';
 import { getFinancialRecordDetails, reverseFinancialRecord } from '../../api/extraHoursFinance.js';
-import { dateTime, methodLabels, money, optionLabels, RecordStatus } from './financeFormat.jsx';
-import { BusyButton, Skeleton } from '../pageKit.jsx';
+import { methodLabels, money, optionLabels, RecordStatus } from './financeFormat.jsx';
+import { BusyButton, formatDateTime, Skeleton } from '../pageKit.jsx';
+
+// Same date style as the rest of the staff pages (e.g. Schedule history): "27 Nov 2026, 20:09".
+const dateTime = value => (value ? formatDateTime(value) : '-');
 import './extraHoursFinance.css';
 import './financeRecords.css';
 

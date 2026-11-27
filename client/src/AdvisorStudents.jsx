@@ -265,7 +265,14 @@ function AdvisorStudents({ token, request }) {
         <section className="kit-card as-section">
           <h2>Scheduling preferences</h2>
           <StudentPreferencesView studentId={selected.id} token={token} request={request} />
-          <CreateAdvisingDraft studentId={selected.id} token={token} request={request} />
+          {/* Only the assigned Advisor can work on the draft and its mandatory courses; others see why instead of an error. */}
+          {selected.assignedAdvisor?.id && String(selected.assignedAdvisor.id) === String(myId)
+            ? <CreateAdvisingDraft studentId={selected.id} token={token} request={request} />
+            : <div className="notice" role="note">
+                {selected.assignedAdvisor
+                  ? `Only ${selected.studentId}'s assigned Advisor, ${selected.assignedAdvisor.fullName}, can create or edit the draft schedule and its mandatory courses. You can still view the preferences above.`
+                  : 'This student has no assigned Advisor yet, so no one can create a draft schedule for them. A Coordinator assigns Advisors.'}
+              </div>}
         </section>
         <section className="kit-card as-section">
           <h2>Academic history</h2>

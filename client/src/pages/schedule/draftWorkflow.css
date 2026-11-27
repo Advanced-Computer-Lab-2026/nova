@@ -253,6 +253,11 @@
   .as-table .kit-row-actions { justify-content: flex-start; margin-top: var(--nb-space-2); }
 }
 @media (max-width: 640px) {
+  /* The search box gets its own full row on phones; Search and Filters sit under it. */
+  .sh-toolbar { flex-wrap: wrap; }
+  .sh-toolbar .sh-search { flex: 1 1 100%; }
+  .sh-toolbar > .sh-filter-button, .sh-toolbar > .sh-filter-anchor { flex: 1 1 0; }
+  .sh-toolbar .sh-filter-anchor > .sh-filter-button { width: 100%; justify-content: center; }
   .sh-toolbar .sh-filter-button { padding-inline: 14px; }
   .draft-panel { padding: var(--nb-space-4); }
 }

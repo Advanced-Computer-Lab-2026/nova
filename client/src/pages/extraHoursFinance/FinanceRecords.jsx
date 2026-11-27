@@ -7,7 +7,11 @@ import SettlementDocument from './SettlementDocument.jsx';
 import { FilterBar, FilterField } from '../../AdvisorStudents.jsx';
 import { EmptyState, Skeleton } from '../pageKit.jsx';
 import { CountUp, MagneticButton } from '../../theme/nebulaMotion.jsx';
-import { dateOnly, documentLabel, money, optionLabels, RecordStatus, recordStatusLabels, timeOnly } from './financeFormat.jsx';
+import { documentLabel, money, optionLabels, RecordStatus, recordStatusLabels } from './financeFormat.jsx';
+
+// Same date style as the rest of the staff pages (e.g. Schedule history): "27 Nov 2026" and "20:09".
+const dateOnly = value => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+const timeOnly = value => (value ? new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 import '../advisingOverview/advisingOverview.css';
 import '../pageKit.css';
 import '../extraHours/extraHours.css';
