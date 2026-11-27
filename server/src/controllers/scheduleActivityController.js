@@ -5,6 +5,20 @@ import StudentSchedule from '../models/StudentSchedule.js';
 import User from '../models/User.js';
 import { formatCsvDate, toCsv } from '../utils/csv.js';
 import { findProcessingBlockers, validateSchedule } from './advisingDraftWorkflowController.js';
+import { zonedDayStart } from '../services/extraHoursPaymentService.js';
+
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+// Req 124: a plain date (YYYY-MM-DD) means the whole day in the university's time zone, so
+// from=to=one day returns that day. A full date and time is used exactly as given.
+function rangeBound(value, end) {
+  const text = String(value).trim();
+  if (!DAY_ONLY.test(text)) return new Date(text);
+  if (Number.isNaN(Date.parse(`${text}T00:00:00Z`))) return new Date(NaN);
+  if (!end) return zonedDayStart(text);
+  const next = new Date(`${text}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return new Date(zonedDayStart(next.toISOString().slice(0, 10)).getTime() - 1);
+}
 
 async function getAdvisingScheduleForStaff(req, res) {
   if (![Role.ADVISOR, Role.COORDINATOR].includes(req.user.role)) {
@@ -106,8 +120,8 @@ async function buildActivityFilter(req) {
     filter.action = action;
   }
   if (req.query.from || req.query.to) {
-    const from = req.query.from ? new Date(String(req.query.from)) : null;
-    const to = req.query.to ? new Date(String(req.query.to)) : null;
+    const from = req.query.from ? rangeBound(req.query.from, false) : null;
+    const to = req.query.to ? rangeBound(req.query.to, true) : null;
     if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) return { status: 400, message: 'The date range is invalid.' };
     if (from && to && from > to) return { status: 400, message: 'The start date must be on or before the end date.' };
     filter.occurredAt = {};
