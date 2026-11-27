@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Toaster } from 'sonner';
@@ -6,7 +6,7 @@ import { Command } from 'cmdk';
 import {
   ArrowLeftRight, BookOpen, Building2, CalendarDays, CalendarRange, CalendarSync, Circle, CirclePlus, FileCheck,
   GraduationCap, History, House, LayoutGrid, ListX, LogOut, MessageSquareText, Receipt, Repeat, SlidersHorizontal,
-  UserCog, Users, UsersRound, Wallet, X, ChevronsUpDown, UserRound
+  UserCog, Users, UsersRound, Wallet, X, ChevronsUpDown, UserRound, Search
 } from 'lucide-react';
 import { PageTransition } from './theme/nebulaMotion.jsx';
 import { ConfirmDialog, Skeleton } from './pages/pageKit.jsx';
@@ -75,19 +75,11 @@ function NavIcon({ name }) {
   return <Icon className="nav-icon" size={18} strokeWidth={1.75} aria-hidden="true" focusable="false" />;
 }
 
-// The brand mark: a small planet with a tilted ring (replaces the old "//" slashes).
-function PlanetLogo({ size = 34 }) {
-  const gradient = `planet-${useId().replace(/:/g, '')}`;
+// The brand mark: the gold 4-point "nova" star.
+function PlanetLogo({ size = 26 }) {
   return (
-    <svg className="planet-logo" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--nb-aurora)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--nb-violet)' }} />
-        </linearGradient>
-      </defs>
-      <circle cx="20" cy="20" r="10" fill={`url(#${gradient})`} />
-      <ellipse cx="20" cy="20" rx="17" ry="5.5" fill="none" style={{ stroke: 'var(--nb-glacier)' }} strokeWidth="1.6" opacity=".9" transform="rotate(-24 20 20)" />
+    <svg className="planet-logo" width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" style={{ fill: 'var(--nb-gold)' }} />
     </svg>
   );
 }
@@ -266,7 +258,7 @@ function App({ onBeforeLogout = liftOff }) {
     }
   }
 
-  // Every "Log out" (topbar, Ctrl+K palette, account menu) asks first; focus comes back afterwards.
+  // Every "Log out" (account menu, Ctrl+K palette) asks first; focus comes back afterwards.
   function requestLogout(returnTo) {
     returnFocusRef.current = returnTo ?? document.activeElement;
     setLogoutConfirmOpen(true);
@@ -598,7 +590,7 @@ function App({ onBeforeLogout = liftOff }) {
       {session && <aside className={`app-navigation ${navigationOpen ? 'is-open' : ''}`} aria-label="Workspace sidebar">
         <div className="sidebar-brand">
           <PlanetLogo />
-          <span><strong className="nova-wordmark">NOVA</strong><small>GUC · Schedule Management</small></span>
+          <span><strong className="nova-wordmark">NOVA</strong><small>University</small></span>
           <button type="button" className="sidebar-close" aria-label="Close navigation" onClick={() => setNavigationOpen(false)}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <p className="nav-section-label">Workspace</p>
@@ -659,26 +651,26 @@ function App({ onBeforeLogout = liftOff }) {
           else setSidebarCollapsed(collapsed => !collapsed);
         }}><span /><span /><span /></button>}
         {session ? (
-          // Signed in: the page title on the left.
-          <div className="topbar-brand topbar-page"><strong className="topbar-title">{navigation.find(item => item.id === activeSection)?.label ?? 'Workspace'}</strong></div>
+          // Signed in: the page title (for screen readers) and the "Jump to a page" box that opens the Ctrl+K palette.
+          <div className="topbar-brand topbar-page">
+            <strong className="topbar-title visually-hidden">{navigation.find(item => item.id === activeSection)?.label ?? 'Workspace'}</strong>
+            <button type="button" className="command-hint topbar-jump" onClick={() => setPaletteOpen(true)} title="Jump to a page" aria-label={`Jump to a page (${IS_MAC ? 'Cmd' : 'Ctrl'}+K)`}>
+              <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span className="command-hint-label">Jump to a page</span>
+              <span className="command-hint-keys" aria-hidden="true"><kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span>
+            </button>
+          </div>
         ) : (
           <div className="topbar-brand"><PlanetLogo size={30} /><div><strong className="nova-wordmark">NOVA</strong><small>University Schedule Management</small></div></div>
         )}
         <div className="topbar-actions">
-          {session && <span className="nb-pill is-info topbar-term" title="Current term">{currentTermLabel()}</span>}
-          {/* The connection as a small star plus a word (never colour alone): teal "Connected",
-              amber "Checking...", rose "Offline". The full status stays in the label and tooltip. */}
+          {session && <span className="nb-pill is-gold topbar-term" title="Current term">{currentTermLabel()}</span>}
+          {/* The connection as a small star plus a word (never colour alone): green "Connected",
+              amber "Checking...", red "Offline". The full status stays in the label and tooltip. */}
           <span className={`connection-status is-${status.state}`} role="status" aria-label={`Connection: ${status.message}`} title={status.message}>
             <svg className="status-star" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4z" /></svg>
             <span className="status-text" aria-hidden="true">{{ connected: 'Connected', restored: 'Connected', checking: 'Checking...' }[status.state] ?? 'Offline'}</span>
           </span>
-          {session && (
-            <button type="button" className="command-hint" onClick={() => setPaletteOpen(true)} title="Jump to a page" aria-label={`Search: jump to a page (${IS_MAC ? 'Cmd' : 'Ctrl'}+K)`}>
-              <span className="command-hint-label">Search</span>
-              <kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd>
-            </button>
-          )}
-          {session && <button className="header-logout" onClick={(event) => requestLogout(event.currentTarget)}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />Log out</button>}
         </div>
       </header>
 
@@ -792,7 +784,7 @@ function App({ onBeforeLogout = liftOff }) {
       </main>
 
       {/* Toasts after saves and decisions (sonner), mounted once; restyled with tokens in design-system.css. */}
-      <Toaster theme="dark" richColors position="top-right" />
+      <Toaster theme="light" richColors position="top-right" />
 
       {/* Ctrl+K "Jump to...": the pages of this role, plus Log out. Esc closes it. */}
       {session && (
