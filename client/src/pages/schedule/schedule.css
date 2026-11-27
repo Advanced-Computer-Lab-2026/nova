@@ -17,7 +17,7 @@
 
 .nova-theme .status-pill { display: inline-flex; padding: 3px 10px; border-radius: var(--nb-radius-pill); font-size: var(--nb-text-xs); font-weight: 700; }
 .nova-theme .status-pill.is-processed { color: var(--nb-success); border: 1px solid color-mix(in srgb, var(--nb-success) 45%, transparent); background: var(--nb-success-bg); }
-.nova-theme .status-pill.is-ready_for_student_review { color: var(--nb-warning); border: 1px solid color-mix(in srgb, var(--nb-warning) 45%, transparent); background: var(--nb-warning-bg); }
+.nova-theme .status-pill.is-ready_for_student_review { color: var(--nb-info); border: 1px solid color-mix(in srgb, var(--nb-info) 45%, transparent); background: var(--nb-info-bg); }
 .nova-theme .status-pill.is-draft { color: var(--nb-haze); border: 1px solid var(--nb-line-strong); background: var(--nb-hover); }
 
 .nova-theme .schedule-issues { margin-top: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--nb-warning) 40%, transparent); border-left: 3px solid var(--nb-warning); border-radius: var(--nb-radius-md); color: var(--nb-starlight); background: var(--nb-warning-bg); font-size: var(--nb-text-sm); line-height: 1.5; }

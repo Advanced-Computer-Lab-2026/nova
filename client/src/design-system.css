@@ -136,7 +136,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .status-pill, .nova-theme .role-badge, .nova-theme .section-badge, .nova-theme .count-pill { border: 1px solid var(--nova-border); color: var(--nova-ink); background: var(--nova-soft); }
 .nova-theme .status-pill.is-processed { border-color: var(--nb-line); color: var(--nb-starlight); background: var(--nb-success-bg); }
 .nova-theme .status-pill.is-draft { color: var(--nb-haze); background: var(--nova-soft); }
-.nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-info); color: var(--nb-info); background: var(--nb-info-bg); }
 .nova-theme .mandatory-tag { color: var(--nb-warning); background: var(--nb-warning-bg); }
 .nova-theme .tab-list button, .nova-theme .academic-tabs button { border-color: var(--nova-border); border-radius: 6px; color: var(--nova-ink); background: var(--nova-surface); }
 .nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: var(--nb-void); background: var(--nova-cobalt); }

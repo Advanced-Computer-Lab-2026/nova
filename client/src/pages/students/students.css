@@ -169,7 +169,7 @@
 }
 .directory-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .directory-status.is-draft { border-color: color-mix(in srgb, var(--nb-glacier) 40%, transparent); color: var(--nb-glacier); background: var(--nb-info-bg); }
-.directory-status.is-ready-for-student-review { border-color: color-mix(in srgb, var(--nb-warning) 40%, transparent); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.directory-status.is-ready-for-student-review { border-color: color-mix(in srgb, var(--nb-info) 40%, transparent); color: var(--nb-info); background: var(--nb-info-bg); }
 .directory-status.is-processed,
 .directory-status.is-schedule-assigned { border-color: color-mix(in srgb, var(--nb-success) 40%, transparent); color: var(--nb-success); background: var(--nb-success-bg); }
 
