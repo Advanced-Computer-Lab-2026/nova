@@ -115,6 +115,42 @@ export function calculateAllowance(student) {
   return calculateCreditHourAllowance(student?.student?.currentSemester, isOnProbation(student));
 }
 
+// Req 59, advising overview only: semesters 1-2 have no allowance band, so the overview shows the
+// fixed first-year load instead: the credit hours of the curriculum courses recommended for the
+// student's semester and major (Course catalogue, electives excluded). No probation reduction or
+// increase applies in the first year. calculateAllowance (used by other features) is NOT changed:
+// it still returns allowedHours null for first-year students.
+async function withFirstYearLoad(allowance, profile) {
+  const semester = allowance.semester;
+  if (!Number.isInteger(semester) || semester > 2 || !profile.major) return allowance;
+
+  const courses = await Course.find({
+    recommendedSemester: semester,
+    courseType: { $ne: 'elective' },
+    facultyOrMajor: majorKey(profile.major)
+  })
+    .select('code name creditHours')
+    .sort({ code: 1 })
+    .lean();
+  if (!courses.length) return allowance;
+
+  const totalHours = courses.reduce((total, course) => total + (course.creditHours || 0), 0);
+  return {
+    ...allowance,
+    standardHours: totalHours,
+    allowedHours: totalHours,
+    reducedForProbation: false,
+    canReceiveIncrease: false,
+    note: null,
+    firstYearLoad: {
+      semester,
+      major: majorKey(profile.major),
+      totalHours,
+      courses: courses.map((course) => ({ code: course.code, name: course.name, creditHours: course.creditHours }))
+    }
+  };
+}
+
 // Regular seasons in which the student failed more than two different courses.
 function seasonsWithManyFailures(records) {
   const seasons = [];
@@ -272,7 +308,7 @@ export async function buildAdvisingOverview(student) {
     },
     hasAcademicRecords: records.length > 0,
     probation: { onProbation, gpa: profile.gpa ?? null, threshold: PROBATION_GPA },
-    creditHourAllowance: calculateAllowance(student),
+    creditHourAllowance: await withFirstYearLoad(calculateAllowance(student), profile),
     advisingReasons: determineAdvisingReasons({
       gpa: profile.gpa,
       onProbation,
