@@ -351,3 +351,9 @@
 @media (max-width: 480px) {
   .wallet-summary { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Wallet totals: one compact list beside the card (details of one wallet, not three empty boxes). */
+.wallet-overview { align-items: center; }
+.wallet-summary { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--nb-space-2) var(--nb-space-5); border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: var(--nb-glass); }
+.wallet-summary > div { display: flex; align-items: baseline; justify-content: space-between; padding: var(--nb-space-3) 0; border: 0; border-bottom: 1px solid var(--nb-line); border-radius: 0; background: none; }
+.wallet-summary > div:last-child { border-bottom: 0; }

@@ -736,7 +736,8 @@ function App({ onBeforeLogout = liftOff }) {
         {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
 
-        {session?.user?.role === 'advising_student' && (
+        {/* The wallet belongs with the student's payments, not under every page. */}
+        {session?.user?.role === 'advising_student' && activeSection === 'payments' && (
           <StudentWallet token={session.token} />
         )}
 
