@@ -16,6 +16,7 @@ export const listFinancialRecords = (token, filters, signal) => finance(token, `
 
 // Req 101: one record's full details. Req 102: refund it or cancel its deferred charge.
 export const getFinancialRecordDetails = (token, recordId, signal) => finance(token, `/${recordId}`, { signal });
+export const requestFinancialReversal = (token, recordId, reason) => finance(token, `/${recordId}/reversal-request`, { method: 'POST', body: { reason } });
 export const reverseFinancialRecord = (token, recordId, reason) => finance(token, `/${recordId}/reversal`, { method: 'POST', body: { reason } });
 
 // Req 127: the records matching the current search and filters (every page), as a CSV file.

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getPaymentResult, goToCheckout, listMyFinancialRecords, startGatewayPayment } from '../../api/extraHoursFinance.js';
+import { requestFinancialReversal, getPaymentResult, goToCheckout, listMyFinancialRecords, startGatewayPayment } from '../../api/extraHoursFinance.js';
 import OverviewDialog from '../advisingOverview/OverviewDialog.jsx';
 import SettlementDocument from './SettlementDocument.jsx';
 import { dateOnly, dateTime, documentLabel, timeOnly, methodLabels, money, optionLabels, RecordStatus } from './financeFormat.jsx';
@@ -66,6 +66,21 @@ export default function MyPayments({ session, onNavigate }) {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [returnRecordId, setReturnRecordId] = useState(() => new URLSearchParams(window.location.search).get(RETURN_PARAM));
+  const [requestId, setRequestId] = useState(null);
+  const [reason, setReason] = useState('');
+  const [sending, setSending] = useState(false);
+  async function submitReversal(event) {
+    event.preventDefault();
+    setSending(true);
+    setError('');
+    try {
+      await requestFinancialReversal(token, requestId, reason.trim());
+      setRequestId(null);
+      setReason('');
+      setRevision(value => value + 1);
+    } catch (err) { setError(err.message); }
+    finally { setSending(false); }
+  }
   const [documentRecord, setDocumentRecord] = useState(null);
   const returnFocusTo = useRef(null);
 
@@ -133,6 +148,13 @@ export default function MyPayments({ session, onNavigate }) {
             <td data-label="Reference">{record.reference ? <span className="ehf-mono">{record.reference}</span> : <small>{record.message ?? 'No reference'}</small>}</td>
             <td data-label="Status"><RecordStatus status={record.status} /></td>
             <td data-label="Actions"><div className="kit-row-actions">
+              {record.hasDocument && (record.reversalRequest ? <span>Reversal requested</span>
+                : <button type="button" disabled={sending} onClick={() => { setRequestId(record.id); setReason(''); }}>Request {record.status === 'paid' ? 'refund' : 'charge cancellation'}</button>)}
+              {requestId === record.id && <form onSubmit={submitReversal}>
+                <label>Reason <input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
+                <button disabled={sending || !reason.trim()}>Send request</button>
+                <button type="button" disabled={sending} onClick={() => setRequestId(null)}>Cancel</button>
+              </form>}
               {record.hasDocument && <button type="button" aria-haspopup="dialog" onClick={event => openDocument(record, event)}>View {documentLabel(record)}</button>}
               {record.status === 'pending' && <button type="button" onClick={() => goToCheckout(`/sandbox-gateway/checkout/${record.gatewaySessionId}`)}>Return to checkout</button>}
             </div></td>

@@ -40,7 +40,7 @@ describe('Requirement 73: schedule credit-hour summary', () => {
     assert.equal(overage.remaining, -3);
   });
 
-  it('counts only approved hours that are paid or confirmed deferred', async (t) => {
+  it('counts active approved hours immediately, including those awaiting payment', async (t) => {
     let filter;
     const requests = [
       { active: true, decision: 'pending', settlementStatus: 'not_available', requestedHours: 2 },
@@ -56,14 +56,13 @@ describe('Requirement 73: schedule credit-hour summary', () => {
       return { select: () => ({ lean: async () => requests.filter((request) =>
         request.active === query.active
         && request.decision === query.decision
-        && query.settlementStatus.$in.includes(request.settlementStatus)
       ) }) };
     });
     const result = await getActivatedExtraHours('507f1f77bcf86cd799439011', '507f1f77bcf86cd799439012');
-    assert.equal(result, 5);
+    assert.equal(result, 8);
     assert.equal(filter.decision, 'approved');
     assert.equal(filter.active, true);
-    assert.deepEqual(filter.settlementStatus, { $in: ['paid', 'deferred_to_next_installment'] });
+    assert.equal('settlementStatus' in filter, false);
     assert.ok(ExtraHoursRequest.schema.indexes().some(([, options]) => options.unique && options.partialFilterExpression?.active === true));
   });
 });

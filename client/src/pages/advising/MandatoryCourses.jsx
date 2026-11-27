@@ -70,7 +70,7 @@ export default function MandatoryCourses({ studentId, token, request, revision =
       {draft && <dl className="adv-hours" aria-label="Credit hours">
         <div><dt>Used</dt><dd>{draft.hours} h</dd></div>
         <div><dt>Selected</dt><dd>{addedHours} h</dd></div>
-        <div><dt>Allowance</dt><dd>{data.allowance.allowedHours ?? 'Unavailable'}{data.allowance.allowedHours != null ? ' h' : ''}</dd></div>
+        <div><dt>Allowance</dt><dd>{draft.limit ?? 'Unavailable'}{draft.limit != null ? ' h' : ''}</dd></div>
       </dl>}
       {draft?.bachelorProject && <div className="notice">Bachelor-project limits apply. Courses alongside the project require the separate extra-hours approval and settlement workflow before they can be used.</div>}
       {!data.candidates.length ? <EmptyState title="No mandatory courses">There are no failed or unattended courses awaiting selection.</EmptyState> :
@@ -92,7 +92,8 @@ export default function MandatoryCourses({ studentId, token, request, revision =
             {data.canRequestRemoval && <button className="secondary-button" type="button" disabled={busy || loading || course.pendingRemoval} onClick={() => { setRemoval(course._id); setReason(''); }}>Request removal</button>}
           </li>;
         })}</ul>}
-      {draft && <div><BusyButton busy={busy} busyLabel="Saving…" disabled={loading || !selected.length} onClick={() => submit('add')}>Add selected mandatory courses</BusyButton></div>}
+      {draft && addedHours > 0 && draft.limit != null && draft.hours + addedHours > draft.limit && <p role="status">The selection exceeds this draft’s allowance.</p>}
+      {draft && <div><BusyButton busy={busy} busyLabel="Saving…" disabled={loading || !selected.length || draft.limit == null || draft.hours + addedHours > draft.limit} onClick={() => submit('add')}>Add selected mandatory courses</BusyButton></div>}
       <Expand open={Boolean(removal)}>
         <form ref={removalRef} className="adv-removal-form mandatory-removal-form" onSubmit={e => { e.preventDefault(); submit('remove'); }}>
           <h4>Request removal of {removalCourse?.code}</h4>

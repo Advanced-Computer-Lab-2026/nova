@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getStudent } from '../../api/students.js';
 import AcademicRecordPanel from '../academic/AcademicRecordPanel.jsx';
+import ScheduleActivityHistory from '../advising/ScheduleActivityHistory.jsx';
 import AdvisingOverview from '../advisingOverview/AdvisingOverview.jsx';
 import { EMPTY, formatDate, initials, standingTone, statusClass } from './studentFormat.js';
 import { Skeleton } from '../pageKit.jsx';
@@ -140,6 +141,7 @@ function StudentDetails({ token, studentId, onBack, canViewAcademicHistory = fal
             <section className="details-overview">
               <h4>Advising overview</h4>
               <AdvisingOverview token={token} studentId={student.id} />
+              {student.studentId && <ScheduleActivityHistory key={student.studentId} token={token} studentId={student.studentId} />}
             </section>
           )}
         </>

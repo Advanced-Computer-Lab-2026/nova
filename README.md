@@ -120,7 +120,7 @@ The following feature groups cover the system requirements in `acl project data.
 ### Draft course selection and schedule lifecycle 
 
 - View eligible courses for a student and term, including published offering, major/semester, season, completion, and prerequisite rules; add or remove eligible non-mandatory courses.
-- View selected, allowed, extra, and remaining credit hours. Approved extra hours affect the schedule allowance only when payment is complete or the student confirms deferral.
+- View selected, allowed, extra, and remaining credit hours. Coordinator approval makes the extra hours available immediately, including while payment is pending.
 - Save an incomplete draft and continue editing it later.
 - View lecture, tutorial, and lab groups, times, rooms, and remaining seats; assign, change, or remove component slots.
 - Component assignment and replacement preserve one group per course component, check timetable clashes and capacity, and make seat-counter changes transactionally.
@@ -208,8 +208,7 @@ From [`scheduleCreditHoursService.js`](server/src/services/scheduleCreditHoursSe
 export async function getActivatedExtraHours(studentId, termId) {
   if (!mongoose.isValidObjectId(studentId) || !mongoose.isValidObjectId(termId)) return 0;
   const approved = await ExtraHoursRequest.find({
-    student: studentId, term: termId, active: true, decision: 'approved',
-    settlementStatus: { $in: ['paid', 'deferred_to_next_installment'] }
+    student: studentId, term: termId, active: true, decision: 'approved'
   }).select('requestedHours').lean();
   return approved.reduce((sum, item) => sum + item.requestedHours, 0);
 }
@@ -333,7 +332,7 @@ The default suite includes unit tests and in-process route checks. Representativ
 
 1. `finds no issues in a complete, valid schedule` and `reports prerequisites that were not completed` in `tests/unit/advisingDraftWorkflow.test.js`.
 2. `blocks a draft that mixes groups for the same course component` in `tests/unit/advisingDraftWorkflow.test.js`.
-3. `counts only approved hours that are paid or confirmed deferred` in `tests/unit/scheduleCreditHours.test.js`.
+3. `counts active approved hours immediately, including those awaiting payment` in `tests/unit/scheduleCreditHours.test.js`.
 4. `rejects a second tutorial or lab group for the same course schedule` in `tests/unit/scheduleAssignmentGroupRules.test.js`.
 5. `turns the decline and insufficient-funds test cards into failures` in `tests/unit/extraHoursPayments.test.js`.
 6. `exchanges slots and reservation markers per course offering without changing any set of seats` in `tests/unit/wholeScheduleSwap.test.js`.

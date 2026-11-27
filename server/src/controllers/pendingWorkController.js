@@ -1,3 +1,6 @@
+import GraduationPlan from '../models/GraduationPlan.js';
+import ExitExamRequest from '../models/ExitExamRequest.js';
+import ExtraHoursFinancialRecord from '../models/ExtraHoursFinancialRecord.js';
 import Role from '../data/enums/role.enum.js';
 import StudentSchedule from '../models/StudentSchedule.js';
 import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
@@ -9,7 +12,7 @@ import { getWorkflowSummary, pickCurrentSchedule } from '../services/workflowSta
 
 export async function getPendingWork(req, res, next) {
   try {
-    const [students, schedules, removalRequests, swapRequests, slotChangeRequests, extraHoursRequests] = await Promise.all([
+    const [students, schedules, removalRequests, swapRequests, slotChangeRequests, extraHoursRequests, plans, exams, reversals] = await Promise.all([
       User.find({ role: { $in: [Role.NORMAL_STUDENT, Role.ADVISING_STUDENT] } })
         .select('fullName email role createdAt updatedAt student.studentId student.studentType student.major student.currentSemester student.assignedAdvisor student.standardScheduleTemplate')
         .populate({ path: 'student.assignedAdvisor', select: 'fullName email' }).lean(),
@@ -27,7 +30,11 @@ export async function getPendingWork(req, res, next) {
         .lean(),
       ExtraHoursRequest.find({ active: true, decision: { $in: ['pending', 'approved'] } })
         .select('student decision settlementStatus items createdAt updatedAt')
-        .lean()
+        .lean(),
+      GraduationPlan.find({ status: 'submitted' }).select('student submittedAt').lean(),
+      ExitExamRequest.find({ status: 'pending' }).select('student createdAt').lean(),
+      ExtraHoursFinancialRecord.find({ status: { $in: ['paid', 'outstanding'] }, 'reversalRequest.at': { $exists: true } })
+        .select('student reversalRequest.at').lean()
     ]);
     const schedulesByStudent = new Map();
     for (const schedule of schedules) {
@@ -44,6 +51,12 @@ export async function getPendingWork(req, res, next) {
       requests.push(request);
       requestsByStudent.set(key, requests);
     };
+    for (const [type, records] of [['Graduation plan', plans], ['Exit exam', exams], ['Financial reversal', reversals]]) {
+      for (const request of records) addRequest(request.student, {
+        id: String(request._id), type, pending: true, status: 'Pending Coordinator decision',
+        submittedAt: request.submittedAt ?? request.reversalRequest?.at ?? request.createdAt
+      });
+    }
     for (const request of removalRequests) {
       if (!request.student) continue;
       addRequest(request.student._id, {
@@ -107,7 +120,7 @@ export async function getPendingWork(req, res, next) {
       const completedSwap = studentRequests.find(request => request.type === 'Whole schedule swap' && request.status.startsWith('Completed'));
       const slotChange = awaitingRequests.find(request => request.type === 'Slot change');
       const extraHours = awaitingRequests.find(request => request.type === 'Extra hours');
-      const mandatoryRemoval = awaitingRequests.find(request => request.type === 'Mandatory-course removal');
+      const needsApproval = awaitingRequests.some(request => ['Mandatory-course removal', 'Graduation plan', 'Exit exam', 'Financial reversal'].includes(request.type));
       const deferredExtraHours = studentRequests.find(request => request.type === 'Extra hours' && request.status === 'Deferred to Next Installment');
       const workflowStatus = student.role === Role.NORMAL_STUDENT
         ? openSwap ? 'Swap Request Open' : completedSwap ? 'Swap Completed' : summary.workflowStatus
@@ -115,14 +128,14 @@ export async function getPendingWork(req, res, next) {
           : extraHours?.status === 'Pending Coordinator decision' ? 'Pending Approval'
             : extraHours?.status === 'Awaiting student payment choice' ? 'Awaiting Payment Choice'
               : extraHours?.status === 'Payment Failed' || extraHours?.status === 'Payment Cancelled' ? 'Awaiting Payment Retry'
-              : mandatoryRemoval ? 'Pending Approval'
+              : needsApproval ? 'Pending Approval'
               : schedule?.status === 'processed' ? 'Processed'
                 : deferredExtraHours ? 'Deferred to Next Installment'
-                  : schedule?.status === 'ready_for_student_review' ? 'Ready to Process'
+                  : schedule?.status === 'ready_for_student_review' ? 'Ready for Student Review'
                     : summary.workflowStatus;
       const blockingStep = awaitingRequests.length
         ? awaitingRequests.map(request => request.status).join('; ')
-        : openSwap ? 'Waiting for another student to complete the group swap' : summary.blockingStep;
+        : openSwap ? 'Waiting for another student to complete the group swap' : workflowStatus === 'Ready for Student Review' ? 'Awaiting student review' : summary.blockingStep;
       return {
         id: String(student._id), studentId: student.student?.studentId || '', fullName: student.fullName,
         email: student.email, studentType: student.role === Role.ADVISING_STUDENT ? 'Advising Student' : 'Normal Student',
@@ -164,7 +177,7 @@ export async function getPendingWork(req, res, next) {
       return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
     };
     return res.json({
-      summary: { totalStudents: work.length, pending: work.filter(item => item.blockingStep).length, awaitingStudentReview: work.filter(item => ['Ready for Student Review', 'Ready to Process'].includes(item.status)).length, awaitingRequests: work.reduce((total, item) => total + item.awaitingRequests.length, 0) },
+      summary: { totalStudents: work.length, pending: work.filter(item => item.blockingStep).length, awaitingStudentReview: work.filter(item => item.status === 'Ready for Student Review').length, awaitingRequests: work.reduce((total, item) => total + item.awaitingRequests.length, 0) },
       groups: { studentType: grouped('studentType'), requestType: grouped('requestType'), advisor: grouped('advisor') },
       students: work
     });

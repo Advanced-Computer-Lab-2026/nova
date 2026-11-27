@@ -9,6 +9,13 @@ import { calculateAllowance } from '../services/advisingOverviewService.js';
 import { buildMandatoryCourseCandidates } from '../services/mandatoryCourseCandidates.js';
 import { validateMandatorySelection, validateRemovalReason } from '../services/mandatorySelectionService.js';
 
+import { calculateScheduleCreditHours, getActivatedExtraHours } from '../services/scheduleCreditHoursService.js';
+
+async function draftLimit(student, term) {
+  const extra = await getActivatedExtraHours(student._id, term);
+  return calculateScheduleCreditHours({ student, courses: [], extra }).limit;
+}
+
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const handle = (error, res, next) => error.status ? res.status(error.status).json({ message: error.message }) : next(error);
 
@@ -32,9 +39,10 @@ export async function getMandatorySelection(req, res, next) {
     const drafts = await StudentSchedule.find({ student: student._id, status: 'draft' }).populate('term', 'academicYear season startDate').populate('courses.course', 'creditHours').lean();
     drafts.sort((a, b) => new Date(b.term?.startDate ?? 0) - new Date(a.term?.startDate ?? 0));
     const offerings = await CourseOffering.find({ term: { $in: drafts.map(d => d.term?._id).filter(Boolean) }, isPublished: true }).select('course term').lean();
+    const limits = await Promise.all(drafts.map(d => draftLimit(student, d.term?._id)));
     res.json({
       allowance: calculateAllowance(student), canRequestRemoval: req.user.role === 'advisor',
-      drafts: drafts.map(d => ({ id: d._id, term: `${d.term?.season ?? ''} ${d.term?.academicYear ?? ''}`, courseIds: d.courses.map(c => String(c.course?._id)), hours: d.courses.reduce((n, c) => n + (c.course?.creditHours ?? 0), 0), availableCourseIds: offerings.filter(o => String(o.term) === String(d.term?._id)).map(o => String(o.course)), bachelorProject: Boolean(d.bachelorProject?.season) })),
+      drafts: drafts.map((d, index) => ({ id: d._id, limit: limits[index], term: `${d.term?.season ?? ''} ${d.term?.academicYear ?? ''}`, courseIds: d.courses.map(c => String(c.course?._id)), hours: d.courses.reduce((n, c) => n + (c.course?.creditHours ?? 0), 0), availableCourseIds: offerings.filter(o => String(o.term) === String(d.term?._id)).map(o => String(o.course)), bachelorProject: Boolean(d.bachelorProject?.season) })),
       candidates: candidates.map(c => ({ ...c.course, pendingRemoval: removals.some(r => r.status === 'pending' && String(r.course) === String(c.course._id)) }))
     });
   } catch (error) { handle(error, res, next); }
@@ -47,7 +55,7 @@ export async function selectMandatoryCourses(req, res, next) {
     const schedule = await StudentSchedule.findOne({ _id: req.body.scheduleId, student: student._id, status: 'draft' }).populate('courses.course').lean();
     if (!schedule) throw fail(409, 'The selected schedule is no longer an editable draft.');
     if (typeof student.student?.gpa !== 'number') throw fail(409, 'Record the student GPA before selecting courses.');
-    const { additions } = validateMandatorySelection({ selected: req.body.courseIds, candidates: candidates.map(c => c.course), existing: schedule.courses.map(c => c.course), allowance: calculateAllowance(student).allowedHours, bachelorProject: Boolean(schedule.bachelorProject?.season) });
+    const { additions } = validateMandatorySelection({ selected: req.body.courseIds, candidates: candidates.map(c => c.course), existing: schedule.courses.map(c => c.course), allowance: await draftLimit(student, schedule.term), bachelorProject: Boolean(schedule.bachelorProject?.season) });
     const offerings = await CourseOffering.find({ term: schedule.term, course: { $in: additions.map(c => c._id) }, isPublished: true }).lean();
     if (additions.some(c => !offerings.some(o => String(o.course) === String(c._id)))) throw fail(409, 'Each selected course needs a published offering in the draft term.');
     // Compare the complete course snapshot so another editor's slot/course changes are never overwritten.

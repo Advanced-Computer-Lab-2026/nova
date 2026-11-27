@@ -355,6 +355,7 @@ export function formatRecord(record) {
     paidAt: record.paidAt ?? null,
     confirmedAt: record.confirmedAt ?? null,
     createdAt: record.createdAt,
+    reversalRequest: record.reversalRequest?.at ? record.reversalRequest : null,
     hasDocument: ['paid', 'outstanding'].includes(record.status),
     gatewaySessionId: record.status === 'pending' ? record.gatewaySessionId : undefined,
     // Req 102: set once a paid charge was refunded or a deferred charge cancelled.

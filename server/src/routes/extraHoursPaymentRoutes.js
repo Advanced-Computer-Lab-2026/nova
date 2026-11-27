@@ -4,7 +4,7 @@ import requireRole from '../middleware/requireRole.js';
 import Role from '../data/enums/role.enum.js';
 import {
   deferPayment, exportRecords, financialRecordDetails, financialRecords, myRecords, payByGateway, payByWallet, paymentResult,
-  reverseRecord, settlementDocument, settlementDocumentPdf, settlementOptions
+  requestReversal, reverseRecord, settlementDocument, settlementDocumentPdf, settlementOptions
 } from '../controllers/extraHoursPaymentController.js';
 
 // Reqs 90-100: settling approved extra-hours requests and the resulting financial records.
@@ -18,6 +18,7 @@ router.post('/requests/:requestId/gateway-payment', student, payByGateway);
 router.post('/requests/:requestId/deferral', student, deferPayment);
 router.get('/payments/:recordId/result', student, paymentResult);
 router.get('/me', student, myRecords);
+router.post('/:recordId/reversal-request', student, requestReversal);
 
 const staff = requireRole(Role.COORDINATOR, Role.ADMINISTRATOR);
 router.get('/', staff, financialRecords);
