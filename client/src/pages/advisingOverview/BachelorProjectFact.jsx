@@ -195,7 +195,14 @@ function ProjectForm({ token, studentId, draft, onSaved, onRemoved, onCancel, on
   );
 }
 
-function BachelorProjectFact({ token, studentId, summary }) {
+// Without a draft schedule, the hint follows the schedule's workflow status (the same status the
+// overview shows; nothing is changed here): the project can only be added to a draft.
+const NO_DRAFT_HINTS = {
+  Processed: 'Schedule is processed. Reopen it to add the project.',
+  'Ready for Student Review': 'Schedule is with the student for review. Return it to draft to add the project.'
+};
+
+function BachelorProjectFact({ token, studentId, summary, workflowStatus }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -228,7 +235,7 @@ function BachelorProjectFact({ token, studentId, summary }) {
   if (error) {
     line = link('Could not load the project. Try again', () => setAttempt((count) => count + 1));
   } else if (data && !draft) {
-    line = muted('Create a draft schedule first');
+    line = muted(NO_DRAFT_HINTS[workflowStatus] ?? 'Create a draft schedule first');
   } else if (draft?.season) {
     value = `In schedule · ${seasonLabel(draft.season)}`;
     line = data.canEdit ? link('Change', () => setOpen(true)) : muted(`Draft ${draft.term ?? ''}`.trim());

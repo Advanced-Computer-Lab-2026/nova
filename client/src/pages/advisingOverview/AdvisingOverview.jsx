@@ -521,7 +521,7 @@ function AdvisingOverview({ token, studentId }) {
           />
           {overview.bachelorProject.eligible ? (
             // Req 60: eligible students: the box adds the project to the draft schedule.
-            <BachelorProjectFact token={token} studentId={studentId} summary={bachelor} />
+            <BachelorProjectFact token={token} studentId={studentId} summary={bachelor} workflowStatus={status?.workflowStatus} />
           ) : (
             <Fact
               label="Bachelor project"
