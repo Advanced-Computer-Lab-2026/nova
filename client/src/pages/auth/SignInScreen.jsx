@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { KeyRound, Lock, Mail } from 'lucide-react';
 import { prefersReducedMotion } from '../../theme/intro/introSupport.js';
+import MagneticTiles from './MagneticTiles.jsx';
 import './signIn.css';
 
 // Sign-in, forgot-password and reset-password screen (Nova guide, Section 6). App.jsx keeps all the
@@ -49,6 +50,7 @@ export default function SignInScreen({
     <div className="signin-stage">
       {/* Left: the real campus photo with a navy overlay, a few stars, the logo and one line (hidden on phones). */}
       <aside className="signin-photo-side" role="img" aria-label="Students walking on the GUC campus">
+        <MagneticTiles />
         <div className="signin-brand"><StarMark /><div><b>NOVA</b></div></div>
         <p className="signin-tag">Your schedule,<br /><em>all in one place.</em></p>
       </aside>
