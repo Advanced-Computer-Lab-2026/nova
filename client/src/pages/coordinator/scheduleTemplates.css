@@ -43,7 +43,7 @@
 .tpl-row-button { min-width: 96px; min-height: 36px !important; }
 
 .tpl-group-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.tpl-lock-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-gold) 45%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-gold); background: color-mix(in srgb, var(--nb-gold) 12%, transparent); font-size: 11px; font-weight: 650; }
+.tpl-lock-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--nb-gold) 45%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-gold-ink); background: color-mix(in srgb, var(--nb-gold) 12%, transparent); font-size: 11px; font-weight: 650; }
 .tpl-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .tpl-chip { padding: 2px 8px; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-pill); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-glacier) 10%, transparent); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tpl-count { display: inline-flex; align-items: center; gap: 6px; color: var(--nb-starlight); font-variant-numeric: tabular-nums; }
@@ -74,7 +74,7 @@
 .tpl-subheading { margin: 16px 0 8px; color: var(--nb-haze); font-size: 13px; font-weight: 650; }
 .tpl-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
 .tpl-lock { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--nb-gold) 35%, transparent); border-left: 3px solid var(--nb-gold); border-radius: var(--nb-radius-sm); color: var(--nb-starlight); background: color-mix(in srgb, var(--nb-gold) 9%, transparent); font-size: 13px; line-height: 1.5; }
-.tpl-lock svg { flex: 0 0 auto; margin-top: 2px; color: var(--nb-gold); }
+.tpl-lock svg { flex: 0 0 auto; margin-top: 2px; color: var(--nb-gold-ink); }
 
 /* Course picker on the left, the group's week on the right. */
 .tpl-builder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 24px; align-items: start; margin: 0 0 16px; }

@@ -6,8 +6,8 @@
   --nova-sage: var(--nb-success);
   --nova-border: var(--nb-line);
   --nova-muted: var(--nb-haze);
-  --nova-surface: rgba(16, 28, 62, .7);
-  --nova-soft: rgba(150, 182, 255, .06);
+  --nova-surface: #FFFFFF;
+  --nova-soft: rgba(30, 58, 110, .04);
   --nova-danger: var(--nb-danger);
   --nova-sidebar-width: 256px;
   font-family: var(--nb-font-ui);
@@ -52,7 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .account-copy { min-width: 0; }
 .account-copy strong, .account-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-copy strong { color: var(--nb-starlight); font-size: 12px; }
-.account-copy small { color: color-mix(in srgb, var(--nb-starlight) 62%, transparent); font-size: 11px; text-transform: capitalize; }
+.account-copy small { color: color-mix(in srgb, var(--nb-starlight) 62%, transparent); font-size: 11px; }
 .sidebar-toggle { display: none; }
 .sidebar-scrim { display: none; }
 .nova-theme.is-authenticated .sidebar-toggle { display: grid; width: 38px; height: 38px; flex: 0 0 38px; align-content: center; justify-items: center; gap: 4px; padding: 0; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
@@ -136,7 +136,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nova-theme .status-pill, .nova-theme .role-badge, .nova-theme .section-badge, .nova-theme .count-pill { border: 1px solid var(--nova-border); color: var(--nova-ink); background: var(--nova-soft); }
 .nova-theme .status-pill.is-processed { border-color: var(--nb-line); color: var(--nb-starlight); background: var(--nb-success-bg); }
 .nova-theme .status-pill.is-draft { color: var(--nb-haze); background: var(--nova-soft); }
-.nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-warning); color: var(--nb-warning); background: var(--nb-warning-bg); }
+.nova-theme .status-pill.is-ready_for_student_review { border-color: var(--nb-info); color: var(--nb-info); background: var(--nb-info-bg); }
 .nova-theme .mandatory-tag { color: var(--nb-warning); background: var(--nb-warning-bg); }
 .nova-theme .tab-list button, .nova-theme .academic-tabs button { border-color: var(--nova-border); border-radius: 6px; color: var(--nova-ink); background: var(--nova-surface); }
 .nova-theme .tab-list button.is-active, .nova-theme .academic-tabs button.is-active { border-color: var(--nova-cobalt); color: var(--nb-void); background: var(--nova-cobalt); }
@@ -163,7 +163,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nova-theme .topbar { min-height: 68px; margin-left: 0; padding: 10px 20px; }
   .sidebar-toggle { display: grid; width: 42px; height: 42px; flex: 0 0 42px; align-content: center; justify-items: center; gap: 5px; border: 1px solid var(--nova-border); border-radius: 7px; background: var(--nova-surface); }
   .sidebar-toggle span { width: 17px; height: 2px; border-radius: 2px; background: var(--nova-ink); }
-  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: color-mix(in srgb, var(--nb-void) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .sidebar-scrim { position: fixed; z-index: 35; inset: 0; display: block; border: 0; background: rgba(20, 33, 61, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
   .sidebar-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; margin-left: auto; border: 1px solid color-mix(in srgb, var(--nb-starlight) 28%, transparent); border-radius: 7px; color: var(--nb-starlight); background: transparent; font-size: 23px; line-height: 1; }
   .nova-theme .container.has-session { margin-left: 0; padding: 26px 22px 48px; }
 }
@@ -254,7 +254,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .page-stage { min-width: 0; }
 
 /* Toasts (sonner): glass with token colours; the words carry the meaning. */
-.app-shell [data-sonner-toaster][data-sonner-theme='dark'] {
+.app-shell [data-sonner-toaster][data-sonner-theme='light'] {
   --normal-bg: var(--nova-surface); --normal-border: var(--nb-line-strong); --normal-text: var(--nb-starlight);
   --success-bg: color-mix(in srgb, var(--nb-success) 14%, var(--nb-deep)); --success-border: color-mix(in srgb, var(--nb-success) 45%, transparent); --success-text: var(--nb-success);
   --error-bg: color-mix(in srgb, var(--nb-danger) 14%, var(--nb-deep)); --error-border: color-mix(in srgb, var(--nb-danger) 45%, transparent); --error-text: var(--nb-danger);
@@ -266,7 +266,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-shell [data-sonner-toast] { backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); }
 
 /* Ctrl+K "Jump to..." palette (cmdk). It is portalled to <body>, outside .nova-theme. */
-.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: color-mix(in srgb, var(--nb-void) 60%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.nb-command-overlay { position: fixed; z-index: 80; inset: 0; background: rgba(20, 33, 61, .35); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 [cmdk-dialog] { position: fixed; z-index: 81; top: 14vh; left: 50%; width: min(100% - 32px, 560px); transform: translateX(-50%); }
 .nb-command { overflow: hidden; border: 1px solid var(--nb-line-strong); border-radius: var(--nb-radius-lg); color: var(--nb-starlight); background: var(--nb-glass-strong); backdrop-filter: var(--nb-glass-blur); -webkit-backdrop-filter: var(--nb-glass-blur); box-shadow: var(--nb-shadow); animation: nb-dialog-in var(--nb-base) var(--nb-ease); }
 .nb-command [cmdk-input] { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--nb-line); color: var(--nb-starlight); background: transparent; font: 500 var(--nb-text-md) var(--nb-font-ui); outline: none; }
@@ -332,10 +332,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .profile-rows > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
-/* Readability (WCAG AA) of shared elements on the dark glass. */
-/* Links: Glacier instead of the browser's default blue / purple. */
+/* Readability (WCAG AA) of shared elements on white cards. */
+/* Links: the theme blue instead of the browser default blue / purple. */
 .nova-theme a, .nova-theme a:visited { color: var(--nb-glacier); }
-/* Placeholders: Haze (the theme's Dim is too faint to read on the input background). */
+/* Placeholders: secondary text colour (readable on white). */
 .app-shell.nova-theme input::placeholder, .app-shell.nova-theme textarea::placeholder { color: var(--nb-haze); }
 
 /* Printing: white paper and black text. The schedule's own print view (schedule.css) prints
@@ -349,14 +349,79 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* ---------- Readability over the sky ----------
-   The bright planet is fixed in the top-right of the screen, behind page headers and hints that
-   sit directly on the background. This scrim darkens only that area, on signed-in pages. It is an
-   ::after of the app shell with z-index -1: painted just above the sky (rendered before the app)
-   and below every page, without creating a new stacking context for the pages. It keeps starlight
-   and haze text at WCAG AA contrast (4.5:1) there. */
-.app-shell.nova-theme:has(main.has-session)::after {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(70vw 48vw at 88vw 0, color-mix(in srgb, var(--nb-void) 94%, transparent) 0%, color-mix(in srgb, var(--nb-void) 94%, transparent) 52%, color-mix(in srgb, var(--nb-void) 70%, transparent) 72%, transparent 100%);
+/* =====================================================================
+   Light theme shell (my-notes/campus-wave-students.html): navy sidebar with tiny stars, gold
+   active pill, gold star logo; top bar with "Jump to a page", the gold term pill and "Connected".
+   ===================================================================== */
+/* Sidebar: light text inside (tokens re-set for its children). */
+.app-shell.nova-theme .app-navigation {
+  --nb-starlight: #FFFFFF; --nb-haze: #C8D4EE; --nb-line: rgba(255, 255, 255, .14); --nb-line-strong: rgba(255, 255, 255, .26); --nb-hover: rgba(255, 255, 255, .08);
+  border-right: 0; color: #FFFFFF; background: linear-gradient(180deg, #1E3A6E 0%, #22437C 60%, #2B3F86 100%); box-shadow: 4px 0 24px rgba(30, 58, 110, .12);
 }
-@media print { .app-shell.nova-theme::after { content: none; } }
+/* Tiny stars (behind the items: the sidebar is its own stacking layer). */
+.app-shell.nova-theme .app-navigation::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .75;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 72%, #FFF, transparent), radial-gradient(1.2px 1.2px at 72% 80%, #FFF, transparent),
+    radial-gradient(1.8px 1.8px at 42% 90%, #FFE7A6, transparent), radial-gradient(1.2px 1.2px at 86% 64%, #FFF, transparent),
+    radial-gradient(1.2px 1.2px at 10% 52%, #FFF, transparent), radial-gradient(1.6px 1.6px at 60% 58%, #FFE7A6, transparent),
+    radial-gradient(1.2px 1.2px at 80% 22%, #FFF, transparent), radial-gradient(1.4px 1.4px at 30% 36%, #FFE7A6, transparent);
+}
+.app-shell.nova-theme .app-navigation :focus-visible { outline-color: var(--nb-gold-2) !important; }
+.planet-logo { filter: drop-shadow(0 0 6px rgba(242, 193, 78, .7)); }
+.sidebar-brand strong.nova-wordmark { color: #FFFFFF; font-size: 17px; letter-spacing: .12em; }
+.sidebar-brand small { color: #C8D4EE; }
+.nav-section-label { color: #C8D4EE; }
+.app-shell.nova-theme .nav-item { border-radius: 12px; color: #E3E9F7; }
+.app-shell.nova-theme .nav-item:hover { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
+/* The active item: a gold pill with dark text; the light still glides between items. */
+.app-shell.nova-theme .nav-item.is-active { color: #2B2100; font-weight: 650; }
+.app-shell.nova-theme .nav-indicator { background: linear-gradient(90deg, #F2C14E, #F7D77F); box-shadow: 0 0 18px rgba(242, 193, 78, .45); }
+@media (min-width: 921px) {
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:hover::after,
+  .nova-theme.is-sidebar-collapsed .nav-item[data-tooltip]:focus-visible::after { border-color: rgba(20, 33, 61, .12); color: #14213D; background: #FFFFFF; }
+}
+/* Account button at the bottom: avatar (gold), name and role; opens the account menu. */
+.app-shell.nova-theme .account-trigger { border-radius: 12px; background: rgba(255, 255, 255, .08); }
+.app-shell.nova-theme .account-trigger:hover, .app-shell.nova-theme .account-trigger[aria-expanded='true'] { background: rgba(255, 255, 255, .14); }
+.app-shell.nova-theme .account-avatar { border: 0; color: #2B2100; background: var(--nb-gold); }
+.app-shell.nova-theme .account-chevron { color: #C8D4EE; }
+/* The menu itself is white with dark text; "Log out" in red. */
+.app-shell.nova-theme .account-menu {
+  --nb-starlight: #14213D; --nb-haze: #3D4766; --nb-line: rgba(20, 33, 61, .12); --nb-line-strong: rgba(20, 33, 61, .2); --nb-hover: rgba(30, 58, 110, .06);
+  border-color: rgba(20, 33, 61, .12); border-radius: 12px; color: #14213D; background: #FFFFFF; box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+.app-shell.nova-theme .account-menu :focus-visible { outline-color: var(--nb-blue) !important; }
+.app-shell.nova-theme .account-menu-item:last-child, .app-shell.nova-theme .account-menu-item:last-child svg { color: var(--nb-danger); }
+
+/* Top bar: "Jump to a page" box (opens the Ctrl+K palette), gold term pill, "Connected" with its word. */
+.app-shell.nova-theme .topbar { background: rgba(255, 255, 255, .45); }
+.app-shell.nova-theme .command-hint.topbar-jump {
+  display: flex; align-items: center; gap: 8px; width: min(100%, 360px); min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--nb-line); border-radius: 12px; color: var(--nb-dim); background: rgba(255, 255, 255, .85); font-size: 13px; text-align: left;
+}
+.app-shell.nova-theme .command-hint.topbar-jump:hover { border-color: var(--nb-blue); color: var(--nb-haze); }
+.topbar-jump .command-hint-label { overflow: hidden; margin: 0; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-jump .command-hint-keys { display: inline-flex; gap: 3px; margin-left: auto; }
+.app-shell.nova-theme .topbar-jump kbd { border-color: var(--nb-line); color: var(--nb-haze); background: #FFFFFF; }
+.nb-pill.is-gold, .app-shell.nova-theme .nb-pill.is-gold { color: var(--nb-gold-ink); border-color: rgba(242, 193, 78, .9); background: rgba(242, 193, 78, .2); }
+.app-shell.nova-theme .connection-status { padding: 4px 11px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-pill); background: rgba(255, 255, 255, .85); }
+.app-shell.nova-theme .connection-status.is-connected, .app-shell.nova-theme .connection-status.is-restored { color: var(--nb-success); border-color: rgba(29, 122, 77, .3); }
+.app-shell.nova-theme .connection-status.is-checking { color: var(--nb-warning); border-color: rgba(138, 90, 0, .3); }
+.app-shell.nova-theme .connection-status.is-offline, .app-shell.nova-theme .connection-status.is-unavailable { color: var(--nb-danger); border-color: rgba(180, 35, 42, .3); }
+.app-shell.nova-theme .connection-status .status-text { color: inherit; }
+@media (max-width: 600px) {
+  /* Phones: the jump box stays (without the key hint); the status keeps its word. */
+  .app-shell.nova-theme .command-hint.topbar-jump { display: flex; }
+  .topbar-jump .command-hint-keys { display: none; }
+  .app-shell.nova-theme .connection-status .status-text { display: inline; }
+}
+
+/* Sidebar: the account button stays pinned at the bottom; only the navigation list scrolls when long. */
+.app-shell.nova-theme .app-navigation { overflow: hidden; }
+.app-shell.nova-theme .app-navigation .nav-items { flex: 1 1 auto; min-height: 0; align-content: start; margin-inline: -4px; padding-inline: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
+.app-shell.nova-theme .sidebar-account { flex: 0 0 auto; }
+/* Collapsed sidebar: the labels show as tooltips beside the icons, so nothing may clip them. */
+@media (min-width: 921px) {
+  .app-shell.nova-theme.is-sidebar-collapsed .app-navigation, .app-shell.nova-theme.is-sidebar-collapsed .app-navigation .nav-items { overflow: visible; }
+}

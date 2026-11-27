@@ -6,14 +6,33 @@
 .nova-theme .workspace-dashboard h1, .nova-theme .workspace-dashboard h2 { margin: 0; }
 .workspace-dashboard .eyebrow { margin: 0 0 4px; }
 
-/* ---------- Hero: the greeting takes the full width; the stat tiles follow directly ---------- */
-.workspace-hero { display: block; }
-.workspace-hero-copy { padding: var(--nb-space-3) 0 0; }
-.nova-theme .workspace-hero h1 { margin: 6px 0 12px; font-size: clamp(32px, 3.6vw, 46px); font-weight: 600; line-height: 1.08; letter-spacing: -.035em; }
-.hero-greeting { color: var(--nb-starlight); }
-.workspace-hero-copy > p:not(.eyebrow) { max-width: 46ch; margin: 0; color: var(--nb-haze); font-size: var(--nb-text-md); }
-.hero-chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-top: var(--nb-space-4); }
-.hero-chips .nb-pill { text-transform: capitalize; }
+/* ---------- Greeting card (students and staff): slim, the campus photo on the right ----------
+   The photo fills about 55% of the card (cover); an SVG on top of it draws the curved left edge (in
+   the card colour) and the gold wave line, so the curve stretches with the card. */
+.greeting-card { position: relative; display: flex; min-height: 150px; overflow: hidden; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-lg); background: var(--nb-void); box-shadow: var(--nb-shadow); }
+@media (min-width: 1100px) { .greeting-card { max-height: 165px; } }
+.greeting-copy { position: relative; z-index: 1; display: flex; flex: 1 1 45%; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; padding: 16px 20px; }
+.nova-theme .greeting-card h1 { margin: 0; font-size: var(--nb-text-xl); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.greeting-name { font-style: normal; color: var(--nb-navy); border-bottom: 3px solid var(--nb-gold); }
+.greeting-copy > p { margin: 0; color: var(--nb-haze); font-size: var(--nb-text-sm); }
+.greeting-photo { position: relative; flex: 0 0 55%; background: url('/assets/guc-campus-walk.webp') center 60% / cover no-repeat; }
+.greeting-photo::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--nb-gold) 10%, transparent) 100%); }
+.greeting-wave { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.greeting-wave-edge { fill: var(--nb-void); }
+.greeting-wave-line { fill: none; stroke: var(--nb-gold); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.greeting-wave-line.is-soft { stroke: color-mix(in srgb, var(--nb-gold) 35%, transparent); stroke-width: 4; }
+/* The nova star (about 70px): a soft gold core, 4 thin rays and a gentle glow in the photo's sky,
+   above the people. A very slow pulse (still for reduced motion). */
+.greeting-nova { position: absolute; z-index: 1; top: 6px; right: 12px; width: 70px; height: 70px; pointer-events: none;
+  background:
+    radial-gradient(circle, var(--nb-void) 0 2px, color-mix(in srgb, var(--nb-gold-2) 85%, transparent) 3.5px, color-mix(in srgb, var(--nb-gold) 35%, transparent) 9px, transparent 18px),
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--nb-gold) 85%, transparent), transparent) center / 100% 1.5px no-repeat,
+    linear-gradient(180deg, transparent, color-mix(in srgb, var(--nb-gold) 85%, transparent), transparent) center / 1.5px 100% no-repeat;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nb-gold) 60%, transparent));
+  animation: greeting-nova-pulse 8s ease-in-out infinite alternate; }
+@keyframes greeting-nova-pulse { from { opacity: .78; } to { opacity: 1; } }
+@media (max-width: 640px) { .greeting-photo { display: none; } }
+.hero-chips { display: flex; flex-wrap: wrap; gap: var(--nb-space-2); margin-top: 4px; }
 
 /* ---------- Stat tiles ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--nb-space-4); margin: 0; padding: 0; perspective: 900px; }
@@ -22,7 +41,18 @@
 .stat-tile-value { grid-area: value; font-family: var(--nb-font-display); font-size: 32px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--nb-starlight); }
 .stat-tile-label { grid-area: label; margin-top: 4px; color: var(--nb-starlight); font-size: var(--nb-text-sm); font-weight: 650; }
 .stat-tile-note { grid-area: note; color: var(--nb-haze); font-size: var(--nb-text-xs); }
-.stat-tile-icon { grid-area: icon; position: relative; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; color: var(--nb-aurora); background: color-mix(in srgb, var(--nb-aurora) 12%, transparent); }
+.stat-tile { box-shadow: var(--nb-shadow); }
+/* Icon chip: a soft blue square with a navy icon (round when it carries the progress ring). */
+.stat-tile-icon { grid-area: icon; position: relative; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 10px; color: var(--nb-navy); background: var(--nb-info-bg); }
+.stat-tile-icon:has(.stat-ring-svg) { border-radius: 50%; }
+/* The one highlighted tile: navy with the animated aurora border (gold, lavender, sky blue). */
+.stat-tile.is-highlight { overflow: hidden; border-color: transparent; background: transparent; box-shadow: 0 10px 30px color-mix(in srgb, var(--nb-navy) 25%, transparent); isolation: isolate; }
+.stat-tile.is-highlight::before { content: ''; position: absolute; inset: -70%; z-index: -2; background: conic-gradient(from 0deg, var(--nb-gold), color-mix(in srgb, var(--nb-violet) 45%, var(--nb-void)), color-mix(in srgb, var(--nb-blue) 45%, var(--nb-void)), var(--nb-gold-2), var(--nb-gold)); animation: dashboard-aurora-spin 8s linear infinite; }
+.stat-tile.is-highlight::after { content: ''; position: absolute; inset: 2px; z-index: -1; border-radius: calc(var(--nb-radius-lg) - 2px); background: linear-gradient(135deg, var(--nb-navy), color-mix(in srgb, var(--nb-navy) 70%, var(--nb-blue))); }
+.stat-tile.is-highlight .stat-tile-value, .stat-tile.is-highlight .stat-tile-label { color: var(--nb-void); }
+.stat-tile.is-highlight .stat-tile-note { color: color-mix(in srgb, var(--nb-void) 85%, var(--nb-blue)); }
+.stat-tile.is-highlight .stat-tile-icon { color: var(--nb-gold); background: color-mix(in srgb, var(--nb-void) 12%, transparent); }
+@keyframes dashboard-aurora-spin { to { transform: rotate(360deg); } }
 .stat-tile-icon .stat-ring-svg { position: absolute; inset: 0; width: 40px; height: 40px; transform: rotate(-90deg); }
 .stat-ring-track { fill: none; stroke: var(--nb-line); stroke-width: 2.5; }
 .stat-ring { fill: none; stroke: var(--nb-aurora); stroke-width: 2.5; stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--nb-aurora) 70%, transparent)); }
@@ -162,8 +192,6 @@
    One-line greeting, the real counters, then the main work beside Notifications (the side column
    stretches to the main area's height), then the tools row. */
 .workspace-dashboard.is-staff { gap: var(--nb-space-4); }
-.staff-greeting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.nova-theme .staff-greeting h1 { margin: 0; font: 600 var(--nb-text-xl)/1.25 var(--nb-font-display); letter-spacing: -.02em; }
 .staff-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--nb-space-5); align-items: stretch; }
 .staff-main-primary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nb-space-5); align-content: start; min-width: 0; }
 /* Grid items may shrink to their column (they would otherwise grow to their content and spill
@@ -177,10 +205,18 @@
 .pending-work-panel .sh-toolbar { margin-top: var(--nb-space-2); }
 
 /* Pending work on the dashboard fits its card: no forced table width, text wraps inside cells. */
-.nova-theme .workspace-dashboard .pending-table-wrap { overflow-x: visible; }
-.nova-theme .workspace-dashboard .pending-table { min-width: 0; table-layout: auto; }
-.nova-theme .workspace-dashboard .pending-table td { overflow-wrap: anywhere; }
-.nova-theme .workspace-dashboard .pending-table td small { white-space: normal; overflow-wrap: anywhere; }
+/* Words never break inside: the email line shortens with an ellipsis (full email in its tooltip);
+   Type, Advisor, Workflow and Updated stay on one line; the table scrolls sideways only if needed. */
+.nova-theme .workspace-dashboard .pending-table-wrap { overflow-x: auto; }
+.nova-theme .workspace-dashboard .pending-table { min-width: 820px; table-layout: auto; }
+.nova-theme .workspace-dashboard .pending-table td { overflow-wrap: normal; word-break: normal; }
+.nova-theme .workspace-dashboard .pending-table td small { white-space: normal; overflow-wrap: normal; }
+.nova-theme .workspace-dashboard .pending-table .pending-student-cell { width: 30%; }
+.nova-theme .workspace-dashboard .pending-table .pending-student-cell strong,
+.nova-theme .workspace-dashboard .pending-table .pending-email { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nova-theme .workspace-dashboard .pending-table td:nth-child(5) { min-width: 190px; }
+/* Coordinator: below 1600px Notifications go under Pending work, so the table is not squeezed. */
+@media (max-width: 1599px) { .workspace-dashboard.role-coordinator .staff-main { grid-template-columns: minmax(0, 1fr); } }
 .pending-work-panel .sh-toolbar { flex-wrap: wrap; }
 .pending-work-panel .sh-search { flex: 1 1 220px; }
 
@@ -259,7 +295,7 @@
   .group-meters { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .nova-theme .workspace-hero h1 { font-size: 30px; }
+  .nova-theme .greeting-card h1 { font-size: 22px; }
   .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   /* Staff dashboards have one stat tile: let it fill the row. */
   .stat-row:has(> :only-child) { grid-template-columns: 1fr; }
@@ -295,6 +331,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dashboard-orbit, .orbit-spinner, .meter-bar i, .dashboard-notifications li.is-unread .notification-dot { animation: none !important; }
   .stat-tile { transform: none !important; }
+  .stat-tile.is-highlight::before, .greeting-nova { animation: none !important; }
 }
 
 /* ---------- My wallet: heading row, balance card beside a summary (stacks on phones) ---------- */

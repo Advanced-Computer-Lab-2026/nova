@@ -91,7 +91,7 @@ export function CountUp({ value, decimals = 0 }) {
 export function celebrate() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   confetti({ particleCount: 90, spread: 70, startVelocity: 38, origin: { y: 0.3 },
-    colors: ['#2CE5C7', '#45C8F5', '#8E6BFF', '#EAF2FF'] });
+    colors: ['#F2C14E', '#F7D77F', '#2F63B8', '#B9A4F2'] });
 }
 
 // 7. Expand/collapse panel with height animation (details rows, filters, accordions).

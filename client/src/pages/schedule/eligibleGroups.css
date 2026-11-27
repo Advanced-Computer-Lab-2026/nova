@@ -2,7 +2,7 @@
 .eligible-groups .eg-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
 .eligible-groups .eg-heading h2 { margin: 0 0 4px; }
 .eligible-groups .eg-heading .field-hint { margin: 0; }
-.eg-deadline { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--nb-gold) 40%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-gold); background: color-mix(in srgb, var(--nb-gold) 10%, transparent); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.eg-deadline { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid color-mix(in srgb, var(--nb-gold) 40%, transparent); border-radius: var(--nb-radius-pill); color: var(--nb-gold-ink); background: color-mix(in srgb, var(--nb-gold) 10%, transparent); font-size: 12px; font-weight: 650; white-space: nowrap; }
 
 .eg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 .eg-card { display: grid; gap: 12px; align-content: start; padding: 16px 18px; border: 1px solid var(--nb-line); border-radius: var(--nb-radius-md); background: color-mix(in srgb, var(--nb-void) 32%, transparent); transition: border-color var(--nb-fast), box-shadow var(--nb-base), transform var(--nb-fast); }

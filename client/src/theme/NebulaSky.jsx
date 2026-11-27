@@ -1,109 +1,48 @@
-import React, { useEffect, useRef } from 'react';
-import SkyPlanet from './realism/SkyPlanet.jsx';
+import React from 'react';
 
-// The Nebula sky: a fixed layer behind the whole app. Stars are drawn on a canvas and scintillate
-// gently like real stars; the aurora ribbons and nebula clouds are CSS/SVG; Nova Prime is rendered
-// (theme/realism/SkyPlanet.jsx).
-// It never captures clicks, pauses when the tab is hidden, and stays still for reduced motion.
+// The twilight sky: a fixed layer behind the whole app (light theme). The colours are CSS
+// (theme/nebula-theme.css); this draws a few small 4-point sparkle stars (gold, a few soft white) in
+// three sizes, placed at the page edges and margins where no text sits, plus one faint constellation
+// in the bottom-right. A few twinkle slowly (still for reduced motion, CSS). The nova star itself is in
+// the dashboard greeting photo. It never captures clicks and is hidden from screen readers.
+const SPARKLE = 'M10 0 C10.9 6.2 13.8 9.1 20 10 C13.8 10.9 10.9 13.8 10 20 C9.1 13.8 6.2 10.9 0 10 C6.2 9.1 9.1 6.2 10 0 Z';
+const SIDE = 'calc(var(--nova-sidebar-width, 256px) + 10px)';
+
+// Position, size in px (6, 10 or 14), soft white or gold, twinkles; "side" = the margin beside the sidebar.
+const SPARKLES = [
+  { top: '16%', right: '1.2%', size: 10, twinkle: true },
+  { top: '34%', right: '.8%', size: 6, white: true },
+  { top: '52%', right: '1.4%', size: 14 },
+  { top: '70%', right: '.9%', size: 6, twinkle: true },
+  { top: '26%', left: SIDE, size: 6, side: true },
+  { top: '48%', left: SIDE, size: 10, white: true, twinkle: true, side: true },
+  { top: '72%', left: SIDE, size: 14, side: true },
+  { top: '92%', left: SIDE, size: 6, side: true },
+  { bottom: '1.2%', left: '36%', size: 10, twinkle: true },
+  { bottom: '1.6%', left: '52%', size: 6, white: true },
+  { bottom: '1%', left: '66%', size: 6 }
+];
+// The constellation: [x, y, size, twinkles] in a 150 x 56 box at the bottom-right.
+const CONSTELLATION = [[8, 40, 10, false], [60, 14, 6, false], [104, 44, 14, true], [142, 20, 6, false]];
+
+function sparkleClass({ white, twinkle, side }) {
+  return ['nebula-sparkle', white && 'is-white', twinkle && 'nebula-twinkle', side && 'is-side'].filter(Boolean).join(' ');
+}
+
 export default function NebulaSky() {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const context = canvas.getContext('2d');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    let stars = [];
-    let frame = 0;
-
-    function resize() {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * ratio;
-      canvas.height = window.innerHeight * ratio;
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const count = Math.round((window.innerWidth * window.innerHeight) / 5200);
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        size: Math.random() < 0.04 ? 1.1 + Math.random() * 0.6 : 0.3 + Math.random() ** 2 * 0.7,
-        depth: 0.2 + Math.random() * 0.8,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.3 + Math.random() * 0.9,
-        // Star colours by temperature: mostly white, some blue, some warm.
-        tint: (() => { const t = Math.random(); return t < 0.62 ? '234,242,255' : t < 0.8 ? '190,215,255' : t < 0.94 ? '255,226,196' : '255,196,170'; })()
-      }));
-    }
-
-    function draw(time = 0) {
-      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      pointer.x += (pointer.tx - pointer.x) * 0.04;
-      pointer.y += (pointer.ty - pointer.y) * 0.04;
-      for (const star of stars) {
-        const twinkle = reduceMotion ? 0.85 : 0.82 + 0.18 * Math.sin(time / 1000 * star.speed + star.phase);
-        const x = star.x + pointer.x * star.depth * 14;
-        const y = star.y + pointer.y * star.depth * 10;
-        context.beginPath();
-        context.fillStyle = `rgba(${star.tint},${(twinkle * (0.35 + star.depth * 0.65)).toFixed(3)})`;
-        context.arc(x, y, star.size, 0, Math.PI * 2);
-        context.fill();
-        if (star.size > 1.1) {
-          const halo = context.createRadialGradient(x, y, 0, x, y, star.size * 5);
-          halo.addColorStop(0, `rgba(${star.tint},${(twinkle * 0.16).toFixed(3)})`);
-          halo.addColorStop(1, `rgba(${star.tint},0)`);
-          context.fillStyle = halo;
-          context.beginPath();
-          context.arc(x, y, star.size * 5, 0, Math.PI * 2);
-          context.fill();
-        }
-      }
-      if (!reduceMotion && !document.hidden) frame = requestAnimationFrame(draw);
-    }
-
-    function onPointer(event) {
-      pointer.tx = event.clientX / window.innerWidth - 0.5;
-      pointer.ty = event.clientY / window.innerHeight - 0.5;
-    }
-    function onVisibility() {
-      cancelAnimationFrame(frame);
-      if (!document.hidden) frame = requestAnimationFrame(draw);
-    }
-
-    resize();
-    draw();
-    window.addEventListener('resize', resize);
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointer);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
   return (
     <div className="nebula-sky" aria-hidden="true">
-      <div className="nebula-aurora nebula-aurora-one" />
-      <div className="nebula-aurora nebula-aurora-two" />
-      {/* Wispy nebula clouds: fractal noise tinted pink and violet (drawn once, drifts slowly). */}
-      <svg className="nebula-clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <filter id="nebula-cloud-noise" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.0016 0.0042" numOctaves="5" seed="7" />
-            <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.15" />
-          </filter>
-          <linearGradient id="nebula-cloud-tint" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7FE8FF" />
-            <stop offset=".35" stopColor="#B79BFF" />
-            <stop offset=".7" stopColor="#FF8AC6" />
-            <stop offset="1" stopColor="#FFC29A" />
-          </linearGradient>
-          <mask id="nebula-cloud-mask"><rect width="1600" height="900" filter="url(#nebula-cloud-noise)" /></mask>
-        </defs>
-        <rect width="1600" height="900" fill="url(#nebula-cloud-tint)" mask="url(#nebula-cloud-mask)" />
+      {SPARKLES.map(({ size, white, twinkle, side, ...position }) => (
+        <svg key={Object.values(position).join()} className={sparkleClass({ white, twinkle, side })} style={{ ...position, width: size, height: size }} viewBox="0 0 20 20" focusable="false">
+          <path d={SPARKLE} />
+        </svg>
+      ))}
+      <svg className="nebula-constellation" viewBox="0 0 150 56" focusable="false">
+        <polyline className="lines" points={CONSTELLATION.map(([x, y]) => `${x},${y}`).join(' ')} />
+        {CONSTELLATION.map(([x, y, size, twinkle]) => (
+          <path key={`${x}-${y}`} className={twinkle ? 'nebula-twinkle' : undefined} d={SPARKLE} transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 20})`} />
+        ))}
       </svg>
-      <SkyPlanet />
-      <canvas ref={canvasRef} className="nebula-stars" />
     </div>
   );
 }

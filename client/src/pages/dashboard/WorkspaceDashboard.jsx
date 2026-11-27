@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  ArrowUpRight, BookOpen, CalendarDays, CalendarRange, CheckCheck, Clock3, Compass, GraduationCap,
-  Inbox, Layers, Moon, Orbit, Repeat, Search, Sparkles, Users, Wallet
+  ArrowUpRight, BookOpen, CalendarDays, CheckCheck, Clock3, Inbox, Layers, Moon, Orbit, Search, Sparkles, Users
 } from 'lucide-react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
@@ -19,15 +18,10 @@ const ROLE_LABELS = {
   administrator: 'Administration workspace'
 };
 
-const QUICK_ICONS = {
-  schedule: CalendarDays, swaps: Repeat, calendar: CalendarRange, students: Users, 'schedule-history': Clock3,
-  templates: Layers, assignments: Users, 'exit-exams': GraduationCap, 'mandatory-removals': BookOpen,
-  preferences: Compass, advising: Compass, 'slot-changes': Repeat, graduation: GraduationCap,
-  'extra-hours': Clock3, payments: Wallet, 'extra-hours-finance': Wallet, accounts: Users,
-  terms: CalendarRange, catalogue: BookOpen, offerings: Layers
-};
-
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
+
+// "advising_student" -> "Advising student" (labels in sentence case, never Title Case).
+const sentenceCase = (text) => { const value = String(text ?? '').replaceAll('_', ' ').trim(); return value ? value.charAt(0).toUpperCase() + value.slice(1) : ''; };
 
 // Re-renders every 30 seconds so the countdown and the "now" line stay current.
 function useMinuteClock() {
@@ -39,8 +33,32 @@ function useMinuteClock() {
   return now;
 }
 
-// A stat tile that leans up to 6 degrees toward the cursor.
-function StatTile({ icon: Icon, label, value, note, ring }) {
+// The slim greeting card: the greeting (first name underlined in gold), one short line and the pills,
+// with the campus photo on the right (curved edge and a gold wave line). The photo hides on phones.
+function GreetingCard({ now, name, line, children }) {
+  return (
+    <section className="greeting-card" aria-labelledby="workspace-welcome">
+      <div className="greeting-copy">
+        <h1 id="workspace-welcome">{greeting(now)}, <em className="greeting-name">{name.split(' ')[0]}</em></h1>
+        <p>{line}</p>
+        <div className="hero-chips">{children}</div>
+      </div>
+      <div className="greeting-photo" role="img" aria-label="Students walking on the GUC campus">
+        <svg className="greeting-wave" viewBox="0 0 600 165" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="greeting-wave-edge" d="M 0 0 L 90 0 C 40 40, 40 110, 0 165 Z" />
+          <path className="greeting-wave-line" d="M 90 0 C 40 40, 40 110, 0 165" />
+          <path className="greeting-wave-line is-soft" d="M 112 0 C 62 40, 62 110, 22 165" />
+        </svg>
+        {/* The nova star, small and soft, in the sky of the photo's top-right corner. */}
+        <span className="greeting-nova" aria-hidden="true" />
+      </div>
+    </section>
+  );
+}
+
+// A stat tile that leans up to 6 degrees toward the cursor. "highlight" gives the one highlighted
+// tile the animated aurora border.
+function StatTile({ icon: Icon, label, value, note, ring, highlight = false }) {
   const reduce = useReducedMotion();
   const ref = useRef(null);
   function onMove(event) {
@@ -57,7 +75,7 @@ function StatTile({ icon: Icon, label, value, note, ring }) {
   }
   const circumference = 2 * Math.PI * 17;
   return (
-    <motion.article className="stat-tile" ref={ref} onPointerMove={onMove} onPointerLeave={reset} variants={staggerItem}>
+    <motion.article className={`stat-tile ${highlight ? 'is-highlight' : ''}`} ref={ref} onPointerMove={onMove} onPointerLeave={reset} variants={staggerItem}>
       <div className="stat-tile-icon">
         {ring !== undefined && (
           <svg className="stat-ring-svg" viewBox="0 0 40 40" aria-hidden="true">
@@ -205,54 +223,34 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
   if (!isStudent) {
     const role = user.role;
     const summary = pending?.data?.summary;
-    const staffLinks = navigation.filter((item) => item.id !== 'dashboard' && item.id !== 'schedule').slice(0, 4);
-    const tools = (
-      <section className="staff-tools" aria-labelledby="staff-tools-title">
-        <h2 id="staff-tools-title">Tools</h2>
-        <div className="quick-action-list">
-          <button type="button" onClick={onOpenSchedule}>
-            <span className="quick-action-icon"><Search size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-            <strong>Open student schedule</strong>
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
-          {staffLinks.map((item) => {
-            const Icon = QUICK_ICONS[item.id] ?? Compass;
-            return (
-              <button type="button" key={item.id} onClick={() => onNavigate(item.id)}>
-                <span className="quick-action-icon"><Icon size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-                <strong>{item.label}</strong>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-        {['advisor', 'coordinator'].includes(role) && <MandatoryCandidatesPanel studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={onLoadCandidates} candidateBusy={candidateBusy} />}
-      </section>
-    );
+    // The "Tools" tiles were removed: each one only repeated a sidebar link. Mandatory course
+    // candidates stays (same form and results), as its own compact card.
+    const candidatesPanel = ['advisor', 'coordinator'].includes(role) && <MandatoryCandidatesPanel studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={onLoadCandidates} candidateBusy={candidateBusy} />;
     return (
       <div className={`workspace-dashboard is-staff role-${role}`}>
-        <header className="staff-greeting">
-          <h1 id="workspace-welcome">{greeting(now)}, <span className="nb-gradient-text">{name.split(' ')[0]}</span></h1>
-          <span className="nb-pill is-violet">{roleLabel}</span>
-        </header>
+        <GreetingCard now={now} name={name} line="Here is your work at Nova today.">
+          <span className="nb-pill">{roleLabel}</span>
+        </GreetingCard>
 
         {role === 'coordinator' && pending && <StaggerList as="div" className="stat-row">
-          <StatTile icon={Users} label="Students" value={summary?.totalStudents ?? null} />
+          <StatTile icon={Users} label="Students" value={summary?.totalStudents ?? null} highlight />
           <StatTile icon={Layers} label="Open workflows" value={summary?.pending ?? null} />
           <StatTile icon={CheckCheck} label="Ready for review" value={summary?.awaitingStudentReview ?? null} />
           <StatTile icon={Inbox} label="Requests awaiting action" value={summary?.awaitingRequests ?? null} />
         </StaggerList>}
 
-        <div className="staff-main">
-          <div className="staff-main-primary">
-            {role === 'coordinator' && pending && <PendingWorkPanel {...pending} />}
-            {role === 'administrator' && activity && <ActivityPanel {...activity} />}
-            {role === 'advisor' && tools}
+        {/* Advisor: the candidates card, then Notifications (stacked, so no half-empty column). */}
+        {role === 'advisor' ? <>{candidatesPanel}{notificationsPanel('staff-notifications')}</> : (
+          <div className="staff-main">
+            <div className="staff-main-primary">
+              {role === 'coordinator' && pending && <PendingWorkPanel {...pending} />}
+              {role === 'administrator' && activity && <ActivityPanel {...activity} />}
+            </div>
+            {notificationsPanel('staff-notifications')}
           </div>
-          {notificationsPanel('staff-notifications')}
-        </div>
+        )}
 
-        {role !== 'advisor' && tools}
+        {role === 'coordinator' && candidatesPanel}
         {role === 'coordinator' && activity && <ActivityPanel {...activity} />}
       </div>
     );
@@ -260,21 +258,14 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
 
   return (
     <div className="workspace-dashboard">
-      <section className="workspace-hero" aria-labelledby="workspace-welcome">
-        <div className="workspace-hero-copy">
-          <p className="eyebrow">{roleLabel}</p>
-          <h1 id="workspace-welcome"><span className="hero-greeting">{greeting(now)},</span> <span className="nb-gradient-text">{name.split(' ')[0]}.</span></h1>
-          <p>Keep your academic week and university tasks in view.</p>
-          <div className="hero-chips">
-            {profile?.studentId && <span className="nb-pill">Student ID {profile.studentId}</span>}
-            {termLabel && <span className="nb-pill is-info">{termLabel}</span>}
-            {!isStudent && <span className="nb-pill is-violet">{(profile?.role || user.role).replaceAll('_', ' ')}</span>}
-          </div>
-        </div>
-      </section>
+      <GreetingCard now={now} name={name} line="Here is your week at Nova.">
+        {profile?.studentId && <span className="nb-pill">Student ID {profile.studentId}</span>}
+        {profile?.currentSemester && <span className="nb-pill">Semester {profile.currentSemester}{profile.major ? ` · ${profile.major}` : ''}</span>}
+        {!isStudent && <span className="nb-pill">{sentenceCase(profile?.role || user.role)}</span>}
+      </GreetingCard>
 
       <StaggerList as="div" className="stat-row">
-        <StatTile icon={Sparkles} label="Credit hours" value={creditHours} note={schedule ? 'This term' : 'No schedule yet'} />
+        <StatTile icon={Sparkles} label="Credit hours" value={creditHours} note={schedule ? 'This term' : 'No schedule yet'} highlight />
         <StatTile icon={BookOpen} label="Courses" value={schedule?.courses?.length ?? null} note={schedule ? 'Registered' : 'No schedule yet'} />
         <StatTile icon={CalendarDays} label="Classes per week" value={classCount} note="Lectures, tutorials and labs" />
         <StatTile icon={Moon} label="Days off" value={daysOff} ring={daysOff === null ? undefined : daysOff / teachingDays} note={`Out of ${teachingDays} days`} />
