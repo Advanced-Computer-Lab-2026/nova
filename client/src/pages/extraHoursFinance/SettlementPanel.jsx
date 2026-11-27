@@ -161,7 +161,7 @@ export default function SettlementPanel({ token, requestId, onSettled, scrollInt
   return <section ref={sectionRef} className="ehf-settle" aria-labelledby={`${id}-title`}>
     <header>
       <h3 id={`${id}-title`} tabIndex={-1}>Settle this request</h3>
-      <p className="ehf-sub">Status: {options.settlementStatus === 'awaiting_payment_choice' ? 'Awaiting Payment Choice' : options.settlementStatus === 'failed' ? 'Payment failed' : 'Payment cancelled'}</p>
+      <p className="ehf-sub">Status: {options.settlementStatus === 'awaiting_payment_choice' ? 'Awaiting payment choice' : options.settlementStatus === 'failed' ? 'Payment failed' : 'Payment cancelled'}</p>
     </header>
     <Tracker status={options.settlementStatus} />
 
@@ -225,7 +225,7 @@ export default function SettlementPanel({ token, requestId, onSettled, scrollInt
           {busy ? <span className="kit-busy"><span className="kit-spinner" aria-hidden="true" />Working…</span> : ctaLabel}
         </button>
       </div>
-      <p className="ehf-footnote">This request stays Awaiting Payment Choice until a payment succeeds or you confirm the installment option.</p>
+      <p className="ehf-footnote">This request stays Awaiting payment choice until a payment succeeds or you confirm the installment option.</p>
     </form>
 
     <Attempts records={options.records} />

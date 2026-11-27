@@ -11,8 +11,8 @@ import { dateTime } from '../extraHoursFinance/financeFormat.jsx';
 const labels = {
   pending: 'Pending approval', approved: 'Approved', rejected: 'Rejected', withdrawn: 'Withdrawn',
   none: 'Not chosen', pay_now: 'Pay now', next_installment: 'Next university installment',
-  not_available: 'Not available', awaiting_payment_choice: 'Awaiting Payment Choice', paid: 'Paid',
-  deferred_to_next_installment: 'Deferred to Next Installment', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded', submitted: 'Submitted',
+  not_available: 'Not available', awaiting_payment_choice: 'Awaiting payment choice', paid: 'Paid',
+  deferred_to_next_installment: 'Deferred to next installment', failed: 'Failed', cancelled: 'Cancelled', refunded: 'Refunded', submitted: 'Submitted',
   // Settlement events added by Reqs 90-93.
   deferred: 'Added to next installment', payment_failed: 'Card payment failed', payment_cancelled: 'Card payment cancelled'
 };

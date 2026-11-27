@@ -135,7 +135,7 @@ export function FilterBar({
               </li>
             ))}
           </ul>
-          <button type="button" className="text-button" onClick={onClearAll}>Clear all</button>
+          {!open && <button type="button" className="text-button" onClick={onClearAll}>Clear all</button>}
         </div>
       )}
     </div>
