@@ -100,7 +100,6 @@ function CoordinatorDashboard({ token }) {
       <PendingWorkDashboard token={token} />
       <div className="adv-grid">
         <article className="kit-card adv-panel">
-          <p className="requirement-label">Requirements 11, 12, 13</p>
           <h3>Advisor membership</h3>
           <p>Add an existing advisor to the advising system or remove them. Each change sends the appropriate email automatically.</p>
           <form onSubmit={(event) => manageAdvisor(event, 'add')}>
@@ -119,7 +118,6 @@ function CoordinatorDashboard({ token }) {
           </form>
         </article>
         <article className="kit-card adv-panel">
-          <p className="requirement-label">Requirement 14</p>
           <h3>Assign an advisor</h3>
           <p>Assign or reassign an advising student. The backend preserves schedule, requests, plans, and advisor history.</p>
           <form onSubmit={assignAdvisor}>
@@ -141,7 +139,6 @@ function AdvisorDashboard({ user }) {
   return <section className="role-dashboard" aria-label="Advisor dashboard">
     <div className="dashboard-intro"><div><p className="eyebrow">Advisor workspace</p><h2>Welcome, {user.fullName}</h2></div><span className="role-badge">Advisor</span></div>
     <article className="kit-card adv-panel">
-      <p className="requirement-label">Requirement 13</p>
       <h3>Advising system membership</h3>
       <p>Your coordinator manages access to the advising system. You will receive an email at <strong>{user.email}</strong> whenever you are added or removed.</p>
     </article>
@@ -162,7 +159,6 @@ function AdvisingStudentDashboard({ token }) {
 
   return <section className="role-dashboard" aria-label="Advising student dashboard">
     <div className="dashboard-intro"><div><p className="eyebrow">Advising student workspace</p><h2>My advisor</h2></div><span className="role-badge">Advising student</span></div>
-    <p className="requirement-label">Requirement 15</p>
     {state === 'loading' && <Skeleton lines={3} label="Loading your advisor" />}
     {state === 'ready' && <article className="adv-idcard advisor-card" aria-label="My advisor">
       <span className="adv-avatar is-large" aria-hidden="true">{initials(advisor.fullName)}</span>
