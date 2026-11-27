@@ -754,7 +754,6 @@ function App({ onBeforeLogout = liftOff }) {
         {sessionRole === 'advising_student' && activeSection === 'payments' && <MyPayments session={session} onNavigate={setActiveSection} />}
         {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'extra-hours-finance' && <FinanceRecords session={session} />}
 
-        {sessionRole === 'coordinator' && activeSection === 'mandatory-removals' && <MandatoryRemovalRequests session={session} />}
 
 
         {/* Req 89: the wallet has its own menu item instead of repeating under every page. */}
