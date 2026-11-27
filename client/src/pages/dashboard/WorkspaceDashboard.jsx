@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  ArrowUpRight, BookOpen, CalendarDays, CalendarRange, CheckCheck, Clock3, Compass, GraduationCap,
-  Inbox, Layers, Moon, Orbit, Repeat, Search, Sparkles, Users, Wallet
+  ArrowUpRight, BookOpen, CalendarDays, CheckCheck, Clock3, Inbox, Layers, Moon, Orbit, Search, Sparkles, Users
 } from 'lucide-react';
 import { getMySchedule } from '../../api/schedules.js';
 import WeeklyCalendar from '../schedule/WeeklyCalendar.jsx';
@@ -17,14 +16,6 @@ const ROLE_LABELS = {
   advisor: 'Advisor workspace',
   coordinator: 'Coordinator workspace',
   administrator: 'Administration workspace'
-};
-
-const QUICK_ICONS = {
-  schedule: CalendarDays, swaps: Repeat, calendar: CalendarRange, students: Users, 'schedule-history': Clock3,
-  templates: Layers, assignments: Users, 'exit-exams': GraduationCap, 'mandatory-removals': BookOpen,
-  preferences: Compass, advising: Compass, 'slot-changes': Repeat, graduation: GraduationCap,
-  'extra-hours': Clock3, payments: Wallet, 'extra-hours-finance': Wallet, accounts: Users,
-  terms: CalendarRange, catalogue: BookOpen, offerings: Layers
 };
 
 const TYPE_LABELS = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab' };
@@ -230,30 +221,9 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
   if (!isStudent) {
     const role = user.role;
     const summary = pending?.data?.summary;
-    const staffLinks = navigation.filter((item) => item.id !== 'dashboard' && item.id !== 'schedule').slice(0, 4);
-    const tools = (
-      <section className="staff-tools" aria-labelledby="staff-tools-title">
-        <h2 id="staff-tools-title">Tools</h2>
-        <div className="quick-action-list">
-          <button type="button" onClick={onOpenSchedule}>
-            <span className="quick-action-icon"><Search size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-            <strong>Open student schedule</strong>
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
-          {staffLinks.map((item) => {
-            const Icon = QUICK_ICONS[item.id] ?? Compass;
-            return (
-              <button type="button" key={item.id} onClick={() => onNavigate(item.id)}>
-                <span className="quick-action-icon"><Icon size={17} strokeWidth={1.75} aria-hidden="true" /></span>
-                <strong>{item.label}</strong>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-        {['advisor', 'coordinator'].includes(role) && <MandatoryCandidatesPanel studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={onLoadCandidates} candidateBusy={candidateBusy} />}
-      </section>
-    );
+    // The "Tools" tiles were removed: each one only repeated a sidebar link. Mandatory course
+    // candidates stays (same form and results), as its own compact card.
+    const candidatesPanel = ['advisor', 'coordinator'].includes(role) && <MandatoryCandidatesPanel studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={onLoadCandidates} candidateBusy={candidateBusy} />;
     return (
       <div className={`workspace-dashboard is-staff role-${role}`}>
         <GreetingCard now={now} name={name} line="Here is your work at Nova today.">
@@ -267,16 +237,18 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
           <StatTile icon={Inbox} label="Requests awaiting action" value={summary?.awaitingRequests ?? null} />
         </StaggerList>}
 
-        <div className="staff-main">
-          <div className="staff-main-primary">
-            {role === 'coordinator' && pending && <PendingWorkPanel {...pending} />}
-            {role === 'administrator' && activity && <ActivityPanel {...activity} />}
-            {role === 'advisor' && tools}
+        {/* Advisor: the candidates card, then Notifications (stacked, so no half-empty column). */}
+        {role === 'advisor' ? <>{candidatesPanel}{notificationsPanel('staff-notifications')}</> : (
+          <div className="staff-main">
+            <div className="staff-main-primary">
+              {role === 'coordinator' && pending && <PendingWorkPanel {...pending} />}
+              {role === 'administrator' && activity && <ActivityPanel {...activity} />}
+            </div>
+            {notificationsPanel('staff-notifications')}
           </div>
-          {notificationsPanel('staff-notifications')}
-        </div>
+        )}
 
-        {role !== 'advisor' && tools}
+        {role === 'coordinator' && candidatesPanel}
         {role === 'coordinator' && activity && <ActivityPanel {...activity} />}
       </div>
     );
