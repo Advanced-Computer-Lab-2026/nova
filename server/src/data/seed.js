@@ -27,6 +27,9 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import { requestContext, setCurrentActor } from '../services/requestContext.js';
 import { DEMO_ADVISING_STUDENTS, DEMO_ADVISOR_EMAIL, DEMO_NORMAL_STUDENTS } from './demoData.js';
+import { EVAL_ADVISOR_EMAIL, EVAL_PREFERENCES, EVAL_STUDENTS } from './evalData.js';
+import MandatoryCourseRemoval from '../models/MandatoryCourseRemoval.js';
+import SlotChangeRequest from '../models/SlotChangeRequest.js';
 import bcrypt from 'bcryptjs';
 import Role from './enums/role.enum.js';
 import {
@@ -906,6 +909,82 @@ async function seedDemo(term, idByCode, offeringByCode, templateByKey) {
   }
 }
 
+/* Optional evaluation accounts for Shahd's requirements (only with --eval); see evalData.js.
+   Built like the demo accounts above. Only accounts listed in evalData.js are created or changed. */
+async function seedEval(term, idByCode, offeringByCode) {
+  const passwordHash = await bcrypt.hash(SEED_PASSWORD, 10);
+  const coordinator = await User.findOne({ email: COORDINATOR.email });
+  const advisor = await User.findOne({ email: EVAL_ADVISOR_EMAIL });
+  if (!coordinator || !advisor) throw new Error('Run the normal seed first: the Coordinator and the evaluation advisor are missing.');
+  setCurrentActor(coordinator);
+
+  for (const [index, def] of EVAL_STUDENTS.entries()) {
+    const onProbation = def.standing === 'Probation';
+    // The catalogue uses the major code (CSEN), like the main seed's academic records.
+    const { years, completedHours } = buildAcademicHistory(70 + index, normalizeMajor(def.major), def.semester, onProbation, def.history, idByCode);
+    const student = await findOrCreateUser({
+      fullName: def.fullName, email: def.email, passwordHash, role: ROLES.ADVISING_STUDENT, isActive: true,
+      student: {
+        studentId: def.studentId, major: def.major, currentSemester: def.semester, academicStanding: def.standing,
+        advisingReason: def.reason, gpa: def.gpa, completedHours, assignedAdvisor: advisor._id
+      }
+    });
+    if (!student || student.role !== ROLES.ADVISING_STUDENT) continue;
+    const active = await AdvisorAssignment.findOne({ student: student._id, unassignedAt: null });
+    count('AdvisorAssignment', !active);
+    if (!active) await AdvisorAssignment.create({ student: student._id, advisor: advisor._id, assignedBy: coordinator._id, assignedAt: new Date() });
+    for (const [academicYear, courses] of years) {
+      const existing = await AcademicRecord.findOne({ student: student._id, academicYear });
+      count('AcademicRecord', !existing);
+      if (!existing) await AcademicRecord.create({ student: student._id, academicYear, courses });
+    }
+    if (def.wallet > 0) {
+      const existing = await WalletTransaction.findOne({ student: student._id, description: 'Evaluation wallet top-up' });
+      count('WalletTransaction', !existing);
+      if (!existing) await WalletTransaction.create({ student: student._id, type: 'credit', amount: def.wallet, balanceAfter: def.wallet, description: 'Evaluation wallet top-up' });
+    }
+    if (def.schedule === 'none') continue;
+    const courses = offeringsFor(offeringByCode, def.major, def.semester)
+      .map((offering) => ({ course: offering.course, offering: offering._id, slots: slotIdsForGroup(offering, '1') }));
+    await seedSchedule({ student, term, status: def.schedule, groupNumber: '1', courses });
+    const schedule = await StudentSchedule.findOne({ student: student._id, term: term._id });
+
+    if (def.preferences) {
+      const existing = await SchedulingPreference.findOne({ student: student._id, term: term._id });
+      count('SchedulingPreference', !existing);
+      if (!existing) await SchedulingPreference.create({ student: student._id, term: term._id, ...EVAL_PREFERENCES });
+    }
+    // A Pending slot-change request for the first slot of the first course (the student's
+    // request window may be closed, so it is added here instead of through the form).
+    if (def.slotChange && schedule?.courses.length) {
+      const existing = await SlotChangeRequest.findOne({ student: student._id, status: 'pending' });
+      count('SlotChangeRequest', !existing);
+      if (!existing) {
+        const entry = schedule.courses[0];
+        const offering = await CourseOffering.findById(entry.offering).lean();
+        const slot = offering?.slots.find((item) => String(item._id) === String(entry.slots[0]));
+        if (slot) {
+          await SlotChangeRequest.create({
+            student: student._id, schedule: schedule._id, term: term._id, course: entry.course, offering: entry.offering,
+            componentType: slot.type,
+            currentSlot: { slotId: slot._id, type: slot.type, groupNumber: slot.groupNumber, day: slot.day, startTime: slot.startTime, endTime: slot.endTime, room: slot.room },
+            preferenceNote: 'Could I move to a Wednesday group? I work on Sundays.'
+          });
+        }
+      }
+    }
+    // A pending mandatory-course removal request from the Advisor, waiting for the Coordinator.
+    if (def.removal) {
+      const course = await Course.findOne({ code: 'CSEN301' }).select('_id').lean();
+      const existing = course && await MandatoryCourseRemoval.findOne({ student: student._id, status: 'pending' });
+      count('MandatoryCourseRemoval', Boolean(course) && !existing);
+      if (course && !existing) {
+        await MandatoryCourseRemoval.create({ student: student._id, course: course._id, requestedBy: advisor._id, reason: 'The student has more than 157 completed hours, so this course can be deferred.' });
+      }
+    }
+  }
+}
+
 async function main() {
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI is missing. Run this from the server folder so server/.env is loaded.');
@@ -922,6 +1001,7 @@ async function main() {
   await new Promise((resolve, reject) => {
     requestContext(null, null, () => seedUsersAndWorkflow(term, idByCode, offeringByCode, templateByKey)
       .then(() => (process.argv.includes('--demo') ? seedDemo(term, idByCode, offeringByCode, templateByKey) : null))
+      .then(() => (process.argv.includes('--eval') ? seedEval(term, idByCode, offeringByCode) : null))
       .then(resolve, reject));
   });
   await seedExtras(term);
@@ -936,6 +1016,10 @@ async function main() {
   if (process.argv.includes('--demo')) {
     console.log('Demo accounts (same password):');
     console.table([...DEMO_ADVISING_STUDENTS, ...DEMO_NORMAL_STUDENTS].map((s) => ({ name: s.fullName, email: s.email, id: s.studentId })));
+  }
+  if (process.argv.includes('--eval')) {
+    console.log('Evaluation accounts (same password). Next, with the server running: npm run seed:eval:flows');
+    console.table(EVAL_STUDENTS.map((s) => ({ id: s.studentId, email: s.email, case: s.case })));
   }
   console.table([
     { role: 'coordinator', name: COORDINATOR.fullName, email: COORDINATOR.email },

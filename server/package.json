@@ -15,7 +15,10 @@
     "seed:test-notifications": "node src/data/seedTestNotifications.js",
     "test:schedule": "node --env-file=.env --test tests/scheduleRequirements.test.js",
     "seed:demo": "node src/data/seed.js --demo",
-    "seed:demo:remove": "node src/scripts/removeDemoData.js"
+    "seed:demo:remove": "node src/scripts/removeDemoData.js",
+    "seed:eval": "node src/data/seed.js --eval",
+    "seed:eval:flows": "node src/scripts/seedEvalFlows.js",
+    "seed:eval:remove": "node src/scripts/removeEvalData.js"
   },
   "keywords": [],
   "author": "",
