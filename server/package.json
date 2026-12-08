@@ -6,8 +6,8 @@
   "scripts": {
     "seed:mandatory": "node src/scripts/seedMandatoryTestData.js",
     "test": "node --test tests/unit/*.test.js",
-    "start": "node init && node src/index.js",
-    "dev": "node init && nodemon src/index.js",
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
     "seed:advisor": "node src/scripts/seedAdvisorTestData.js",
     "seed:advisor:remove": "node src/scripts/removeAdvisorTestData.js",
     "seed:activity": "node src/scripts/seedActivityTestData.js",
