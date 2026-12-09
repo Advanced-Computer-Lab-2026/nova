@@ -16,6 +16,6 @@ npm-debug.log*
 .idea/
 .vs/
 *.vsidx
-config.bat
 
 .env
+.vscode/
