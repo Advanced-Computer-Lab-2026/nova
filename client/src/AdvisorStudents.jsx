@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import StudentPreferencesView, { CreateAdvisingDraft } from './StudentPreferencesView.jsx';
 import AcademicRecordPanel from './pages/academic/AcademicRecordPanel.jsx';
 import AdvisingOverview from './pages/advisingOverview/AdvisingOverview.jsx';
+import { MeetingHistory } from './pages/appointments/Appointments.jsx';
 import { EmptyState, formatDateTime, Pill, Skeleton } from './pages/pageKit.jsx';
 import { StaggerList, staggerItem } from './theme/nebulaMotion.jsx';
 import { motion } from 'motion/react';
@@ -261,6 +262,10 @@ function AdvisorStudents({ token, request }) {
         <section className="kit-card as-section">
           <h2>Advising overview</h2>
           <AdvisingOverview token={token} studentId={selected.id} />
+        </section>
+        <section className="kit-card as-section">
+          <h2>Advising meeting history</h2>
+          <MeetingHistory token={token} studentId={selected.id} />
         </section>
         <section className="kit-card as-section">
           <h2>Scheduling preferences</h2>

@@ -14,7 +14,7 @@ const RESULT_STATUSES = ['completed', 'failed', 'unattended'];
 const TRANSCRIPT_STATUSES = [...RESULT_STATUSES, 'current'];
 
 // GUC grade scale (lower is better), used for the semester GPA on the transcript.
-const GRADE_POINTS = {
+export const GRADE_POINTS = {
   'A+': 0.7, A: 1.0, 'A-': 1.3,
   'B+': 1.7, B: 2.0, 'B-': 2.3,
   'C+': 2.7, C: 3.0, 'C-': 3.3,

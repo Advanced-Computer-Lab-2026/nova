@@ -143,7 +143,7 @@ function NowLine({ days, now }) {
 
 // Notifications (same list, "View all" toggle and "Mark read" as before). The unread count is a
 // badge on the heading.
-function NotificationsPanel({ notifications, unreadCount, dashboardError, onMarkRead, showAll, onToggleAll, className = '' }) {
+function NotificationsPanel({ notifications, unreadCount, dashboardError, onMarkRead, onOpenNotification, showAll, onToggleAll, className = '' }) {
   return (
     <section className={`dashboard-notifications ${className}`.trim()} aria-labelledby="dashboard-notifications-title">
       <header><div><p className="eyebrow">Inbox</p><h2 id="dashboard-notifications-title">Notifications <span className={unreadCount ? 'has-unread' : ''} aria-label={`${unreadCount} unread`}>{unreadCount}</span></h2></div>
@@ -154,6 +154,7 @@ function NotificationsPanel({ notifications, unreadCount, dashboardError, onMark
         <span className="notification-dot" aria-hidden="true" />
         <div><strong>{item.title}</strong><p>{item.message}</p>
           {!item.isRead && <button type="button" aria-label={`Mark ${item.title} as read`} onClick={() => onMarkRead(item._id)}><CheckCheck size={13} aria-hidden="true" /> Mark read</button>}
+          {onOpenNotification?.canOpen(item) && <button type="button" aria-label={`Open ${item.title}`} onClick={() => onOpenNotification.open(item)}><ArrowUpRight size={13} aria-hidden="true" /> Open</button>}
         </div>
       </li>)}</ul> : <p className="dashboard-notification-empty"><Inbox size={16} strokeWidth={1.75} aria-hidden="true" /> No new updates. You’re all caught up.</p>}
     </section>
@@ -181,7 +182,7 @@ function MandatoryCandidatesPanel({ studentId, setStudentId, candidates, onLoadC
   );
 }
 
-function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates, candidateBusy, pending, activity }) {
+function WorkspaceDashboard({ session, profile, notifications, dashboardError, onMarkRead, onOpenNotification, navigation, onNavigate, onOpenSchedule, studentId, setStudentId, candidates, onLoadCandidates, candidateBusy, pending, activity }) {
   const { user, token } = session;
   const isStudent = ['normal_student', 'advising_student'].includes(user.role);
   const [schedule, setSchedule] = useState(null);
@@ -213,7 +214,7 @@ function WorkspaceDashboard({ session, profile, notifications, dashboardError, o
   const notificationsPanel = (className) => (
     <NotificationsPanel
       className={className} notifications={notifications} unreadCount={unreadCount} dashboardError={dashboardError}
-      onMarkRead={onMarkRead} showAll={showAllNotifications} onToggleAll={() => setShowAllNotifications(value => !value)}
+      onMarkRead={onMarkRead} onOpenNotification={onOpenNotification} showAll={showAllNotifications} onToggleAll={() => setShowAllNotifications(value => !value)}
     />
   );
 

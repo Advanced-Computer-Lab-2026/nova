@@ -39,6 +39,12 @@ import graduationPlanDecisionRoutes from './routes/graduationPlanDecisionRoutes.
 import extraHoursRoutes from './routes/extraHoursRoutes.js';
 import extraHoursPaymentRoutes from './routes/extraHoursPaymentRoutes.js';
 import sandboxGatewayRoutes from './routes/sandboxGatewayRoutes.js';
+import peopleRoutes from './routes/peopleRoutes.js';
+import messageRoutes from './routes/messageRoutes.js';
+import studyGroupRoutes from './routes/studyGroupRoutes.js';
+import lostFoundRoutes from './routes/lostFoundRoutes.js';
+import gpaPlannerRoutes from './routes/gpaPlannerRoutes.js';
+import appointmentRoutes from './routes/appointmentRoutes.js';
 
 const app = express();
 
@@ -55,6 +61,13 @@ app.use('/api', healthRoutes);
 app.use('/api/sandbox-gateway', sandboxGatewayRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/users', userAccountRoutes);
+// Sprint 3 features.
+app.use('/api/people', peopleRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/study-groups', studyGroupRoutes);
+app.use('/api/lost-found', lostFoundRoutes);
+app.use('/api/gpa-planner', gpaPlannerRoutes);
+app.use('/api/appointments', appointmentRoutes);
 app.use('/api', scheduleRoutes);
 app.use('/api/student/schedule/swap-requests', wholeScheduleSwapRoutes);
 app.use('/api/notifications', notificationRoutes);
