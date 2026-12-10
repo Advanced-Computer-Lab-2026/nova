@@ -318,7 +318,7 @@ function ProfileDialog({ user, token, onClose, onChanged, onMessage, onAvailabil
 
 function AvailabilityDialog({ data, onClose }) {
   return (
-    <FormDialog title={`${data.user.fullName}: free and busy times`} onClose={onClose} className="s3-preview">
+    <FormDialog title={`${data.user.fullName}: free and busy times`} onClose={onClose} wide={false} className="s3-preview">
       <p className="s3-muted">The next 7 days between {data.availability.dayStart} and {data.availability.dayEnd}. Only free and busy times are shared.</p>
       <div className="s3-week" style={{ marginTop: 12 }}>
         {data.availability.days.map((day) => (

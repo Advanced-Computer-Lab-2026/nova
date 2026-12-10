@@ -268,6 +268,8 @@ try {
   check('4.7 finished chat is read-only (403)', r.status === 403);
   r = await call('GET', '/lost-found', { token: T.youssef });
   check('4.7 listing still available to others', r.data.items.length === 1);
+  r = await call('POST', `/lost-found/${itemId}/claim`, { token: T.sara });
+  check('4.5 claiming again reopens the same chat (no duplicate)', r.status === 201 && String(r.data.conversationId) === String(claim1));
   r = await call('POST', `/lost-found/${itemId}/claim`, { token: T.youssef });
   const claim2 = r.data.conversationId;
   r = await call('POST', `/lost-found/chats/${claim2}/finish`, { token: T.youssef, body: { returned: true } });

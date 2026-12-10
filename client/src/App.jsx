@@ -230,6 +230,8 @@ function App({ onBeforeLogout = liftOff }) {
   const clearMessageFocus = useCallback(() => setMessageFocus(null), []);
   // My profile picture for the sidebar account avatar (Feature 2.1).
   const [myPhoto, setMyPhoto] = useState(null);
+  const [lostFoundTab, setLostFoundTab] = useState('browse');
+  useEffect(() => { if (activeSection !== 'lost-found') setLostFoundTab('browse'); }, [activeSection]);
   // Whose pages are open: a different user signing in starts on the dashboard, a refresh does not.
   const sectionUser = useRef(userKey(session?.user));
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -584,8 +586,9 @@ function App({ onBeforeLogout = liftOff }) {
     canOpen: (item) => Boolean(NOTIFICATION_SECTIONS[item.relatedEntity?.model]) && navigation.some((nav) => nav.id === NOTIFICATION_SECTIONS[item.relatedEntity.model]),
     open: (item) => {
       if (!item.isRead) markNotificationRead(item._id);
-      if (item.relatedEntity.model === 'Conversation') openConversation(String(item.relatedEntity.id));
-      else setActiveSection(NOTIFICATION_SECTIONS[item.relatedEntity.model]);
+      if (item.relatedEntity.model === 'Conversation') { openConversation(String(item.relatedEntity.id)); return; }
+      if (item.relatedEntity.model === 'LostFoundItem') setLostFoundTab('mine');
+      setActiveSection(NOTIFICATION_SECTIONS[item.relatedEntity.model]);
     }
   };
 
@@ -795,7 +798,7 @@ function App({ onBeforeLogout = liftOff }) {
         {['advisor', 'coordinator', 'advising_student'].includes(sessionRole) && activeSection === 'appointments' && <Appointments session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'study-groups' && <StudyGroups session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'gpa-planner' && <GpaPlanner session={session} />}
-        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'lost-found' && <LostFound session={session} onOpenConversation={openConversation} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'lost-found' && <LostFound key={lostFoundTab} session={session} onOpenConversation={openConversation} initialTab={lostFoundTab} />}
         {sessionRole === 'administrator' && activeSection === 'lost-found' && <LostFoundReview session={session} />}
         {sessionRole === 'normal_student' && activeSection === 'swaps' && <WholeScheduleSwap session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
