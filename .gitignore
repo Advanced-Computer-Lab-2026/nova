@@ -19,3 +19,6 @@ npm-debug.log*
 
 .env
 .vscode/
+
+# Sprint 3 uploads (profile photos, message attachments, lost and found photos)
+server/uploads/

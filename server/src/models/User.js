@@ -37,6 +37,17 @@ const userSchema = new Schema(
       sentAt: Date,
       attempts: { type: Number, default: 0 }
     },
+    // Sprint 3, Feature 2: the public part of a profile (shown to other signed-in users).
+    profile: {
+      bio: { type: String, trim: true, maxlength: 300, default: '' },
+      photo: {
+        storedName: String,
+        originalName: String,
+        mimeType: String,
+        size: Number,
+        updatedAt: Date
+      }
+    },
     calendarConnections: {
       google: {
         encryptedTokens: { type: String, select: false },

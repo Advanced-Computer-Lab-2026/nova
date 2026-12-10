@@ -3,6 +3,7 @@ import app from './app.js';
 import { connectDB } from './config/db.js';
 import mongoose from 'mongoose';
 import { sendAdvisingDeadlineReminders } from './services/advisingDeadlineReminders.js';
+import { sendAppointmentReminders } from './controllers/appointmentController.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -22,6 +23,8 @@ async function startServer() {
       reminderRunActive = true;
       try { await sendAdvisingDeadlineReminders(); }
       catch (error) { console.error('Advising deadline reminder job failed:', error.message); }
+      try { await sendAppointmentReminders(); }
+      catch (error) { console.error('Advising meeting reminder job failed:', error.message); }
       finally { reminderRunActive = false; }
     };
     setTimeout(runReminders, 60_000).unref();

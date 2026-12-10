@@ -30,7 +30,13 @@ import {
   X,
   ChevronsUpDown,
   UserRound,
-  Search
+  Search,
+  MessagesSquare,
+  Contact,
+  BookUser,
+  PackageSearch,
+  Calculator,
+  CalendarClock
 } from 'lucide-react';
 import { PageTransition } from './theme/nebulaMotion.jsx';
 import { ConfirmDialog, Skeleton } from './pages/pageKit.jsx';
@@ -69,6 +75,12 @@ import FinanceRecords from './pages/extraHoursFinance/FinanceRecords.jsx';
 import AdvisorGraduationPlans from './pages/graduation/AdvisorGraduationPlans.jsx';
 import CoordinatorGraduationPlans from './pages/graduation/CoordinatorGraduationPlans.jsx';
 import SignInScreen, { liftOff } from './pages/auth/SignInScreen.jsx';
+import Messages from './pages/messages/Messages.jsx';
+import People from './pages/people/People.jsx';
+import StudyGroups from './pages/studyGroups/StudyGroups.jsx';
+import LostFound, { LostFoundReview } from './pages/lostFound/LostFound.jsx';
+import GpaPlanner from './pages/gpaPlanner/GpaPlanner.jsx';
+import Appointments from './pages/appointments/Appointments.jsx';
 
 // Sidebar and command-palette icons: one lucide icon per page, 18px, stroke 1.75 (Nebula guide, Area A).
 const NAV_ICONS = {
@@ -93,7 +105,13 @@ const NAV_ICONS = {
   accounts: UserCog,
   terms: CalendarRange,
   catalogue: BookOpen,
-  offerings: Building2
+  offerings: Building2,
+  messages: MessagesSquare,
+  people: Contact,
+  'study-groups': BookUser,
+  'lost-found': PackageSearch,
+  'gpa-planner': Calculator,
+  appointments: CalendarClock
 };
 
 function NavIcon({ name }) {
@@ -205,6 +223,10 @@ function App({ onBeforeLogout = liftOff }) {
   });
   const [view, setView] = useState('login');
   const [activeSection, setActiveSection] = useState(sectionFromAddress);
+  // A conversation to open on the Messages page (from a notification, People or Lost and Found).
+  const [messageFocus, setMessageFocus] = useState(null);
+  const openConversation = useCallback((conversationId) => { setMessageFocus({ conversationId }); setActiveSection('messages'); }, []);
+  const clearMessageFocus = useCallback(() => setMessageFocus(null), []);
   // Whose pages are open: a different user signing in starts on the dashboard, a refresh does not.
   const sectionUser = useRef(userKey(session?.user));
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -350,6 +372,11 @@ function App({ onBeforeLogout = liftOff }) {
     if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'extra-hours', label: 'Extra hours' });
     if (sessionRole === 'advising_student') items.push({ id: 'payments', label: 'My payments' }, { id: 'wallet', label: 'My wallet' });
     if (['coordinator', 'administrator'].includes(sessionRole)) items.push({ id: 'extra-hours-finance', label: 'Extra-hours finance' });
+    // Sprint 3 features.
+    if (sessionRole) items.push({ id: 'messages', label: 'Messages' }, { id: 'people', label: 'People' });
+    if (['advisor', 'coordinator', 'advising_student'].includes(sessionRole)) items.push({ id: 'appointments', label: 'Appointments' });
+    if (['normal_student', 'advising_student'].includes(sessionRole)) items.push({ id: 'study-groups', label: 'Study groups' }, { id: 'gpa-planner', label: 'GPA planner' });
+    if (['normal_student', 'advising_student', 'administrator'].includes(sessionRole)) items.push({ id: 'lost-found', label: 'Lost and Found' });
     if (sessionRole === 'administrator') items.push(
       { id: 'accounts', label: 'User accounts' },
       { id: 'terms', label: 'Academic terms' },
@@ -537,6 +564,17 @@ function App({ onBeforeLogout = liftOff }) {
     moveTo('login');
   }
 
+  // Notifications for the Sprint 3 features link to the page (and conversation) they are about.
+  const NOTIFICATION_SECTIONS = { Conversation: 'messages', Connection: 'people', User: 'people', LostFoundItem: 'lost-found', AdvisingAppointment: 'appointments', StudyGroup: 'study-groups' };
+  const notificationOpener = {
+    canOpen: (item) => Boolean(NOTIFICATION_SECTIONS[item.relatedEntity?.model]) && navigation.some((nav) => nav.id === NOTIFICATION_SECTIONS[item.relatedEntity.model]),
+    open: (item) => {
+      if (!item.isRead) markNotificationRead(item._id);
+      if (item.relatedEntity.model === 'Conversation') openConversation(String(item.relatedEntity.id));
+      else setActiveSection(NOTIFICATION_SECTIONS[item.relatedEntity.model]);
+    }
+  };
+
   async function markNotificationRead(id) {
     try {
       await request(`/notifications/${id}/read`, session.token, { method: 'PATCH', body: {} });
@@ -713,7 +751,7 @@ function App({ onBeforeLogout = liftOff }) {
           <>
             <WorkspaceDashboard
               session={session} profile={profile} notifications={notifications} dashboardError={dashboardError}
-              onMarkRead={markNotificationRead} navigation={navigation}
+              onMarkRead={markNotificationRead} onOpenNotification={notificationOpener} navigation={navigation}
               onNavigate={setActiveSection} onOpenSchedule={() => setActiveSection('schedule')}
               studentId={studentId} setStudentId={setStudentId} candidates={candidates} onLoadCandidates={loadCandidates}
               candidateBusy={candidateBusy}
@@ -738,6 +776,13 @@ function App({ onBeforeLogout = liftOff }) {
         {session?.user?.role === 'advising_student' && activeSection === 'advising' && <AcademicRecordPanel token={session.token} title="My academic history" card />}
 
         {session && activeSection === 'schedule' && <SchedulePanel session={session} />}
+        {session && activeSection === 'messages' && <Messages session={session} focus={messageFocus} onFocusHandled={clearMessageFocus} onNavigate={setActiveSection} />}
+        {session && activeSection === 'people' && <People session={session} onNavigate={setActiveSection} onOpenConversation={openConversation} />}
+        {['advisor', 'coordinator', 'advising_student'].includes(sessionRole) && activeSection === 'appointments' && <Appointments session={session} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'study-groups' && <StudyGroups session={session} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'gpa-planner' && <GpaPlanner session={session} />}
+        {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'lost-found' && <LostFound session={session} onOpenConversation={openConversation} />}
+        {sessionRole === 'administrator' && activeSection === 'lost-found' && <LostFoundReview session={session} />}
         {sessionRole === 'normal_student' && activeSection === 'swaps' && <WholeScheduleSwap session={session} />}
         {['normal_student', 'advising_student'].includes(sessionRole) && activeSection === 'calendar' && <CalendarSettings token={session.token} />}
         {['coordinator', 'administrator'].includes(sessionRole) && activeSection === 'schedule-history' && <ScheduleActivityHistory token={session.token} />}
