@@ -102,7 +102,7 @@ export default function StudyGroups({ session }) {
   }
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Study groups</p>
@@ -189,7 +189,7 @@ function CreateGroupDialog({ token, courses, onClose, onCreated }) {
     setErrors({});
     try {
       const result = await api.create(token, form);
-      if (result.clashes?.length) toast.warning(`${result.message} It clashes with ${result.clashes.map((item) => item.label).join(', ')}, so it was not added to your schedule.`);
+      if (result.clashes?.length) toast.warning(`Study group created. It clashes with ${result.clashes.map((item) => item.label).join(', ')}, so it was not added to your schedule. You are still a member.`);
       else toast.success(result.message);
       onCreated();
     } catch (error) {

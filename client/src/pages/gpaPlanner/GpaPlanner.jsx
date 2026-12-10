@@ -47,13 +47,13 @@ export default function GpaPlanner({ session }) {
     return () => clearTimeout(timer);
   }, [data, target, grades, token]);
 
-  async function saveScenario(event) {
-    event.preventDefault();
+  async function saveScenario(event, asNew = false) {
+    event?.preventDefault();
     setSaving(true);
     try {
       const body = { name: scenarioName.trim(), grades: Object.fromEntries(Object.entries(grades).filter(([, grade]) => grade)) };
       if (target !== '') body.target = Number(target);
-      const result = await api.saveScenario(token, body, editingId);
+      const result = await api.saveScenario(token, body, asNew ? null : editingId);
       toast.success(result.message);
       setEditingId(result.scenario.id);
       await load();
@@ -98,11 +98,11 @@ export default function GpaPlanner({ session }) {
       : { tone: 'danger', title: 'Target not met', text: `Projected ${fmt(projection.projectedCumulativeGpa)}, ${fmt(projection.gap)} short of your target of ${fmt(projection.target)}.` };
   }, [projection]);
 
-  if (loadError) return <div className="kit-page"><div className="notice error" role="alert">The planner could not be loaded: {loadError} <button type="button" className="kit-link-button" onClick={load}>Retry</button></div></div>;
-  if (!data) return <div className="kit-page"><section className="kit-card"><Skeleton lines={5} label="Loading GPA planner" /></section></div>;
+  if (loadError) return <div className="kit-page s3-page"><div className="notice error" role="alert">The planner could not be loaded: {loadError} <button type="button" className="kit-link-button" onClick={load}>Retry</button></div></div>;
+  if (!data) return <div className="kit-page s3-page"><section className="kit-card"><Skeleton lines={5} label="Loading GPA planner" /></section></div>;
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Academics</p>
@@ -180,7 +180,14 @@ export default function GpaPlanner({ session }) {
               <label htmlFor="gpa-name" className="visually-hidden">Scenario name</label>
               <input id="gpa-name" value={scenarioName} onChange={(event) => setScenarioName(event.target.value)} maxLength={60} placeholder="Scenario name, e.g. Focus on Databases" />
             </div>
-            <BusyButton type="submit" busy={saving} busyLabel="Saving" disabled={!scenarioName.trim()}>{editingId ? 'Update scenario' : 'Save scenario'}</BusyButton>
+            {editingId ? (
+              <>
+                <BusyButton type="submit" className="secondary-button" busy={saving} busyLabel="Saving" disabled={!scenarioName.trim()}>Update "{data.scenarios.find((item) => item.id === editingId)?.name ?? scenarioName}"</BusyButton>
+                <button type="button" className="primary-button" disabled={saving || !scenarioName.trim()} onClick={() => saveScenario(null, true)}>Save as new scenario</button>
+              </>
+            ) : (
+              <BusyButton type="submit" busy={saving} busyLabel="Saving" disabled={!scenarioName.trim()}>Save scenario</BusyButton>
+            )}
           </form>
         </section>
       )}

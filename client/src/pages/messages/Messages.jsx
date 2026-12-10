@@ -57,7 +57,9 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
     try {
       const result = await api.conversation(token, id);
       setThread(result);
-      setConversations((items) => items.map((item) => (item.id === id ? { ...item, ...result.conversation, unreadCount: 0 } : item)));
+      // The single-conversation response has no last-message preview, so keep the list's own.
+      const { lastMessage, ...details } = result.conversation;
+      setConversations((items) => items.map((item) => (item.id === id ? { ...item, ...details, lastMessage: item.lastMessage ?? lastMessage, unreadCount: 0 } : item)));
     } catch (error) {
       if (!quiet) { toast.error(error.message); setThread(null); }
     } finally {
@@ -166,7 +168,7 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
   const other = conversation?.otherUser;
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Messages</p>

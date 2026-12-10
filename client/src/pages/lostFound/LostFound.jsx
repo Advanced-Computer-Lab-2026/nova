@@ -75,7 +75,7 @@ export default function LostFound({ session, onOpenConversation }) {
   ];
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Lost and Found</p>
@@ -203,8 +203,12 @@ function SubmitDialog({ token, onClose, onDone }) {
       <form onSubmit={submit} noValidate>
         {errors.form && <div className="notice error" role="alert">{errors.form}</div>}
         <div className="kit-field">
-          <label htmlFor="lf-photo">Photo</label>
-          <input ref={fileInput} id="lf-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(event) => pickPhoto(event.target.files?.[0])} aria-invalid={Boolean(errors.photo)} />
+          <span className="kit-field-label" id="lf-photo-label">Photo</span>
+          <input ref={fileInput} id="lf-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => pickPhoto(event.target.files?.[0])} />
+          <div className="s3-inline">
+            <button type="button" className="secondary-button" aria-labelledby="lf-photo-label" aria-invalid={Boolean(errors.photo)} onClick={() => fileInput.current?.click()}>{form.photo ? 'Change photo' : 'Choose photo'}</button>
+            {form.photo && <span className="s3-muted">{form.photo.name}</span>}
+          </div>
           {preview && <img src={preview} alt="Selected item" style={{ maxWidth: 220, borderRadius: 8, marginTop: 8 }} />}
           <FieldError message={errors.photo} />
         </div>
@@ -271,7 +275,7 @@ export function LostFoundReview({ session }) {
   const tabs = ['pending', 'approved', 'rejected', 'returned', 'expired'].map((value) => ({ value, label: STATUS_LABEL[value], count: data.counts[value] ?? 0 }));
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Administration</p>

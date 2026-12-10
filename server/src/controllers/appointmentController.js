@@ -238,13 +238,11 @@ export async function cancelAppointment(req, res) {
   if (appointment.slot) await AdvisingSlot.updateOne({ _id: appointment.slot }, { $set: { isBooked: false } });
   if (isStudent) {
     await Promise.all([
-      notify(appointment.advisor, 'Advising meeting cancelled', `${req.user.fullName} cancelled the meeting on ${whenText(appointment)}.${reason ? ` Reason: ${reason}` : ''}`, 'appointment_cancelled', appointment),
-      notify(appointment.student, 'Advising meeting cancelled', `You cancelled your meeting on ${whenText(appointment)}.`, 'appointment_cancelled', appointment)
+      notify(appointment.advisor, 'Advising meeting cancelled', `${req.user.fullName} cancelled the meeting on ${whenText(appointment)}.${reason ? ` Reason: ${reason}` : ''}`, 'appointment_cancelled', appointment)
     ]);
   } else {
     await Promise.all([
-      notify(appointment.student, 'Your advisor cancelled a meeting', `${req.user.fullName} cancelled your meeting on ${whenText(appointment)}. Reason: ${reason}`, 'appointment_cancelled', appointment),
-      notify(appointment.advisor, 'Advising meeting cancelled', `You cancelled the meeting on ${whenText(appointment)}.`, 'appointment_cancelled', appointment)
+      notify(appointment.student, 'Your advisor cancelled a meeting', `${req.user.fullName} cancelled your meeting on ${whenText(appointment)}. Reason: ${reason}`, 'appointment_cancelled', appointment)
     ]);
   }
   return res.json({ message: 'Meeting cancelled. The slot is free again.' });

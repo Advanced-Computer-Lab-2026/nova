@@ -81,6 +81,7 @@ import StudyGroups from './pages/studyGroups/StudyGroups.jsx';
 import LostFound, { LostFoundReview } from './pages/lostFound/LostFound.jsx';
 import GpaPlanner from './pages/gpaPlanner/GpaPlanner.jsx';
 import Appointments from './pages/appointments/Appointments.jsx';
+import { AuthImage } from './pages/sprint3Kit.jsx';
 
 // Sidebar and command-palette icons: one lucide icon per page, 18px, stroke 1.75 (Nebula guide, Area A).
 const NAV_ICONS = {
@@ -227,6 +228,8 @@ function App({ onBeforeLogout = liftOff }) {
   const [messageFocus, setMessageFocus] = useState(null);
   const openConversation = useCallback((conversationId) => { setMessageFocus({ conversationId }); setActiveSection('messages'); }, []);
   const clearMessageFocus = useCallback(() => setMessageFocus(null), []);
+  // My profile picture for the sidebar account avatar (Feature 2.1).
+  const [myPhoto, setMyPhoto] = useState(null);
   // Whose pages are open: a different user signing in starts on the dashboard, a refresh does not.
   const sectionUser = useRef(userKey(session?.user));
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -564,6 +567,17 @@ function App({ onBeforeLogout = liftOff }) {
     moveTo('login');
   }
 
+  useEffect(() => {
+    if (!session?.token) { setMyPhoto(null); return undefined; }
+    let cancelled = false;
+    authenticatedRequest('/people/me/profile', { token: session.token })
+      .then((result) => { if (!cancelled) setMyPhoto(result.profile); })
+      .catch(() => {});
+    const onChange = (event) => setMyPhoto(event.detail);
+    window.addEventListener('nova:profile-photo', onChange);
+    return () => { cancelled = true; window.removeEventListener('nova:profile-photo', onChange); };
+  }, [session?.token]);
+
   // Notifications for the Sprint 3 features link to the page (and conversation) they are about.
   const NOTIFICATION_SECTIONS = { Conversation: 'messages', Connection: 'people', User: 'people', LostFoundItem: 'lost-found', AdvisingAppointment: 'appointments', StudyGroup: 'study-groups' };
   const notificationOpener = {
@@ -678,14 +692,14 @@ function App({ onBeforeLogout = liftOff }) {
             data-tooltip={sidebarCollapsed ? 'Account' : undefined}
             onClick={() => setAccountMenuOpen(open => !open)}
           >
-            <span className="account-avatar" aria-hidden="true">{initialsOf(session.user.fullName)}</span>
+            <span className="account-avatar" aria-hidden="true">{myPhoto?.hasPhoto ? <AuthImage path={`/people/users/${myPhoto.id}/photo`} token={session.token} alt="" version={myPhoto.photoVersion} fallback={initialsOf(session.user.fullName)} /> : initialsOf(session.user.fullName)}</span>
             <span className="account-copy"><strong>{session.user.fullName}</strong><small>{sentence(session.user.role)}</small></span>
             <ChevronsUpDown className="account-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
           {accountMenuOpen && (
             <div id="account-menu" className="account-menu" role="menu" aria-label="Account" onKeyDown={onAccountMenuKey}>
               <div className="account-menu-head" role="presentation">
-                <span className="account-avatar is-large" aria-hidden="true">{initialsOf(session.user.fullName)}</span>
+                <span className="account-avatar is-large" aria-hidden="true">{myPhoto?.hasPhoto ? <AuthImage path={`/people/users/${myPhoto.id}/photo`} token={session.token} alt="" version={myPhoto.photoVersion} fallback={initialsOf(session.user.fullName)} /> : initialsOf(session.user.fullName)}</span>
                 <span className="account-menu-who">
                   <strong>{profile?.fullName ?? session.user.fullName}</strong>
                   <small>{profile?.email ?? session.user.email}</small>

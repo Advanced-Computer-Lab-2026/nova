@@ -22,7 +22,7 @@ function groupByDate(slots) {
 export default function Appointments({ session }) {
   const role = session.user.role;
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">Advising</p>
@@ -207,12 +207,19 @@ function AdvisorView({ token }) {
 
       {publishing && <SlotDialog token={token} durations={durations} onClose={() => setPublishing(false)} onSaved={() => { setPublishing(false); setTab('slots'); load(); }} />}
       {editingSlot && <SlotDialog token={token} durations={durations} slot={editingSlot} onClose={() => setEditingSlot(null)} onSaved={() => { setEditingSlot(null); load(); }} />}
-      {deletingSlot && (
+      {deletingSlot?.isBooked && (
+        <FormDialog title="This slot is booked" onClose={() => setDeletingSlot(null)} wide={false}>
+          <p>{deletingSlot.booking?.student?.fullName ?? 'A student'} booked {formatCampusDate(deletingSlot.date)}, {timeRange(deletingSlot.startTime, deletingSlot.endTime)}. Cancel the meeting first (Upcoming meetings), then delete the slot.</p>
+          <div className="kit-actions">
+            <button type="button" className="secondary-button" onClick={() => setDeletingSlot(null)}>Close</button>
+            <button type="button" className="primary-button" onClick={() => { setDeletingSlot(null); setTab('upcoming'); }}>Go to upcoming meetings</button>
+          </div>
+        </FormDialog>
+      )}
+      {deletingSlot && !deletingSlot.isBooked && (
         <ConfirmDialog title="Delete this slot?" confirmLabel="Delete slot" busyLabel="Deleting" busy={busy}
           onConfirm={() => run(() => api.deleteSlot(token, deletingSlot.id), () => setDeletingSlot(null))} onCancel={() => setDeletingSlot(null)}>
-          {deletingSlot.isBooked
-            ? `${deletingSlot.booking?.student?.fullName ?? 'A student'} booked this slot. You need to cancel the booking first.`
-            : `${formatCampusDate(deletingSlot.date)}, ${timeRange(deletingSlot.startTime, deletingSlot.endTime)} will no longer be bookable.`}
+          {`${formatCampusDate(deletingSlot.date)}, ${timeRange(deletingSlot.startTime, deletingSlot.endTime)} will no longer be bookable.`}
         </ConfirmDialog>
       )}
       {cancelling && <CancelDialog token={token} meeting={cancelling} asAdvisor onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); load(); }} />}
@@ -635,7 +642,7 @@ function CoordinatorView({ token }) {
       {data && (
         <>
           <div className="s3-stats">
-            <div className="s3-stat"><small>Meetings</small><strong>{stats.total}</strong><span>Matching the filters</span></div>
+            <div className="s3-stat"><small>Meetings</small><strong>{data.meetings.length}</strong><span>{data.meetings.length === stats.total ? 'Matching the filters' : `${stats.total} bookings; rescheduled moves counted once in statistics`}</span></div>
             <div className="s3-stat"><small>No-show rate</small><strong>{overallRate == null ? '—' : `${overallRate}%`}</strong><span>Of meetings with an outcome</span></div>
             <div className="s3-stat"><small>Most common reason</small><strong style={{ fontSize: 18 }}>{topReason ? topReason.label : '—'}</strong><span>{topReason ? `${topReason.count} meeting${topReason.count === 1 ? '' : 's'}` : 'No meetings yet'}</span></div>
           </div>

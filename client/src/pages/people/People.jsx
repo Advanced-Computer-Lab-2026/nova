@@ -24,6 +24,7 @@ export default function People({ session, onNavigate, onOpenConversation }) {
   const [viewing, setViewing] = useState(null);
   const [availability, setAvailability] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(null);
+  const [searchVersion, setSearchVersion] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -88,7 +89,7 @@ export default function People({ session, onNavigate, onOpenConversation }) {
   ];
 
   return (
-    <div className="kit-page">
+    <div className="kit-page s3-page">
       <header className="kit-header">
         <div>
           <p className="eyebrow">People</p>
@@ -175,13 +176,13 @@ export default function People({ session, onNavigate, onOpenConversation }) {
         </section>
       )}
 
-      {tab === 'find' && <FindPeople token={token} onOpenProfile={openProfile} onChanged={load} />}
+      {tab === 'find' && <FindPeople token={token} onOpenProfile={openProfile} onChanged={load} version={searchVersion} />}
       {tab === 'profile' && <MyProfile session={session} />}
 
       {viewing && (
         <ProfileDialog
           user={viewing} token={token} onClose={() => setViewing(null)}
-          onChanged={async () => { await load(); openProfile(viewing.id); }}
+          onChanged={async () => { await load(); setSearchVersion((value) => value + 1); openProfile(viewing.id); }}
           onMessage={() => { setViewing(null); startChat(viewing.id); }}
           onAvailability={() => { setViewing(null); showAvailability(viewing); }}
         />
@@ -200,7 +201,7 @@ export default function People({ session, onNavigate, onOpenConversation }) {
   );
 }
 
-function FindPeople({ token, onOpenProfile, onChanged }) {
+function FindPeople({ token, onOpenProfile, onChanged, version }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -222,14 +223,14 @@ function FindPeople({ token, onOpenProfile, onChanged }) {
     }
   }, [token]);
 
-  useEffect(() => { const timer = setTimeout(() => search(query), 250); return () => clearTimeout(timer); }, [query, search]);
+  useEffect(() => { const timer = setTimeout(() => search(query), 250); return () => clearTimeout(timer); }, [query, search, version]);
 
   async function connect(user) {
     setBusyId(user.id);
     try {
       const result = await api.request(token, user.id);
       toast.success(result.message);
-      await search(query);
+      setResults((items) => items.map((item) => (item.id === user.id ? { ...item, relation: { status: 'pending', direction: 'outgoing', connectionId: result.connectionId } } : item)));
       onChanged();
     } catch (error) {
       toast.error(error.message);
@@ -372,6 +373,7 @@ function MyProfile({ session }) {
     try {
       const result = await api.uploadPhoto(token, file);
       setProfile(result.profile);
+      window.dispatchEvent(new CustomEvent('nova:profile-photo', { detail: result.profile }));
       toast.success(result.message);
     } catch (err) {
       toast.error(err.message);
@@ -386,6 +388,7 @@ function MyProfile({ session }) {
     try {
       const result = await api.removePhoto(token);
       setProfile(result.profile);
+      window.dispatchEvent(new CustomEvent('nova:profile-photo', { detail: result.profile }));
       toast.success(result.message);
     } catch (err) {
       toast.error(err.message);
