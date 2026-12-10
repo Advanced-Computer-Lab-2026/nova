@@ -230,7 +230,7 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
                     <strong>{other?.fullName}</strong>
                     <small>
                       {conversation.kind === 'lost_found'
-                        ? `${conversation.lostFoundItem?.isFinder ? 'You found' : 'Possible owner of'}: ${conversation.lostFoundItem?.description ?? 'item'}`
+                        ? `${conversation.lostFoundItem?.isFinder ? 'Asking about the item you found' : 'Finder of'}: ${conversation.lostFoundItem?.description ?? 'item'}`
                         : other?.email}
                     </small>
                   </span>
@@ -284,9 +284,6 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
                       </div>
                     </div>
                   )))}
-                  {!conversation.canSend && conversation.reason && (
-                    <p className={`s3-system-notice ${conversation.status === 'closed' ? 'is-info' : ''}`} role="status">{conversation.reason}</p>
-                  )}
                   <span ref={listEnd} />
                 </div>
 
@@ -314,7 +311,7 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
                     </div>
                   </form>
                 ) : (
-                  <div className="s3-composer"><p className="s3-composer-hint">{conversation.reason}</p></div>
+                  <div className="s3-composer"><p className={`s3-system-notice ${conversation.status === 'closed' ? 'is-info' : ''}`} role="status" style={{ margin: 0 }}>{conversation.reason}</p></div>
                 )}
               </>
             )}
@@ -351,7 +348,7 @@ export default function Messages({ session, focus, onFocusHandled, onNavigate })
         </FormDialog>
       )}
       {imagePreview && (
-        <FormDialog title={imagePreview.name} onClose={() => setImagePreview(null)} className="s3-preview">
+        <FormDialog title={imagePreview.name} onClose={() => setImagePreview(null)} wide={false} className="s3-preview">
           <AuthImage path={imagePreview.path} token={token} alt={imagePreview.name} />
           <div className="kit-actions">
             <button type="button" className="secondary-button" onClick={() => setImagePreview(null)}>Close</button>

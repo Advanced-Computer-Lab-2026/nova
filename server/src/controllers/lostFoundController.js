@@ -150,6 +150,14 @@ export async function claimItem(req, res) {
   if (!item || item.status !== 'approved') return res.status(404).json({ message: 'This item is no longer listed.' });
   if (sameId(item.finder, req.user._id)) return res.status(400).json({ message: 'You found this item yourself.' });
   let conversation = await Conversation.findOne({ kind: 'lost_found', lostFoundItem: item._id, participants: req.user._id, status: 'active' });
+  // An earlier, finished chat about the same item is reopened (one conversation per claimant and item).
+  if (!conversation) {
+    conversation = await Conversation.findOneAndUpdate(
+      { kind: 'lost_found', lostFoundItem: item._id, participants: req.user._id, status: 'closed' },
+      { $set: { status: 'active', lastMessageAt: new Date() }, $unset: { closedAt: '', closedBy: '', outcome: '' } },
+      { returnDocument: 'after', sort: { updatedAt: -1 } }
+    );
+  }
   if (!conversation) {
     conversation = await Conversation.create({ kind: 'lost_found', lostFoundItem: item._id, participants: [req.user._id, item.finder], lastMessageAt: new Date() });
     await createNotification({

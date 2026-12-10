@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 // Calls the backend with the logged-in user's token. Errors keep the server's field errors
 // (error.errors) so a form can show them next to the right fields.

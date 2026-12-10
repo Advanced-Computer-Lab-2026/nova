@@ -14,9 +14,9 @@ const Photo = ({ item, token, className = 's3-card-photo' }) => (
 
 // Feature 4 (students): browse approved listings, submit found items, follow my submissions,
 // and open a temporary chat with the finder ("This might be mine").
-export default function LostFound({ session, onOpenConversation }) {
+export default function LostFound({ session, onOpenConversation, initialTab = 'browse' }) {
   const token = session.token;
-  const [tab, setTab] = useState('browse');
+  const [tab, setTab] = useState(initialTab);
   const [listed, setListed] = useState([]);
   const [mine, setMine] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -180,6 +180,7 @@ function SubmitDialog({ token, onClose, onDone }) {
     if (!file) return;
     setForm({ ...form, photo: file });
     setPreview(URL.createObjectURL(file));
+    setErrors((current) => ({ ...current, photo: undefined }));
   }
 
   async function submit(event) {
@@ -335,7 +336,7 @@ export function LostFoundReview({ session }) {
         </FormDialog>
       )}
       {photo && (
-        <FormDialog title={photo.description} onClose={() => setPhoto(null)} className="s3-preview">
+        <FormDialog title={photo.description} onClose={() => setPhoto(null)} wide={false} className="s3-preview">
           <AuthImage path={api.photoPath(photo.id)} token={token} alt={photo.description} />
           <div className="kit-actions"><button type="button" className="secondary-button" onClick={() => setPhoto(null)}>Close</button></div>
         </FormDialog>
