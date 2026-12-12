@@ -175,3 +175,15 @@
 .s3-person-copy .kit-pill, .s3-profile-head .kit-pill { justify-self: start; }
 .nova-theme .s3-person-actions button, .s3-person-actions button { height: 36px; min-height: 36px; margin: 0; padding: 0 12px; }
 .kit-dialog.s3-preview { width: min(100%, 900px); max-width: calc(100vw - 32px); }
+
+/* Buttons: one size and shape on every Sprint 3 page. Older global rules gave .danger-button extra
+   vertical padding and .secondary-button a block display with auto margins, so buttons in the same
+   row had different heights and did not line up. */
+.nova-theme .s3-page :is(.primary-button, .secondary-button, .danger-button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+  width: auto; height: 40px; min-height: 40px; margin: 0; padding: 0 16px; border-radius: var(--nb-radius-pill);
+  font-family: inherit; font-size: 13px; line-height: 1; white-space: nowrap;
+}
+.nova-theme .s3-page :is(.s3-chat-actions, .s3-person-actions) :is(.primary-button, .secondary-button, .danger-button) { height: 36px; min-height: 36px; padding: 0 14px; }
+.nova-theme .s3-page .s3-composer-row .primary-button { height: 44px; min-height: 44px; }
+.nova-theme .s3-page .kit-actions { justify-content: flex-end; }

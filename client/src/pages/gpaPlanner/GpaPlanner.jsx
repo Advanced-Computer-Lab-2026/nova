@@ -69,7 +69,8 @@ export default function GpaPlanner({ session }) {
     setGrades(scenario.grades);
     setScenarioName(scenario.name);
     setEditingId(scenario.id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Bring the plan (target and grades) into view, where the opened scenario now shows.
+    requestAnimationFrame(() => document.getElementById('gpa-plan-title')?.closest('section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   function newScenario() { setGrades({}); setScenarioName(''); setEditingId(null); }
