@@ -17,8 +17,7 @@ npm-debug.log*
 .vs/
 *.vsidx
 
-.env
-.vscode/
 
 # Sprint 3 uploads (profile photos, message attachments, lost and found photos)
 server/uploads/
+config.bat
